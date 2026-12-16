@@ -1,0 +1,295 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { SearchX } from "lucide-react";
+import { CompactSearchForm } from "@/components/search-form";
+import { SortSelect } from "@/components/sort-select";
+import { Pagination } from "@/components/pagination";
+import { WorkFilters } from "@/components/work-filters";
+import { WorkCard } from "@/components/work-card";
+import {
+  AuthorResultCard,
+  InstitutionResultCard,
+  SourceResultCard,
+} from "@/components/entity-cards";
+import { getI18n } from "@/lib/i18n";
+import { format, resultWord } from "@/lib/i18n";
+import {
+  compactHref,
+  getAuthorSearch,
+  getInstitutionSearch,
+  getSourceSearch,
+  getWorkSearch,
+  searchAuthorsBase,
+  searchInstitutionsBase,
+  searchRepositoriesBase,
+  searchSourcesBase,
+  searchWorksBase,
+  toWorkCardData,
+  type EntitySort,
+  type SearchCategory,
+  type WorkSort,
+} from "@/lib/queries";
+import { pageMetadata } from "@/lib/seo";
+import type { SearchParams } from "@/lib/types";
+
+interface SearchPageProps {
+  searchParams: Promise<SearchParams>;
+}
+
+const SEARCH_CATEGORIES: SearchCategory[] = [
+  "works",
+  "authors",
+  "sources",
+  "institutions",
+];
+
+function resolveCategory(raw: string): SearchCategory {
+  if (raw === "authors" || raw === "sources" || raw === "institutions" || raw === "repositories") {
+    return raw;
+  }
+  return "works";
+}
+
+export async function generateMetadata({ searchParams }: SearchPageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const { locale, t } = await getI18n();
+  const q = (Array.isArray(params.q) ? params.q[0] : params.q)?.trim() ?? "";
+  return pageMetadata({
+    locale,
+    title: q ? format(t.search.titleQuery, { query: q }) : t.search.titleAll,
+    description: t.search.description,
+    path: "/search",
+    noIndex: true,
+  });
+}
+
+export default async function SearchPage({ searchParams }: SearchPageProps) {
+  const params = await searchParams;
+  const { locale, t } = await getI18n();
+  const q = (Array.isArray(params.q) ? params.q[0] : params.q)?.trim() ?? "";
+  const rawCategory = (Array.isArray(params.type) ? params.type[0] : params.type) ?? "works";
+  const category = resolveCategory(rawCategory);
+
+  if (category === "repositories") {
+    redirect(compactHref("/repositories", { q: q || undefined }));
+  }
+
+  const baseCounts: Record<SearchCategory, number> = {
+    works: searchWorksBase(q).length,
+    authors: searchAuthorsBase(q).length,
+    sources: searchSourcesBase(q).length,
+    institutions: searchInstitutionsBase(q).length,
+    repositories: searchRepositoriesBase(q).length,
+  };
+
+  const worksResult = category === "works" ? getWorkSearch(params) : null;
+  const authorsResult = category === "authors" ? getAuthorSearch(params) : null;
+  const sourcesResult = category === "sources" ? getSourceSearch(params) : null;
+  const institutionsResult =
+    category === "institutions" ? getInstitutionSearch(params) : null;
+
+  const total =
+    worksResult?.total ??
+    authorsResult?.total ??
+    sourcesResult?.total ??
+    institutionsResult?.total ??
+    0;
+  const page = worksResult?.page ?? authorsResult?.page ?? sourcesResult?.page ?? institutionsResult?.page ?? 1;
+  const totalPages =
+    worksResult?.totalPages ??
+    authorsResult?.totalPages ??
+    sourcesResult?.totalPages ??
+    institutionsResult?.totalPages ??
+    1;
+
+  const categoryTabs: SearchCategory[] = [...SEARCH_CATEGORIES, "repositories"];
+  const tabHref = (key: SearchCategory) =>
+    key === "repositories"
+      ? compactHref("/repositories", { q: q || undefined })
+      : compactHref("/search", { q: q || undefined, type: key });
+
+  const summary = q
+    ? format(t.search.resultSummary, { count: total, word: resultWord(total, t), query: q })
+    : format(t.search.resultSummaryAll, { count: total, word: resultWord(total, t) });
+
+  const activeFilterCount = worksResult?.activeFilterCount ?? 0;
+  const sortValue = worksResult
+    ? worksResult.sort
+    : category === "authors" || category === "sources" || category === "institutions"
+      ? ((Array.isArray(params.sort) ? params.sort[0] : params.sort) === "alphabetical"
+          ? "alphabetical"
+          : "relevance")
+      : "relevance";
+
+  const sortOptions =
+    category === "works"
+      ? (["relevance", "newest", "oldest", "cited"] as WorkSort[]).map((value) => ({
+          value,
+          label: t.sort[value],
+        }))
+      : (["relevance", "alphabetical"] as EntitySort[]).map((value) => ({
+          value,
+          label: t.sort[value],
+        }));
+
+  let emptyHref = `/search?type=${category}`;
+  let emptyLabel: string = t.common.clearAll;
+  if (category === "works") {
+    if (activeFilterCount > 0) {
+      emptyHref = compactHref("/search", { q: q || undefined, type: "works" });
+      emptyLabel = t.search.clearFilters;
+    } else {
+      emptyHref = "/search?type=works";
+      emptyLabel = t.search.browseAll;
+    }
+  }
+
+  return (
+    <>
+      <section className="border-b border-line bg-soft/70">
+        <div className="container-edu py-6 sm:py-8">
+          <p className="eyebrow">{t.search.eyebrow}</p>
+          <h1 className="mt-2.5 text-balance text-[24px] font-semibold tracking-[-0.025em] text-ink sm:text-[28px]">
+            {q ? format(t.search.titleQuery, { query: q }) : t.search.titleAll}
+          </h1>
+
+          <div className="mt-5 max-w-3xl">
+            <CompactSearchForm
+              action="/search"
+              defaultValue={q}
+              placeholder={t.common.searchPlaceholder}
+              buttonLabel={t.search.searchButton}
+              ariaLabel={t.common.searchAria}
+              hidden={{ type: category }}
+            />
+          </div>
+
+          <nav aria-label={t.search.tabsLabel} className="mt-4">
+            <ul className="flex flex-wrap gap-2">
+              {categoryTabs.map((key) => {
+                const active = key === category;
+                return (
+                  <li key={key}>
+                    <Link
+                      href={tabHref(key)}
+                      aria-current={active ? "page" : undefined}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium leading-5 transition-colors ${
+                        active
+                          ? "border-ink bg-ink text-white"
+                          : "border-line bg-white text-charcoal hover:border-orange hover:text-orange-hover"
+                      }`}
+                    >
+                      {t.categories[key]}
+                      <span
+                        className={`text-[11px] tabular-nums ${
+                          active ? "text-white/60" : "text-muted"
+                        }`}
+                      >
+                        {baseCounts[key]}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
+      </section>
+
+      <div className="container-edu py-8 lg:py-10">
+        <div className={worksResult ? "grid gap-8 lg:grid-cols-12 lg:gap-10" : ""}>
+          {worksResult ? (
+            <aside className="min-w-0 lg:col-span-3" aria-label={t.common.filters}>
+              <WorkFilters params={params} result={worksResult} t={t} />
+            </aside>
+          ) : null}
+
+          <div className={worksResult ? "min-w-0 lg:col-span-9" : "min-w-0 max-w-4xl"}>
+            <div className="flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-sm text-charcoal" role="status" aria-live="polite">
+                  {summary}
+                  <span className="text-muted"> · {t.categories[category]}</span>
+                </p>
+                <p className="mt-1.5 text-[11px] leading-4 text-muted">{t.search.demoNote}</p>
+              </div>
+              <SortSelect
+                basePath="/search"
+                params={params}
+                value={sortValue}
+                options={sortOptions}
+                label={t.common.sortBy}
+              />
+            </div>
+
+            {total === 0 ? (
+              <div className="mt-8 rounded-lg border border-dashed border-line bg-soft/50 px-6 py-14 text-center">
+                <SearchX className="mx-auto h-8 w-8 text-muted/60" aria-hidden="true" />
+                <h2 className="mt-3 text-lg font-semibold tracking-[-0.01em] text-ink">
+                  {t.search.noResultsTitle}
+                </h2>
+                <p className="mx-auto mt-2 max-w-md text-pretty text-sm leading-6 text-muted">
+                  {t.search.noResultsText}
+                </p>
+                <p className="mx-auto mt-3 max-w-md text-xs leading-5 text-muted/80">
+                  {t.search.emptyHint}
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  <Link href={emptyHref} className="btn btn-dark btn-sm">
+                    {emptyLabel}
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-1">
+                {worksResult
+                  ? worksResult.items.map((work) => (
+                      <WorkCard
+                        key={work.id}
+                        work={toWorkCardData(work)}
+                        locale={locale}
+                        t={t}
+                      />
+                    ))
+                  : null}
+                {authorsResult
+                  ? authorsResult.items.map((author) => (
+                      <AuthorResultCard key={author.id} author={author} t={t} />
+                    ))
+                  : null}
+                {sourcesResult
+                  ? sourcesResult.items.map((source) => (
+                      <SourceResultCard key={source.id} source={source} t={t} />
+                    ))
+                  : null}
+                {institutionsResult
+                  ? institutionsResult.items.map((institution) => (
+                      <InstitutionResultCard
+                        key={institution.id}
+                        institution={institution}
+                        t={t}
+                      />
+                    ))
+                  : null}
+              </div>
+            )}
+
+            <Pagination
+              basePath="/search"
+              params={params}
+              page={page}
+              totalPages={totalPages}
+              labels={{
+                previous: t.pagination.previous,
+                next: t.pagination.next,
+                label: t.pagination.label,
+                pageOf: t.pagination.pageOf,
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

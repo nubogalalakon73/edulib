@@ -1,0 +1,161 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    scroll-padding-top: 7.5rem;
+  }
+
+  body {
+    @apply bg-paper font-sans text-[15px] leading-relaxed text-ink antialiased;
+    font-feature-settings:
+      "cv02" 1,
+      "cv03" 1,
+      "cv04" 1,
+      "cv11" 1;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: rgba(244, 119, 33, 0.28);
+    color: #151515;
+  }
+
+  :focus-visible {
+    outline: 2px solid #f47721;
+    outline-offset: 2px;
+  }
+
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: #f47721;
+  }
+
+  th {
+    text-align: left;
+  }
+}
+
+@layer components {
+  .container-edu {
+    @apply mx-auto w-full max-w-page px-4 sm:px-6 lg:px-8;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold leading-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn bg-orange text-ink hover:bg-orange-hover;
+  }
+
+  .btn-dark {
+    @apply btn bg-ink text-white hover:bg-charcoal;
+  }
+
+  .btn-outline {
+    @apply btn border border-line bg-white text-charcoal hover:border-orange hover:text-orange-hover;
+  }
+
+  .btn-sm {
+    @apply h-9 px-3.5 text-[13px];
+  }
+
+  .btn-md {
+    @apply h-10 px-4;
+  }
+
+  .btn-lg {
+    @apply h-12 px-6 text-[15px];
+  }
+
+  .field {
+    @apply h-11 w-full rounded-md border border-line bg-white px-3.5 text-sm text-ink outline-none transition-colors placeholder:text-muted/80 focus:border-orange focus:ring-2 focus:ring-orange/20;
+  }
+
+  .select-edu {
+    @apply h-9 rounded-md border border-line bg-white px-2.5 pr-8 text-[13px] font-medium text-charcoal outline-none transition-colors hover:border-orange focus:border-orange focus:ring-2 focus:ring-orange/20;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase leading-none tracking-[0.16em] text-muted;
+  }
+
+  .chip {
+    @apply inline-flex items-center rounded border border-line bg-soft px-2 py-0.5 text-[11px] font-medium leading-5 text-charcoal transition-colors hover:border-orange hover:text-orange-hover;
+  }
+
+  .card {
+    @apply rounded-lg border border-line bg-white;
+  }
+
+  .panel {
+    @apply rounded-lg border border-line bg-white p-5 sm:p-6;
+  }
+
+  .text-link {
+    @apply font-medium text-orange-hover underline-offset-4 hover:text-orange hover:underline;
+  }
+
+  .prose-edu h2 {
+    @apply mt-10 text-xl font-semibold tracking-[-0.015em] text-ink;
+  }
+
+  .prose-edu h3 {
+    @apply mt-6 text-base font-semibold text-ink;
+  }
+
+  .prose-edu p {
+    @apply mt-3 text-[15px] leading-7 text-charcoal;
+  }
+
+  .prose-edu ul {
+    @apply mt-3 list-disc space-y-2 pl-5 text-[15px] leading-7 text-charcoal;
+  }
+
+  .meta-label {
+    @apply text-[11px] font-semibold uppercase leading-4 tracking-[0.12em] text-muted;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+}
+
+/* Filters are a collapsible <details> on small screens and always open on desktop. */
+@media (min-width: 1024px) {
+  .filters-details > .filters-body {
+    display: block !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

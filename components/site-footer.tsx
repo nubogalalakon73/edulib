@@ -1,0 +1,114 @@
+import Link from "next/link";
+import { Wordmark } from "@/components/logo";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import type { Dictionary } from "@/lib/dictionaries";
+import type { Locale } from "@/lib/types";
+
+interface SiteFooterProps {
+  locale: Locale;
+  t: Dictionary;
+}
+
+export function SiteFooter({ locale, t }: SiteFooterProps) {
+  const exploreLinks = [
+    { href: "/search?type=works", label: t.nav.works },
+    { href: "/search?type=authors", label: t.nav.authors },
+    { href: "/search?type=sources", label: t.nav.sources },
+    { href: "/search?type=institutions", label: t.nav.institutions },
+    { href: "/repositories", label: t.nav.repositories },
+  ];
+  const resourceLinks = [
+    { href: "/about", label: t.footer.about },
+    { href: "/about#data-sources", label: t.footer.dataSources },
+    { href: "/about#contact", label: t.footer.contact },
+  ];
+  const legalLinks = [
+    { href: "/privacy", label: t.footer.privacy },
+    { href: "/terms", label: t.footer.terms },
+  ];
+
+  return (
+    <footer className="mt-auto bg-ink text-white">
+      <div className="container-edu py-12 lg:py-14">
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
+          <div className="lg:col-span-4">
+            <Wordmark tone="dark" className="text-[30px]" />
+            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.14em] text-orange">
+              {t.footer.tagline}
+            </p>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/65">
+              {t.footer.description}
+            </p>
+            <p className="mt-5 text-xs leading-relaxed text-white/45">{t.footer.demo}</p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-8">
+            <div>
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+                {t.footer.explore}
+              </h2>
+              <ul className="mt-4 space-y-2.5">
+                {exploreLinks.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="text-sm text-white/75 transition-colors hover:text-orange"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+                {t.footer.resources}
+              </h2>
+              <ul className="mt-4 space-y-2.5">
+                {resourceLinks.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="text-sm text-white/75 transition-colors hover:text-orange"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+                {t.footer.legal}
+              </h2>
+              <ul className="mt-4 space-y-2.5">
+                {legalLinks.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="text-sm text-white/75 transition-colors hover:text-orange"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-10 flex flex-col gap-4 border-t border-white/10 pt-6 text-xs text-white/50 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-5">
+            <span>{t.footer.rights}</span>
+            <span className="hidden h-3 w-px bg-white/15 sm:block" aria-hidden="true" />
+            <span>{t.footer.sponsorNote}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-white/45">{t.footer.language}</span>
+            <LanguageSwitcher locale={locale} tone="dark" />
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
