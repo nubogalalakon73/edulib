@@ -172,6 +172,25 @@ create table if not exists work_source_records (
   primary key (work_id, source_record_id)
 );
 
+create table if not exists ingestion_runs (
+  id integer primary key autoincrement,
+  provider text not null,
+  query text not null default '',
+  fetched integer not null default 0,
+  inserted integer not null default 0,
+  updated integer not null default 0,
+  skipped integer not null default 0,
+  failures text not null default '[]',
+  created_at text not null default (datetime('now'))
+);
+
+create table if not exists harvest_checkpoints (
+  endpoint text primary key,
+  resumption_token text,
+  records_seen integer not null default 0,
+  updated_at text not null default (datetime('now'))
+);
+
 create table if not exists schema_migrations (
   id text primary key,
   applied_at text not null default (datetime('now'))

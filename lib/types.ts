@@ -128,6 +128,9 @@ export interface Work {
   sourceId: string;
   authorIds: string[];
   institutionIds: string[];
+  /** Display names parallel to authorIds/institutionIds, when the provider supplies them (used by ingestion). */
+  authorNames?: string[];
+  institutionNames?: string[];
   field: FieldKey;
   topics: string[];
   doi: string | null;

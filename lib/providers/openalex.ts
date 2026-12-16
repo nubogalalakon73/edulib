@@ -36,8 +36,8 @@ interface OpenAlexWork {
   } | null;
   open_access?: { is_oa?: boolean };
   authorships?: Array<{
-    author?: { display_name?: string };
-    institutions?: Array<{ display_name?: string }>;
+    author?: { id?: string; display_name?: string };
+    institutions?: Array<{ id?: string; display_name?: string }>;
   }>;
   topics?: Array<{ display_name?: string }>;
   keywords?: Array<{ display_name?: string }>;
@@ -60,18 +60,26 @@ function mapWork(work: OpenAlexWork): Work {
   const doi = work.doi
     ? work.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "")
     : null;
-  const authorNames = (work.authorships ?? [])
-    .map((a) => a.author?.display_name)
-    .filter((n): n is string => Boolean(n));
-  const institutionNames = Array.from(
-    new Set(
-      (work.authorships ?? []).flatMap((a) =>
-        (a.institutions ?? [])
-          .map((i) => i.display_name)
-          .filter((n): n is string => Boolean(n)),
-      ),
-    ),
-  );
+  const authors = (work.authorships ?? [])
+    .filter((a) => a.author?.display_name)
+    .map((a) => ({
+      externalId: a.author?.id?.replace("https://openalex.org/", ""),
+      name: a.author?.display_name as string,
+    }));
+  const institutionById = new Map<string, { externalId?: string; name: string }>();
+  for (const authorship of work.authorships ?? []) {
+    for (const institution of authorship.institutions ?? []) {
+      if (!institution.display_name) continue;
+      const key = institution.id ?? institution.display_name;
+      if (!institutionById.has(key)) {
+        institutionById.set(key, {
+          externalId: institution.id?.replace("https://openalex.org/", ""),
+          name: institution.display_name,
+        });
+      }
+    }
+  }
+  const institutions = Array.from(institutionById.values());
   const topics = [
     ...(work.topics ?? []).map((t) => t.display_name),
     ...(work.keywords ?? []).map((k) => k.display_name),
@@ -87,8 +95,8 @@ function mapWork(work: OpenAlexWork): Work {
     year: work.publication_year,
     publicationDate: work.publication_date,
     sourceName: work.primary_location?.source?.display_name ?? null,
-    authorNames,
-    institutionNames,
+    authors,
+    institutions,
     topics: topics.slice(0, 8),
     doi,
     oa: work.open_access?.is_oa ? "open" : "unknown",

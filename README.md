@@ -93,7 +93,26 @@ curl -X POST /api/admin/ingest \
   -d '{"provider":"doaj","q":"machine learning","limit":10}'
 ```
 
-Supported ingestion providers: `openalex`, `crossref`, `doaj`.
+Supported ingestion providers: `openalex`, `crossref`, `doaj`, and `oai-pmh`
+(repository harvesting: `{"provider":"oai-pmh","endpoint":"https://repository.example.ac.id/oai/request","limit":100}`).
+
+Ingestion reliability (package: Data Integrity & Ingestion Reliability):
+
+- **Failure audit** — every run is persisted to `ingestion_runs`, including
+  per-record failures (external id, title, sanitized error). Transient errors
+  (network, HTTP 429/5xx, timeouts) are retried once; re-running an ingestion
+  is always safe because all writes are upserts.
+- **Identity & provenance** — authors and institutions keep provider identity
+  where the API supplies it (OpenAlex author/institution ids, Crossref
+  ORCIDs) and every author/institution row links to its own `source_records`
+  entry (`record_type = 'author' | 'institution'`). Name-slug identity is
+  only the fallback when a provider offers no identifier.
+- **Deduplication** — in order: provider external id (`source_records`),
+  DOI, work id, then a conservative title + publication year + first-author
+  surname match. Records whose DOIs differ are never merged.
+- **OAI-PMH harvesting** — `ListRecords` is followed across `resumptionToken`
+  pages; the checkpoint (endpoint, token, records seen) is stored in
+  `harvest_checkpoints` and resumed automatically on the next run.
 
 ### Database (Cloudflare D1)
 
@@ -113,7 +132,7 @@ The D1 binding is named `DB` in `freebuff.wrangler.jsonc`.
 
 Run migration with `POST /api/db/migrate`. In production, set `EDULIB_MIGRATE_TOKEN` and send it as `Authorization: Bearer <token>`. Run sample seeding with `POST /api/db/seed`. Seeding is idempotent and stops if non-demo data exists.
 
-Migrations are recorded in `schema_migrations`: `0001_initial` creates the schema; `0002_data_sources_kinds` rebuilds `data_sources` so `kind` also allows `doaj` and `sinta` and registers their master rows (matching the provider registry, so `source_records.provider` foreign keys always resolve).
+Migrations are recorded in `schema_migrations`: `0001_initial` creates the schema; `0002_data_sources_kinds` rebuilds `data_sources` so `kind` also allows `doaj` and `sinta` and registers their master rows (matching the provider registry, so `source_records.provider` foreign keys always resolve). The 0002 rebuild runs sequentially with `PRAGMA foreign_keys` relaxed outside any transaction and verifies `PRAGMA foreign_key_check` afterwards, so it is safe on populated databases. `0003_ingestion_reliability` adds the `ingestion_runs` audit table and `harvest_checkpoints`.
 
 
 ## Cumlaude sponsorship

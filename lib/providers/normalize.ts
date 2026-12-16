@@ -61,6 +61,12 @@ export function mapWorkType(raw: string | undefined): WorkType {
   return "article";
 }
 
+export interface ExternalEntityEntry {
+  /** Stable provider-side identifier (OpenAlex id, ORCID, ...), when available. */
+  externalId?: string;
+  name: string;
+}
+
 export interface ExternalWorkInput {
   provider: string;
   externalId: string;
@@ -73,6 +79,9 @@ export interface ExternalWorkInput {
   sourceName?: string | null;
   authorNames?: string[];
   institutionNames?: string[];
+  /** Preferred over authorNames/institutionNames: carries external identity for deduplication and provenance. */
+  authors?: ExternalEntityEntry[];
+  institutions?: ExternalEntityEntry[];
   topics?: string[];
   doi?: string | null;
   oa?: "open" | "closed" | "unknown";
@@ -101,8 +110,26 @@ export function toWork(input: ExternalWorkInput): Work {
     year,
     publicationDate: input.publicationDate ?? `${year}-01-01`,
     sourceId: input.sourceName ? `source-${slugify(input.sourceName)}` : `${input.provider}-source`,
-    authorIds: (input.authorNames ?? []).map((name) => `author-${slugify(name)}`),
-    institutionIds: (input.institutionNames ?? []).map((name) => `institution-${slugify(name)}`),
+    authorIds: input.authors
+      ? input.authors.map((author) =>
+          author.externalId
+            ? `author-${slugify(author.externalId)}`
+            : `author-${slugify(author.name)}`,
+        )
+      : (input.authorNames ?? []).map((name) => `author-${slugify(name)}`),
+    institutionIds: input.institutions
+      ? input.institutions.map((institution) =>
+          institution.externalId
+            ? `institution-${slugify(institution.externalId)}`
+            : `institution-${slugify(institution.name)}`,
+        )
+      : (input.institutionNames ?? []).map((name) => `institution-${slugify(name)}`),
+    authorNames: input.authors
+      ? input.authors.map((author) => author.name)
+      : input.authorNames,
+    institutionNames: input.institutions
+      ? input.institutions.map((institution) => institution.name)
+      : input.institutionNames,
     field: guessField(haystack),
     topics: input.topics ?? [],
     doi: input.doi ?? null,
