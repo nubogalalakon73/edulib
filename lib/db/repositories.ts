@@ -229,7 +229,13 @@ export async function getInstitutionFromD1(id: string): Promise<Institution | nu
   const db = await getD1();
   if (!db) return null;
   const irow = (await db
-    .prepare("SELECT * FROM institutions WHERE id = ?")
+    .prepare(
+      `SELECT i.*, sr.provider AS source_provider, sr.id AS source_record_id,
+              sr.fetched_at AS source_fetched_at
+       FROM institutions i
+       LEFT JOIN source_records sr ON sr.id = i.source_record_id
+       WHERE i.id = ?`,
+    )
     .bind(id)
     .first()) as Record<string, unknown> | null;
   return irow ? mapInstitution(irow) : null;
