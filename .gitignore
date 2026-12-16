@@ -11,3 +11,4 @@ next-env.d.ts
 /.open-next/
 /.wrangler/
 /shots/
+/edulib-source.zip

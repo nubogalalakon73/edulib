@@ -76,17 +76,11 @@ Citations are not hard-coded counts. Each work lists reference IDs inside the da
 
 Set `EDULIB_DATA_PROVIDER` to select a provider. Selecting a prepared connector returns HTTP 501 with `provider_not_configured` and the missing environment variable names. This prevents the UI from presenting fake live results.
 
-### PostgreSQL / Supabase
+### Database
 
-[supabase/schema.sql](supabase/schema.sql) defines:
+The demo does not require a database. Data comes from the bundled sample provider. No Supabase or PostgreSQL setup is needed.
 
-- `works`, `authors`, `sources`, `institutions`, `repositories`
-- `work_authors`, `work_institutions`, `author_affiliations`
-- `citations` and the `work_citation_counts` view
-- `source_records`, `work_source_records`, `data_sources` for provenance and external identifiers
-- indexes, constraints, and read-only RLS policies for public discovery
-
-The demo does not require a database. Apply the schema in Supabase when moving from the sample provider to Postgres.
+For the D1 foundation, apply `d1/schema.sql` through the server endpoint `POST /api/db/migrate`. The D1 binding is named `DB` in `freebuff.wrangler.jsonc`.
 
 ## Cumlaude sponsorship
 
