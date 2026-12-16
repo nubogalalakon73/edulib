@@ -16,6 +16,7 @@ import {
   getInstitutionRepository,
   getRepositoryWorks,
 } from "@/lib/data";
+import { getInstitutionDetailFromDb } from "@/lib/db/search";
 import { getInstitutionMetrics } from "@/lib/queries";
 import { pageMetadata } from "@/lib/seo";
 
@@ -38,7 +39,7 @@ function monogramOf(shortName: string): string {
 
 export async function generateMetadata({ params }: InstitutionPageProps): Promise<Metadata> {
   const { id } = await params;
-  const institution = getInstitution(id);
+  const institution = (await getInstitutionDetailFromDb(id))?.institution ?? getInstitution(id);
   if (!institution) return { title: "Institution not found" };
   const { locale, t } = await getI18n();
   return pageMetadata({
@@ -52,13 +53,19 @@ export async function generateMetadata({ params }: InstitutionPageProps): Promis
 export default async function InstitutionDetailPage({ params }: InstitutionPageProps) {
   const { id } = await params;
   const { locale, t } = await getI18n();
-  const institution = getInstitution(id);
+  const dbDetail = await getInstitutionDetailFromDb(id);
+  const institution = dbDetail?.institution ?? getInstitution(id);
   if (!institution) notFound();
 
-  const metrics = getInstitutionMetrics(institution.id);
+  const metrics = dbDetail?.metrics ?? getInstitutionMetrics(institution.id);
   const workList = [...metrics.works].sort(byNewest);
-  const repository = getInstitutionRepository(institution.id);
-  const repositoryWorksCount = repository ? getRepositoryWorks(repository.id).length : 0;
+  const repository = dbDetail ? dbDetail.repository : getInstitutionRepository(institution.id);
+  const repositoryWorksCount = dbDetail
+    ? dbDetail.repositoryWorksCount
+    : repository
+      ? getRepositoryWorks(repository.id).length
+      : 0;
+  const authorWorksCountById = dbDetail?.authorWorksCountById;
 
   const fact = (label: string, children: ReactNode) => (
     <div className="px-5 py-3.5">
@@ -135,9 +142,11 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
                 ))}
               </div>
 
-              <p className="mt-4 max-w-2xl text-xs leading-5 text-muted">
-                {t.institutionDetail.metricsNote}
-              </p>
+              {dbDetail ? null : (
+                <p className="mt-4 max-w-2xl text-xs leading-5 text-muted">
+                  {t.institutionDetail.metricsNote}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -168,7 +177,7 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
               </div>
               <div className="mt-5">
                 {workList.length > 0 ? (
-                  <CompactWorkList works={workList} t={t} locale={locale} />
+                  <CompactWorkList works={workList} t={t} locale={locale} cards={dbDetail?.cardsByWorkId} />
                 ) : (
                   <p className="rounded-lg border border-dashed border-line bg-soft/50 px-5 py-8 text-sm text-muted">
                     {t.institutionDetail.noWorks}
@@ -193,7 +202,7 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
               {metrics.authors.length > 0 ? (
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   {metrics.authors.map((author) => {
-                    const authorWorks = getAuthorWorks(author.id).length;
+                    const authorWorks = authorWorksCountById?.get(author.id) ?? getAuthorWorks(author.id).length;
                     return (
                       <Link
                         key={author.id}

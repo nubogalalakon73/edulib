@@ -30,6 +30,13 @@ import {
   type SearchCategory,
   type WorkSort,
 } from "@/lib/queries";
+import {
+  getAuthorSearchFromDb,
+  getInstitutionSearchFromDb,
+  getSearchCountsFromDb,
+  getSourceSearchFromDb,
+  getWorkSearchFromDb,
+} from "@/lib/db/search";
 import { pageMetadata } from "@/lib/seo";
 import type { SearchParams } from "@/lib/types";
 
@@ -75,7 +82,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     redirect(compactHref("/repositories", { q: q || undefined }));
   }
 
-  const baseCounts: Record<SearchCategory, number> = {
+  // Database first (PostgreSQL). The bundled dataset is only an explicit
+  // fallback when DATABASE_URL is not configured.
+  const dbCounts = await getSearchCountsFromDb(q);
+  const baseCounts: Record<SearchCategory, number> = dbCounts ?? {
     works: searchWorksBase(q).length,
     authors: searchAuthorsBase(q).length,
     sources: searchSourcesBase(q).length,
@@ -83,11 +93,23 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     repositories: searchRepositoriesBase(q).length,
   };
 
-  const worksResult = category === "works" ? getWorkSearch(params) : null;
-  const authorsResult = category === "authors" ? getAuthorSearch(params) : null;
-  const sourcesResult = category === "sources" ? getSourceSearch(params) : null;
+  const dbWorksResult = category === "works" ? await getWorkSearchFromDb(params) : null;
+  const dbAuthorsResult = category === "authors" ? await getAuthorSearchFromDb(params) : null;
+  const dbSourcesResult = category === "sources" ? await getSourceSearchFromDb(params) : null;
+  const dbInstitutionsResult =
+    category === "institutions" ? await getInstitutionSearchFromDb(params) : null;
+
+  const worksResult = dbWorksResult ?? (category === "works" ? getWorkSearch(params) : null);
+  const authorsResult =
+    dbAuthorsResult ?? (category === "authors" ? getAuthorSearch(params) : null);
+  const sourcesResult =
+    dbSourcesResult ?? (category === "sources" ? getSourceSearch(params) : null);
   const institutionsResult =
-    category === "institutions" ? getInstitutionSearch(params) : null;
+    dbInstitutionsResult ??
+    (category === "institutions" ? getInstitutionSearch(params) : null);
+  const usingDb = Boolean(
+    dbCounts || dbWorksResult || dbAuthorsResult || dbSourcesResult || dbInstitutionsResult,
+  );
 
   const total =
     worksResult?.total ??
@@ -212,7 +234,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   {summary}
                   <span className="text-muted"> · {t.categories[category]}</span>
                 </p>
-                <p className="mt-1.5 text-[11px] leading-4 text-muted">{t.search.demoNote}</p>
+                {usingDb ? null : (
+                  <p className="mt-1.5 text-[11px] leading-4 text-muted">{t.search.demoNote}</p>
+                )}
               </div>
               <SortSelect
                 basePath="/search"
@@ -244,13 +268,11 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             ) : (
               <div className="mt-1">
                 {worksResult
-                  ? worksResult.items.map((work) => (
-                      <WorkCard
-                        key={work.id}
-                        work={toWorkCardData(work)}
-                        locale={locale}
-                        t={t}
-                      />
+                  ? (dbWorksResult
+                      ? dbWorksResult.cards
+                      : worksResult.items.map((work) => toWorkCardData(work))
+                    ).map((card) => (
+                      <WorkCard key={card.id} work={card} locale={locale} t={t} />
                     ))
                   : null}
                 {authorsResult

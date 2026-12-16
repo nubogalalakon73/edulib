@@ -4,6 +4,7 @@ import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { DemoBar } from "@/components/demo-bar";
+import { hasRealWorksFromDb } from "@/lib/db/search";
 import { getI18n } from "@/lib/i18n";
 import { SITE_NAME, SITE_URL, languageAlternates } from "@/lib/seo";
 
@@ -41,6 +42,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { locale, t } = await getI18n();
+  // The demo banner is shown only while the app is not serving real
+  // (non-demo) records from the database.
+  const hasRealWorks = await hasRealWorksFromDb();
 
   return (
     <html lang={locale}>
@@ -51,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           {t.common.skipToContent}
         </a>
-        <DemoBar t={t} />
+        {hasRealWorks === true ? null : <DemoBar t={t} />}
         <SiteHeader locale={locale} labels={t.nav} />
         <main id="main" className="flex-1">
           {children}

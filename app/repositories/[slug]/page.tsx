@@ -387,7 +387,9 @@ export default async function RepositoryDetailPage({
                 {t.repoDetail.visit}
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
               </a>
-              <p className="mt-3 text-[11px] leading-5 text-muted">{t.repoDetail.demoNote}</p>
+              {repository.provenance.isDemo ? (
+                <p className="mt-3 text-[11px] leading-5 text-muted">{t.repoDetail.demoNote}</p>
+              ) : null}
             </div>
           </aside>
         </div>

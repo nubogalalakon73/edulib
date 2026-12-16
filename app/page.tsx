@@ -12,6 +12,7 @@ import { SponsoredBanner } from "@/components/sponsored-banner";
 import { HomeSearchForm } from "@/components/search-form";
 import { Wordmark } from "@/components/logo";
 import { datasetStats } from "@/lib/data";
+import { getDatasetStatsFromDb } from "@/lib/db/search";
 import { getI18n } from "@/lib/i18n";
 import { compactNumber } from "@/lib/i18n";
 import { absoluteUrl, pageMetadata } from "@/lib/seo";
@@ -32,11 +33,16 @@ const INTEGRATION_NAMES = ["OpenAlex", "Crossref", "GARUDA", "OAI-PMH"];
 export default async function HomePage() {
   const { locale, t } = await getI18n();
 
+  // Prefer live database counts; the bundled dataset is the explicit
+  // fallback when DATABASE_URL is not configured.
+  const dbStats = await getDatasetStatsFromDb();
+  const statValues = dbStats ?? datasetStats;
+
   const stats = [
-    { value: datasetStats.works, label: t.home.statWorks, href: "/search?type=works" },
-    { value: datasetStats.authors, label: t.home.statAuthors, href: "/search?type=authors" },
-    { value: datasetStats.sources, label: t.home.statSources, href: "/search?type=sources" },
-    { value: datasetStats.repositories, label: t.home.statRepositories, href: "/repositories" },
+    { value: statValues.works, label: t.home.statWorks, href: "/search?type=works" },
+    { value: statValues.authors, label: t.home.statAuthors, href: "/search?type=authors" },
+    { value: statValues.sources, label: t.home.statSources, href: "/search?type=sources" },
+    { value: statValues.repositories, label: t.home.statRepositories, href: "/repositories" },
   ];
 
   const cards = [

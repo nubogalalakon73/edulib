@@ -10,6 +10,7 @@ import { MetricCard, MetricGrid } from "@/components/metric-card";
 import { getI18n } from "@/lib/i18n";
 import { format } from "@/lib/i18n";
 import { byNewest, getSource } from "@/lib/data";
+import { getSourceDetailFromDb } from "@/lib/db/search";
 import { getSourceMetrics } from "@/lib/queries";
 import { pageMetadata } from "@/lib/seo";
 
@@ -19,7 +20,7 @@ interface SourcePageProps {
 
 export async function generateMetadata({ params }: SourcePageProps): Promise<Metadata> {
   const { id } = await params;
-  const source = getSource(id);
+  const source = (await getSourceDetailFromDb(id))?.source ?? getSource(id);
   if (!source) return { title: "Journal not found" };
   const { locale, t } = await getI18n();
   return pageMetadata({
@@ -33,10 +34,11 @@ export async function generateMetadata({ params }: SourcePageProps): Promise<Met
 export default async function SourceDetailPage({ params }: SourcePageProps) {
   const { id } = await params;
   const { locale, t } = await getI18n();
-  const source = getSource(id);
+  const dbDetail = await getSourceDetailFromDb(id);
+  const source = dbDetail?.source ?? getSource(id);
   if (!source) notFound();
 
-  const metrics = getSourceMetrics(source.id);
+  const metrics = dbDetail?.metrics ?? getSourceMetrics(source.id);
   const workList = [...metrics.works].sort(byNewest);
 
   const fact = (label: string, children: ReactNode) => (
@@ -109,9 +111,11 @@ export default async function SourceDetailPage({ params }: SourcePageProps) {
                 </Link>
               </div>
 
-              <p className="mt-4 max-w-2xl text-xs leading-5 text-muted">
-                {t.sourceDetail.metricsNote}
-              </p>
+              {dbDetail ? null : (
+                <p className="mt-4 max-w-2xl text-xs leading-5 text-muted">
+                  {t.sourceDetail.metricsNote}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -141,7 +145,7 @@ export default async function SourceDetailPage({ params }: SourcePageProps) {
             </div>
             <div className="mt-5">
               {workList.length > 0 ? (
-                <CompactWorkList works={workList} t={t} locale={locale} />
+                <CompactWorkList works={workList} t={t} locale={locale} cards={dbDetail?.cardsByWorkId} />
               ) : (
                 <p className="rounded-lg border border-dashed border-line bg-soft/50 px-5 py-8 text-sm text-muted">
                   {t.sourceDetail.noWorks}

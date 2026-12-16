@@ -23,6 +23,7 @@ import {
 } from "@/lib/data";
 import type { Dictionary } from "@/lib/dictionaries";
 import type { Locale, Work } from "@/lib/types";
+import { getWorkDetailFromDb } from "@/lib/db/search";
 import { getRelatedWorks } from "@/lib/queries";
 import { pageMetadata } from "@/lib/seo";
 
@@ -51,12 +52,15 @@ function hostOf(url: string): string {
 
 function CitedWorkRow({
   work,
+  authors,
+  sourceName,
   t,
 }: {
   work: Work;
+  authors: { id: string; name: string }[];
+  sourceName?: string;
   t: Dictionary;
 }) {
-  const authors = getWorkAuthors(work);
   return (
     <li className="py-3.5">
       <div className="flex items-start gap-3">
@@ -73,7 +77,7 @@ function CitedWorkRow({
           <p className="mt-1 text-xs leading-5 text-muted">
             {authors.map((author) => author.name).join(", ")}
             <span aria-hidden="true"> · </span>
-            {sourceById.get(work.sourceId)?.name}
+            {sourceName ?? sourceById.get(work.sourceId)?.name}
             <span aria-hidden="true"> · </span>
             {t.workTypes[work.type]}
           </p>
@@ -85,7 +89,7 @@ function CitedWorkRow({
 
 export async function generateMetadata({ params }: WorkPageProps): Promise<Metadata> {
   const { id } = await params;
-  const work = getWork(id);
+  const work = (await getWorkDetailFromDb(id))?.work ?? getWork(id);
   if (!work) return { title: "Publication not found" };
   const { locale, t } = await getI18n();
   const description =
@@ -102,18 +106,23 @@ export async function generateMetadata({ params }: WorkPageProps): Promise<Metad
 export default async function WorkDetailPage({ params }: WorkPageProps) {
   const { id } = await params;
   const { locale, t } = await getI18n();
-  const work = getWork(id);
+  const dbDetail = await getWorkDetailFromDb(id);
+  const work = dbDetail?.work ?? getWork(id);
   if (!work) notFound();
 
-  const authors = getWorkAuthors(work);
-  const institutions = getWorkInstitutions(work);
-  const source = getSource(work.sourceId);
-  const repository = getRepository(work.repositoryId ?? "");
-  const citingWorks = getCitingWorks(work.id);
-  const references = getReferencedWorks(work);
-  const related = getRelatedWorks(work, 4);
-  const citedByCount = getCitedByCount(work.id);
-  const countries = getWorkCountries(work);
+  const authors = dbDetail?.authors ?? getWorkAuthors(work);
+  const institutions = dbDetail?.institutions ?? getWorkInstitutions(work);
+  const source = dbDetail ? dbDetail.source : getSource(work.sourceId);
+  const repository = dbDetail ? dbDetail.repository : getRepository(work.repositoryId ?? "");
+  const citingWorks = dbDetail?.citingWorks ?? getCitingWorks(work.id);
+  const references = dbDetail?.referencedWorks ?? getReferencedWorks(work);
+  const related = dbDetail?.relatedWorks ?? getRelatedWorks(work, 4);
+  const citedByCount = dbDetail?.citedByCount ?? getCitedByCount(work.id);
+  const countries = dbDetail?.countries ?? getWorkCountries(work);
+  const authorsByWorkId = dbDetail?.authorsByWorkId;
+  const citedByCountById = dbDetail?.citedByCountById;
+  const sourceNameById = dbDetail?.sourceNameById;
+  const institutionNameById = dbDetail?.institutionNameById;
 
   const sectionLabels: Record<(typeof SECTION_IDS)[number], string> = {
     overview: t.workDetail.navOverview,
@@ -331,7 +340,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
                               href={`/institutions/${affiliationId}`}
                               className="transition-colors hover:text-orange-hover"
                             >
-                              {institutionById.get(affiliationId)?.name ?? affiliationId}
+                              {institutionNameById?.get(affiliationId) ?? institutionById.get(affiliationId)?.name ?? affiliationId}
                             </Link>
                             {index < author.affiliationIds.length - 1 ? "; " : ""}
                           </span>
@@ -483,7 +492,13 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
                   {citingWorks.length > 0 ? (
                     <ul className="mt-2 divide-y divide-line border-y border-line">
                       {citingWorks.map((item) => (
-                        <CitedWorkRow key={item.id} work={item} t={t} />
+                        <CitedWorkRow
+                          key={item.id}
+                          work={item}
+                          authors={authorsByWorkId?.get(item.id) ?? getWorkAuthors(item)}
+                          sourceName={sourceNameById?.get(item.sourceId) ?? sourceById.get(item.sourceId)?.name}
+                          t={t}
+                        />
                       ))}
                     </ul>
                   ) : (
@@ -495,7 +510,13 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
                   {references.length > 0 ? (
                     <ul className="mt-2 divide-y divide-line border-y border-line">
                       {references.map((item) => (
-                        <CitedWorkRow key={item.id} work={item} t={t} />
+                        <CitedWorkRow
+                          key={item.id}
+                          work={item}
+                          authors={authorsByWorkId?.get(item.id) ?? getWorkAuthors(item)}
+                          sourceName={sourceNameById?.get(item.sourceId) ?? sourceById.get(item.sourceId)?.name}
+                          t={t}
+                        />
                       ))}
                     </ul>
                   ) : (
@@ -685,14 +706,14 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
                     </Link>
                   </h3>
                   <p className="mt-2 flex-1 text-xs leading-5 text-muted">
-                    {getWorkAuthors(item)
+                    {(authorsByWorkId?.get(item.id) ?? getWorkAuthors(item))
                       .map((author) => author.name)
                       .join(", ")}
                     <span aria-hidden="true"> · </span>
-                    {sourceById.get(item.sourceId)?.name}
+                    {sourceNameById?.get(item.sourceId) ?? sourceById.get(item.sourceId)?.name}
                   </p>
                   <div className="mt-3 text-xs text-muted">
-                    {format(t.workCard.citedBy, { count: getCitedByCount(item.id) })}
+                    {format(t.workCard.citedBy, { count: citedByCountById?.get(item.id) ?? getCitedByCount(item.id) })}
                   </div>
                 </article>
               ))}

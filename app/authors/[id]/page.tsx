@@ -7,6 +7,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { DemoPill } from "@/components/badges";
 import { CompactWorkList } from "@/components/compact-work-list";
 import { MetricCard, MetricGrid } from "@/components/metric-card";
+import { getAuthorDetailFromDb } from "@/lib/db/search";
 import { getI18n } from "@/lib/i18n";
 import { format, initials } from "@/lib/i18n";
 import {
@@ -27,11 +28,16 @@ interface AuthorPageProps {
 
 export async function generateMetadata({ params }: AuthorPageProps): Promise<Metadata> {
   const { id } = await params;
-  const author = getAuthor(id);
+  const dbDetail = await getAuthorDetailFromDb(id);
+  const author = dbDetail?.author ?? getAuthor(id);
   if (!author) return { title: "Author not found" };
   const { locale, t } = await getI18n();
   const affiliations = author.affiliationIds
-    .map((affiliationId) => institutionById.get(affiliationId)?.name)
+    .map(
+      (affiliationId) =>
+        dbDetail?.institutionNameById.get(affiliationId) ??
+        institutionById.get(affiliationId)?.name,
+    )
     .filter(Boolean)
     .join(", ");
   return pageMetadata({
@@ -48,13 +54,17 @@ export async function generateMetadata({ params }: AuthorPageProps): Promise<Met
 export default async function AuthorDetailPage({ params }: AuthorPageProps) {
   const { id } = await params;
   const { locale, t } = await getI18n();
-  const author = getAuthor(id);
+  const dbDetail = await getAuthorDetailFromDb(id);
+  const author = dbDetail?.author ?? getAuthor(id);
   if (!author) notFound();
 
-  const workList = getAuthorWorks(author.id).sort(byNewest);
-  const citations = getAuthorCitations(author.id);
-  const openAccessCount = getAuthorOpenAccessCount(author.id);
-  const coAuthors = getCoAuthors(author.id);
+  const workList = dbDetail
+    ? [...dbDetail.works].sort(byNewest)
+    : getAuthorWorks(author.id).sort(byNewest);
+  const citations = dbDetail?.citations ?? getAuthorCitations(author.id);
+  const openAccessCount = dbDetail?.openAccessCount ?? getAuthorOpenAccessCount(author.id);
+  const coAuthors = dbDetail?.coAuthors ?? getCoAuthors(author.id);
+  const institutionNameById = dbDetail?.institutionNameById;
 
   const fact = (label: string, children: ReactNode) => (
     <div className="px-5 py-3.5">
@@ -114,7 +124,7 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
                         href={`/institutions/${affiliationId}`}
                         className="font-medium text-charcoal transition-colors hover:text-orange-hover"
                       >
-                        {institutionById.get(affiliationId)?.name ?? affiliationId}
+                        {institutionNameById?.get(affiliationId) ?? institutionById.get(affiliationId)?.name ?? affiliationId}
                       </Link>
                       {index < author.affiliationIds.length - 1 ? "; " : ""}
                     </span>
@@ -134,9 +144,11 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
                 ))}
               </div>
 
-              <p className="mt-4 max-w-2xl text-xs leading-5 text-muted">
+              {dbDetail ? null : (
+                <p className="mt-4 max-w-2xl text-xs leading-5 text-muted">
                 {t.authorDetail.profileNote} {t.authorDetail.orcidNote}
               </p>
+              )}
             </div>
           </div>
         </div>
@@ -149,7 +161,9 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
           <MetricCard label={t.authorDetail.openAccessWorks} value={openAccessCount} />
           <MetricCard label={t.authorDetail.coAuthors} value={coAuthors.length} />
         </MetricGrid>
-        <p className="mt-3 text-xs leading-5 text-muted">{t.authorDetail.metricsNote}</p>
+        {dbDetail ? null : (
+                <p className="mt-3 text-xs leading-5 text-muted">{t.authorDetail.metricsNote}</p>
+              )}
 
         <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-10">
           <section className="min-w-0 lg:col-span-8" aria-labelledby="author-publications-title">
@@ -166,7 +180,7 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
             </div>
             <div className="mt-5">
               {workList.length > 0 ? (
-                <CompactWorkList works={workList} t={t} locale={locale} />
+                <CompactWorkList works={workList} t={t} locale={locale} cards={dbDetail?.cardsByWorkId} />
               ) : (
                 <p className="rounded-lg border border-dashed border-line bg-soft/50 px-5 py-8 text-sm text-muted">
                   {t.authorDetail.noWorks}
@@ -201,7 +215,7 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
                         href={`/institutions/${affiliationId}`}
                         className="font-medium text-orange-hover hover:text-orange"
                       >
-                        {institutionById.get(affiliationId)?.name ?? affiliationId}
+                        {institutionNameById?.get(affiliationId) ?? institutionById.get(affiliationId)?.name ?? affiliationId}
                       </Link>
                       {index < author.affiliationIds.length - 1 ? "; " : ""}
                     </span>
@@ -227,7 +241,7 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
                             href={`/authors/${coAuthor.id}`}
                             className="transition-colors hover:text-orange-hover"
                           >
-                            {authorById.get(coAuthor.id)?.name}
+                            {coAuthor.name}
                           </Link>
                           {index < coAuthors.length - 1 ? ", " : ""}
                         </span>

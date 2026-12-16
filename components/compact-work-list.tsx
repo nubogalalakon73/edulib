@@ -5,20 +5,24 @@ import {
   getWorkAuthors,
   sourceById,
 } from "@/lib/data";
+import type { WorkCardData } from "@/lib/queries";
 import type { Locale, Work } from "@/lib/types";
 
 interface CompactWorkListProps {
   works: Work[];
   t: Dictionary;
   locale: Locale;
+  /** Precomputed card data (database path). Falls back to the bundled dataset when absent. */
+  cards?: Map<string, WorkCardData>;
 }
 
-export function CompactWorkList({ works, t, locale }: CompactWorkListProps) {
+export function CompactWorkList({ works, t, locale, cards }: CompactWorkListProps) {
   return (
     <ul className="divide-y divide-line border-y border-line">
       {works.map((work) => {
-        const authors = getWorkAuthors(work);
-        const citations = getCitedByCount(work.id);
+        const card = cards?.get(work.id);
+        const authors = card?.authors ?? getWorkAuthors(work);
+        const citations = card?.citedByCount ?? getCitedByCount(work.id);
         const citationLabel = citations === 1 ? t.workCard.citationUnit : t.workCard.citationsUnit;
         return (
           <li key={work.id} className="py-4">
@@ -50,7 +54,7 @@ export function CompactWorkList({ works, t, locale }: CompactWorkListProps) {
                   <span aria-hidden="true"> · </span>
                   {t.workTypes[work.type]}
                   <span aria-hidden="true"> · </span>
-                  {sourceById.get(work.sourceId)?.name}
+                  {card?.sourceName ?? sourceById.get(work.sourceId)?.name}
                   <span aria-hidden="true"> · </span>
                   {t.languages[work.language]}
                 </p>
