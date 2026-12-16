@@ -1,3 +1,4 @@
+import { onlyRecentReferences } from "@/lib/reference-policy";
 import type { Work } from "@/lib/types";
 import { toWork } from "./normalize";
 import {
@@ -88,7 +89,7 @@ export const sintaProvider: AcademicDataProvider = {
       total?: number;
     };
 
-    const items: Work[] = (data.data ?? []).map((row, index) =>
+    const items: Work[] = onlyRecentReferences((data.data ?? []).map((row, index) =>
       toWork({
         provider: "sinta",
         externalId: String(row.id ?? row.sinta_id ?? index),
@@ -114,7 +115,7 @@ export const sintaProvider: AcademicDataProvider = {
             ? `https://doi.org/${String(row.doi)}`
             : null,
       }),
-    );
+    ));
 
     const total = data.total ?? items.length;
     const result: ProviderSearchResult<Work> = {

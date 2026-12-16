@@ -1,3 +1,4 @@
+import { getReferenceWindow, isRecentPublication } from "@/lib/reference-policy";
 import { getCatalogMode } from "@/lib/catalog-mode";
 import { liveProvider } from "@/lib/providers/live";
 import { NextResponse, type NextRequest } from "next/server";
@@ -49,6 +50,10 @@ export async function GET(request: NextRequest) {
     if (values.length > 1) filters[key] = values;
   }
 
+  if (category === "works" && searchParams.getAll("year").some(year => !isRecentPublication(year))) {
+    return NextResponse.json({ ok: false, error: "year_outside_reference_window", message: `Referensi hanya tersedia untuk ${getReferenceWindow().label}.`, referenceWindow: getReferenceWindow() }, { status: 400, headers: { "Cache-Control": "no-store" } });
+  }
+
   const provider = (await getCatalogMode()) === "database" ? getActiveProvider() : liveProvider;
 
   try {
@@ -85,6 +90,7 @@ export async function GET(request: NextRequest) {
         provider: { id: result.provider, name: result.provider, status: provider.status },
         mode: result.provider === "catalog-snapshot" ? "real-snapshot" : "live-or-database",
         query,
+        referenceWindow: getReferenceWindow(),
         category,
         page: result.page,
         perPage: result.perPage,

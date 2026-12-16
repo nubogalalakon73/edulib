@@ -89,7 +89,7 @@ export default async function HomePage() {
       <link rel="alternate" hrefLang="id-ID" href={absoluteUrl("/?lang=id")} />
       <link rel="alternate" hrefLang="en" href={absoluteUrl("/?lang=en")} />
       <link rel="alternate" hrefLang="x-default" href={absoluteUrl("/")} />
-      <section className="border-b border-line bg-white" data-release="real-catalog-v1">
+      <section className="border-b border-line bg-white" data-release={catalogMetadata.release}>
         <div className="container-edu pb-12 pt-12 sm:pb-14 sm:pt-16 lg:pb-16 lg:pt-20">
           <div className="mx-auto max-w-4xl text-center">
             <p className="inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase leading-none tracking-[0.16em] text-muted sm:text-[11px]">

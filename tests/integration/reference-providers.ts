@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { getReferenceWindow, isRecentPublication } from "@/lib/reference-policy";
+import { searchLiveWorks } from "@/lib/providers/live";
+import { openAlexProvider } from "@/lib/providers/openalex";
+import { crossrefProvider } from "@/lib/providers/crossref";
+import { doajProvider } from "@/lib/providers/doaj";
+import { harvestOaiPmh, oaiPmhProvider } from "@/lib/providers/oai-pmh";
+import { toWork } from "@/lib/providers/normalize";
+
+async function main() {
+  const { fromYear, toYear } = getReferenceWindow();
+  const calls: string[]=[];
+  const oa=(year?:number)=>({id:`https://openalex.org/W${year??0}`,display_name:"Climate policy",publication_year:year});
+  const dj=(year:unknown)=>({id:`0000000000000000000000000000${String(year??0).padStart(4,"0")}`,bibjson:{title:"Climate policy",year,author:[{name:"Named Researcher"}]}});
+  const reply=(payload:unknown,status=200)=>new Response(JSON.stringify(payload),{status,headers:{"Content-Type":"application/json"}});
+  globalThis.fetch=async(input)=>{
+    const url=String(input);calls.push(url);
+    return url.includes("api.openalex.org") ? reply({meta:{count:99999},results:[oa(fromYear-1),oa(toYear)]}) : reply({total:1,results:[dj(String(toYear))]});
+  };
+  const live=await searchLiveWorks({q:"climate"});
+  assert.equal(live.providerName,"DOAJ");
+  assert.ok(live.items.length&&live.items.every(w=>isRecentPublication(w.year)));
+  assert.ok(new URL(calls[0]).searchParams.get("filter")?.includes(`publication_year:${fromYear}-${toYear}`));
+  assert.ok(decodeURIComponent(new URL(calls[1]).pathname).includes(`bibjson.year:[${fromYear} TO ${toYear}]`));
+  console.log("Misbehaving OpenAlex response rejected; bounded DOAJ fallback used");
+  globalThis.fetch=async(input)=>String(input).includes("api.openalex.org") ? reply({meta:{count:99999},results:[oa(fromYear-1)]}) : reply({total:99999,results:[dj(toYear+1)]});
+  const fallback=await searchLiveWorks({q:"climate"});
+  assert.equal(fallback.providerName,"catalog-snapshot");assert.ok(fallback.items.every(w=>isRecentPublication(w.year)));assert.ok(fallback.total<99999);
+  console.log("Both upstreams ignoring the window: only bounded real snapshot returned");
+  const years=[fromYear-1,toYear,undefined,toYear+1];
+  globalThis.fetch=async(input)=>{const url=String(input);calls.push(url);return reply({meta:{count:4},results:years.map(oa)});};
+  const openalex=await openAlexProvider.searchWorks({query:"climate"});assert.deepEqual(openalex.items.map(w=>w.year),[toYear]);
+  const last=new URL(calls.at(-1)!);assert.ok(last.searchParams.get("filter")?.includes(`publication_year:${fromYear}-${toYear}`));
+  globalThis.fetch=async(input)=>{calls.push(String(input));return reply({message:{"total-results":4,items:[{DOI:"10.1000/old",title:["Old"],published:{"date-parts":[[fromYear-1]]}},{DOI:"10.1000/new",title:["New"],published:{"date-parts":[[toYear]]}},{DOI:"10.1000/deposit-only",title:["Unknown publication"],created:{"date-parts":[[toYear]]}},{DOI:"10.1000/future",title:["Future"],published:{"date-parts":[[toYear+1]]}}]}});};
+  const crossref=await crossrefProvider.searchWorks({query:"climate"});assert.deepEqual(crossref.items.map(w=>w.year),[toYear]);assert.ok(new URL(calls.at(-1)!).searchParams.get("filter")?.includes(`from-pub-date:${fromYear}-01-01`));
+  globalThis.fetch=async(input)=>{calls.push(String(input));return reply({total:4,results:years.map(dj)});};
+  const doaj=await doajProvider.searchWorks({query:"climate"});assert.deepEqual(doaj.items.map(w=>w.year),[toYear]);assert.ok(decodeURIComponent(calls.at(-1)!).includes(`bibjson.year:[${fromYear} TO ${toYear}]`));
+  console.log("Standalone OpenAlex/Crossref/DOAJ: old, future and unknown publication years excluded");
+  assert.equal(toWork({provider:"test",externalId:"no-year",title:"No publication year"}).year,0);
+  assert.equal(toWork({provider:"test",externalId:"no-year",title:"No publication year"}).publicationDate,"");
+  const record=(id:string,dates:string[])=>`<record><header><identifier>${id}</identifier></header><metadata><oai_dc:dc><dc:title>Climate study</dc:title>${dates.map(d=>`<dc:date>${d}</dc:date>`).join("")}</oai_dc:dc></metadata></record>`;
+  const xml=`<OAI-PMH><ListRecords>${record("old-redeposited",[`${toYear}-01-01`,`${fromYear-1}-01-01`])}${record("recent",[`${fromYear}-01-01`])}${record("unknown",[])}</ListRecords></OAI-PMH>`;
+  globalThis.fetch=async()=>new Response(xml,{headers:{"Content-Type":"application/xml"}});
+  process.env.OAI_PMH_ENDPOINT="https://oai.example.org/request";
+  const oai=await oaiPmhProvider.searchWorks({query:"Climate"});assert.equal(oai.items.length,1);assert.equal(oai.items[0].year,fromYear);
+  const harvest=await harvestOaiPmh("https://oai.example.org/request");assert.equal(harvest.works.length,1);assert.equal(harvest.scanned,3);
+  console.log("OAI old work with a recent deposit timestamp not treated as a new publication");
+  console.log("PROVIDER CONTRACT CHECKS: PASSED");
+}
+main().catch(error=>{console.error(error);process.exit(1)});

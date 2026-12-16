@@ -1,3 +1,4 @@
+import { doajYearQuery, getReferenceWindow, isRecentPublication, onlyRecentReferences, openAlexYearFilter } from "@/lib/reference-policy";
 import { cache } from "react";
 import { authors as cachedAuthors, getWork, sources as cachedSources } from "@/lib/data";
 import {
@@ -138,20 +139,26 @@ export async function searchLiveWorks(params: SearchParams): Promise<LiveSearchR
     return { ...result, cards: result.items.map(toWorkCardData), dataMode: "real-snapshot", providerName: "catalog-snapshot", sourceNotice: "Snapshot metadata nyata. API langsung tidak tersedia atau filter diterapkan pada katalog lokal; hasil bukan data demonstrasi." };
   };
   // Browse/filter the whole real snapshot when no query or unsupported facets are selected.
+  if (filters.years.some(year => !isRecentPublication(year))) return { ...snapshot(), sourceNotice: `Tahun di luar rentang. Referensi dibatasi pada ${getReferenceWindow().label}.` };
   if (!q || filters.fields.length || filters.institutions.length || filters.sources.length || filters.countries.length) return snapshot();
   const base = getWorkSearch(params);
-  const finish = (items: LiveWork[], total: number, providerName: string): LiveSearchResult => ({
+  const finish = (upstreamItems: LiveWork[], total: number, providerName: string): LiveSearchResult => {
+    const items = onlyRecentReferences(upstreamItems);
+    // If upstream ignored the year filter, do not publish its unfiltered count
+    // or an incomplete page. Try the next provider / bounded real snapshot.
+    if (items.length !== upstreamItems.length) throw new Error("provider_year_filter_not_honored");
+    return ({
     ...base, q, items, base: items, cards: items.map(liveWorkCard), total, page, perPage: PER_PAGE,
     totalPages: Math.max(1, Math.min(100, Math.ceil(total/PER_PAGE))), filters,
     // Provider queries do not return global facets: do not reuse snapshot facet counts.
     facets: { years: [], types: [], fields: [], countries: [], sources: [], institutions: [], languages: [], oaOpen: 0 },
     activeFilterCount: workFilterCount(filters), dataMode: "live", providerName,
-    sourceNotice: `Hasil API langsung ${providerName}. Belum disimpan ke Supabase; metadata dan sitasi mengikuti penyedia.`,
+    sourceNotice: `Hasil API langsung ${providerName} · referensi ${getReferenceWindow().label}. Belum disimpan ke Supabase; metadata dan sitasi mengikuti penyedia.`,
   });
+  };
   try {
     const query = new URLSearchParams({ search: q, "per-page":String(PER_PAGE), page:String(page) });
-    const clauses: string[] = [];
-    if (filters.years.length) clauses.push(`publication_year:${filters.years.join("|")}`);
+    const clauses: string[] = [openAlexYearFilter(filters.years)];
     if (filters.types.length) clauses.push(`type:${filters.types.map(t=>t==="conference"?"proceedings-article":t==="chapter"?"book-chapter":t).join("|")}`);
     if (filters.languages.length) clauses.push(`language:${filters.languages.join("|")}`);
     if (filters.oaOnly) clauses.push("is_oa:true");
@@ -166,8 +173,7 @@ export async function searchLiveWorks(params: SearchParams): Promise<LiveSearchR
   if (filters.languages.length || (filters.types.length && !filters.types.includes("article")) || paramOne(params,"sort")==="cited") return snapshot();
   try {
     const escaped=q.replace(/[+\-!(){}\[\]^"~*?:\\/]/g," ").trim();
-    let expression = escaped;
-    if (filters.years.length) expression = `(${escaped}) AND (${filters.years.map(y=>`bibjson.year:${y}`).join(" OR ")})`;
+    const expression = doajYearQuery(escaped, filters.years);
     const qs=new URLSearchParams({page:String(page),pageSize:String(PER_PAGE)});
     if (paramOne(params,"sort")==="newest") qs.set("sort","bibjson.year:desc");
     if (paramOne(params,"sort")==="oldest") qs.set("sort","bibjson.year:asc");
@@ -184,6 +190,7 @@ export async function getLiveWorkDetail(id: string): Promise<WorkDetailData | nu
     if (oa) work=mapLiveOpenAlex(await readAcademicJson(`https://api.openalex.org/works/${oa[1].toUpperCase()}`));
     else if(dj) work=mapLiveDoaj(await readAcademicJson(`https://doaj.org/api/v4/articles/${dj[1]}`));
     else return null;
+    if (!isRecentPublication(work.year)) return null;
     return {
       work, authors:work.liveAuthors, institutions:work.liveInstitutions, source:work.liveSource, repository:null,
       citingWorks:[], referencedWorks:[], relatedWorks:[], citedByCount:work.externalCitedBy,

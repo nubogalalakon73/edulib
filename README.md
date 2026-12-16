@@ -2,6 +2,14 @@
 
 Bilingual academic discovery website on Next.js / Vercel. Supabase PostgreSQL is the **only persistent application database**. D1 and Cloudflare runtime bindings are not used.
 
+## Five-year reference policy
+
+All public publication/reference results are limited to **five publication years, including the current UTC year**: **2022–2026** in 2026, automatically advancing to **2023–2027** on 1 January 2027. This is a calendar-publication-year window, not an exact day-based age calculation. The in-memory catalogue also refreshes on a year boundary without requiring a process restart.
+
+`lib/reference-policy.ts` is shared by provider requests, result guards, SQL before counts/facets/pagination, snapshot views, detail/related-publication lists, repository publications and ingestion. OpenAlex uses `publication_year`, Crossref uses publication dates rather than deposit dates, and DOAJ uses a `bibjson.year` range. Unknown/future years are excluded. OAI-PMH datestamps are not publication dates; its metadata dates are evaluated conservatively instead of using the date of harvest.
+
+The full **133-publication archive is preserved**. Only **26** archived publications meet the 2022–2026 window; linked author/source counts reflect that bounded view. Repository directory entries are metadata about institutions, not references, so the directory is not age-filtered by establishment or harvest dates. The active window is shown in the header and API. An explicit request such as `/api/search?type=works&year=2021` returns HTTP 400 instead of bypassing the policy. Reading an out-of-window publication detail does not expose the archived record.
+
 ## Public data modes
 
 The site must work even before Supabase credentials have been configured:
@@ -36,9 +44,25 @@ All application database interactions go through Drizzle (`db/index.ts`) and the
 
 Run `node --test tests/*.test.mjs`, `npm exec eslint -- .`, `npx next typegen`, `npm exec tsc -- --noEmit`, and `npm run build`. Production smoke checks must inspect rendered text and actual JSON data, not just a successful Vercel build:
 
-- `/api/data-status` identifies `real-catalog-v1` and accurate counts.
+- `/api/data-status` identifies `recent-references-v1`, the active reference window and accurate bounded counts.
 - `/search?q=machine+learning` returns real titles with provider provenance.
 - `/works/w-001` is 404, never a renamed fixture.
 - `/repositories` lists real institution/repository names and does not claim OAI verification.
 
 Sinta still requires confirmed, authorized access and a verified API contract; no Sinta connectivity is claimed by this release. Crossref/DOAJ/OpenAlex ingestion and read-only live search are separate operations.
+
+### Optional policy integration checks
+
+`node --test tests/*.test.mjs` checks policy boundaries and snapshot integrity. The following integration entries test the real provider adapters and database query code:
+
+- `tests/integration/reference-providers.ts`: mocked upstream responses (including ignored year filters), OpenAlex/DOAJ fallback, Crossref deposit-date rejection, and OAI-PMH old-record handling.
+- `tests/integration/reference-database.ts`: isolated PostgreSQL schema with old/current/future fixtures; tests search totals, pagination facets, entity/repository publication lists, direct detail guards, ingestion bypass prevention, and warm-process New Year rollover. It refuses non-local database hosts and always removes its test schema.
+
+Run either entry by bundling it with the already-installed esbuild, for example:
+
+```bash
+./node_modules/.bin/esbuild tests/integration/reference-providers.ts --bundle --platform=node --packages=external --format=cjs --tsconfig=tsconfig.json --outfile=/tmp/edulib-provider-policy.cjs
+NODE_PATH="$PWD/node_modules" node /tmp/edulib-provider-policy.cjs
+```
+
+Use the same command with `reference-database.ts` for the database check; `.env` must contain a local PostgreSQL connection string. No production migration or data deletion is required by the reference-year policy.

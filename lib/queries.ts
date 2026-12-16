@@ -1,3 +1,4 @@
+import { refreshPublicReferenceWindow } from "@/lib/data";
 import {
   authors,
   getCitedByCount,
@@ -243,6 +244,7 @@ function workRelevance(work: Work, query: string): number {
 }
 
 export function searchWorksBase(query: string): Work[] {
+  refreshPublicReferenceWindow();
   const tokens = tokenize(query);
   if (tokens.length === 0) return [...works];
   return works.filter((work) => {

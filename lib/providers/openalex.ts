@@ -1,3 +1,4 @@
+import { isRecentPublication, onlyRecentReferences, openAlexYearFilter } from "@/lib/reference-policy";
 import type { Author, Institution, Source, Work } from "@/lib/types";
 import { provenance, slugify, toWork } from "./normalize";
 import type {
@@ -154,15 +155,16 @@ export const openAlexProvider: AcademicDataProvider = {
   async searchWorks(query: ProviderSearchQuery) {
     const page = query.page ?? 1;
     const data = (await fetchJson(
-      `/works?search=${encodeURIComponent(query.query)}&per-page=${PER_PAGE}&page=${page}`,
+      `/works?search=${encodeURIComponent(query.query)}&filter=${encodeURIComponent(openAlexYearFilter())}&per-page=${PER_PAGE}&page=${page}`,
     )) as { meta?: { count?: number }; results?: OpenAlexWork[] };
-    const items = (data.results ?? []).map(mapWork);
+    const items = onlyRecentReferences((data.results ?? []).map(mapWork));
     return wrap(items, data.meta?.count ?? items.length, page, this.id);
   },
   async getWork(id: string) {
     const clean = id.replace(/^openalex-/, "");
     const data = (await fetchJson(`/works/${encodeURIComponent(clean)}`)) as OpenAlexWork;
-    return mapWork(data);
+    const work = mapWork(data);
+    return isRecentPublication(work.year) ? work : null;
   },
   async searchAuthors(query: ProviderSearchQuery) {
     const page = query.page ?? 1;

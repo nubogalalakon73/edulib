@@ -1,3 +1,4 @@
+import { doajYearQuery, onlyRecentReferences } from "@/lib/reference-policy";
 import type { Source, Work } from "@/lib/types";
 import { provenance, slugify, toWork } from "./normalize";
 import type {
@@ -72,7 +73,7 @@ export const doajProvider: AcademicDataProvider = {
   },
   async searchWorks(query: ProviderSearchQuery) {
     const page = query.page ?? 1;
-    const url = `${DOAJ_BASE_URL}/search/articles/${encodeURIComponent(query.query)}?page=${page}&pageSize=${PER_PAGE}`;
+    const url = `${DOAJ_BASE_URL}/search/articles/${encodeURIComponent(doajYearQuery(query.query))}?page=${page}&pageSize=${PER_PAGE}`;
     const res = await fetch(url, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(10_000),
@@ -83,7 +84,7 @@ export const doajProvider: AcademicDataProvider = {
       results?: DoajArticle[];
     };
 
-    const items = (data.results ?? []).map((article) => {
+    const items = onlyRecentReferences((data.results ?? []).map((article) => {
       const bib = article.bibjson ?? {};
       const doi = bib.identifier?.find((i) => i.type === "doi")?.id ?? null;
       const link =
@@ -109,7 +110,7 @@ export const doajProvider: AcademicDataProvider = {
         oaVerified: true,
         originalUrl: link,
       });
-    });
+    }));
 
     return wrap(items, data.total ?? items.length, page, this.id);
   },

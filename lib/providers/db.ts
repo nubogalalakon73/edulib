@@ -1,3 +1,4 @@
+import { isRecentPublication, referenceYearSql } from "@/lib/reference-policy";
 import { getDb, type DbClient } from "@/lib/db";
 import {
   mapInstitution,
@@ -102,8 +103,10 @@ async function fillRelations(
   }));
 }
 
-const WORK_FROM = `FROM works w
+function workFrom() {
+  return `FROM (SELECT * FROM works WHERE ${referenceYearSql("year")}) w
        LEFT JOIN source_records sr ON sr.id = w.source_record_id`;
+}
 
 export const dbProvider: AcademicDataProvider = {
   id: "db",
@@ -136,8 +139,10 @@ export const dbProvider: AcademicDataProvider = {
       return Array.isArray(value) ? value[0] : value;
     };
     if (first("year")) {
-      where.push("w.year = ?");
-      values.push(Number.parseInt(String(first("year")), 10));
+      if (isRecentPublication(first("year"))) {
+        where.push("w.year = ?");
+        values.push(Number(first("year")));
+      } else where.push("1 = 0");
     }
     const type = first("ptype") ?? first("type");
     if (type) {
@@ -163,7 +168,7 @@ export const dbProvider: AcademicDataProvider = {
     const whereSql = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
 
     const totalRow = (await db
-      .prepare(`SELECT COUNT(*) AS total ${WORK_FROM} ${whereSql}`)
+      .prepare(`SELECT COUNT(*) AS total ${workFrom()} ${whereSql}`)
       .bind(...values)
       .first()) as { total?: number } | null;
     const total = Number(totalRow?.total ?? 0);
@@ -172,7 +177,7 @@ export const dbProvider: AcademicDataProvider = {
       .prepare(
         `SELECT w.*, sr.provider AS source_provider, sr.id AS source_record_id,
                 sr.fetched_at AS source_fetched_at
-         ${WORK_FROM} ${whereSql}
+         ${workFrom()} ${whereSql}
          ORDER BY w.year DESC, w.publication_date DESC
          LIMIT ? OFFSET ?`,
       )
@@ -191,7 +196,7 @@ export const dbProvider: AcademicDataProvider = {
       .prepare(
         `SELECT w.*, sr.provider AS source_provider, sr.id AS source_record_id,
                 sr.fetched_at AS source_fetched_at
-         ${WORK_FROM} WHERE w.id = ?`,
+         ${workFrom()} WHERE w.id = ?`,
       )
       .bind(id)
       .first()) as Record<string, unknown> | null;

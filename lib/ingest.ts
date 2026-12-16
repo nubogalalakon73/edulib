@@ -1,3 +1,4 @@
+import { getReferenceWindow, isRecentPublication } from "@/lib/reference-policy";
 import { getDb, type DbClient } from "@/lib/db";
 import { crossrefProvider } from "@/lib/providers/crossref";
 import { doajProvider } from "@/lib/providers/doaj";
@@ -48,6 +49,7 @@ export interface IngestStats {
   updated: number;
   matchedByTitle: number;
   skipped: number;
+  excludedByYear: number;
   failures: IngestFailure[];
   nextResumptionToken?: string | null;
 }
@@ -171,6 +173,7 @@ interface IngestContext {
 
 async function ingestOneWork(ctx: IngestContext, work: Work): Promise<void> {
   const { db, providerId, stats } = ctx;
+  if (!isRecentPublication(work.year)) throw new Error(`Publication year outside ${getReferenceWindow().label}`);
 
   const workSourceRecordId = await upsertSourceRecord(
     db,
@@ -458,6 +461,7 @@ export async function ingestWorks(input: {
     updated: 0,
     matchedByTitle: 0,
     skipped: 0,
+    excludedByYear: 0,
     failures: [],
     nextResumptionToken: null,
   };
@@ -509,6 +513,10 @@ export async function ingestWorks(input: {
   const ctx: IngestContext = { db, providerId, stats };
 
   for (const work of works) {
+    if (!isRecentPublication(work.year)) {
+      stats.excludedByYear += 1;
+      continue;
+    }
     try {
       await withRetry(() => ingestOneWork(ctx, work));
     } catch (error) {

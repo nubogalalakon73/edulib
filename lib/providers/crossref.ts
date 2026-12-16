@@ -1,3 +1,4 @@
+import { crossrefYearFilter, isRecentPublication, onlyRecentReferences } from "@/lib/reference-policy";
 import type { Work } from "@/lib/types";
 import { toWork } from "./normalize";
 import type {
@@ -44,16 +45,14 @@ interface CrossrefItem {
 function yearOf(item: CrossrefItem): number | null {
   const parts =
     item.published?.["date-parts"]?.[0] ??
-    item.issued?.["date-parts"]?.[0] ??
-    item.created?.["date-parts"]?.[0];
+    item.issued?.["date-parts"]?.[0];
   return typeof parts?.[0] === "number" ? parts[0] : null;
 }
 
 function dateOf(item: CrossrefItem): string | null {
   const parts =
     item.published?.["date-parts"]?.[0] ??
-    item.issued?.["date-parts"]?.[0] ??
-    item.created?.["date-parts"]?.[0];
+    item.issued?.["date-parts"]?.[0];
   if (!parts?.[0]) return null;
   const [y, m = 1, d = 1] = parts;
   return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -135,11 +134,11 @@ export const crossrefProvider: AcademicDataProvider = {
     const page = query.page ?? 1;
     const offset = (page - 1) * PER_PAGE;
     const data = (await fetchJson(
-      `/works?query=${encodeURIComponent(query.query)}&rows=${PER_PAGE}&offset=${offset}`,
+      `/works?query=${encodeURIComponent(query.query)}&filter=${encodeURIComponent(crossrefYearFilter())}&rows=${PER_PAGE}&offset=${offset}`,
     )) as {
       message?: { "total-results"?: number; items?: CrossrefItem[] };
     };
-    const items = (data.message?.items ?? []).map(mapWork);
+    const items = onlyRecentReferences((data.message?.items ?? []).map(mapWork));
     const total = data.message?.["total-results"] ?? items.length;
     const result: ProviderSearchResult<Work> = {
       provider: this.id,
@@ -157,6 +156,7 @@ export const crossrefProvider: AcademicDataProvider = {
     const data = (await fetchJson(
       `/works/${encodeURIComponent(doi)}`,
     )) as { message?: CrossrefItem };
-    return data.message ? mapWork(data.message) : null;
+    const work = data.message ? mapWork(data.message) : null;
+    return work && isRecentPublication(work.year) ? work : null;
   },
 };

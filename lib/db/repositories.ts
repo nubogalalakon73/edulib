@@ -1,3 +1,4 @@
+import { isRecentPublication, referenceYearSql } from "@/lib/reference-policy";
 import { repositories as cachedRepositories, institutions as cachedInstitutions, getRepositoryBySlug } from "@/lib/data";
 import { getCatalogMode } from "@/lib/catalog-mode";
 import { getDb } from "./index";
@@ -412,6 +413,7 @@ export async function fetchWorkCards(
   db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
   workRows: Array<Record<string, unknown>>,
 ): Promise<WorkCardData[]> {
+  workRows = workRows.filter(row => isRecentPublication(row.year));
   if (workRows.length === 0) return [];
   const ids = workRows.map((row) => String(row.id));
   const placeholders = ids.map(() => "?").join(", ");
@@ -540,7 +542,7 @@ export async function getRepositoryWorksFromDb(
   const sort = paramOne(params, "sort") === "newest" ? "newest" : "relevance";
 
   const facetRows = await db
-    .prepare("SELECT year, type FROM works WHERE repository_id = ?")
+    .prepare(`SELECT year, type FROM works WHERE repository_id = ? AND ${referenceYearSql("year")}`)
     .bind(repositoryId)
     .all();
   const facetList = (facetRows.results ?? []) as Array<Record<string, unknown>>;
@@ -551,7 +553,7 @@ export async function getRepositoryWorksFromDb(
     facetList.some((row) => String(row.type) === item),
   );
 
-  const where: string[] = ["w.repository_id = ?"];
+  const where: string[] = ["w.repository_id = ?", referenceYearSql()];
   const values: unknown[] = [repositoryId];
   for (const token of tokenize(q)) {
     const like = `%${token}%`;
@@ -559,8 +561,10 @@ export async function getRepositoryWorksFromDb(
     values.push(like, like);
   }
   if (year) {
-    where.push("w.year = ?");
-    values.push(Number.parseInt(year, 10));
+    if (isRecentPublication(year)) {
+      where.push("w.year = ?");
+      values.push(Number(year));
+    } else where.push("1 = 0");
   }
   if (type) {
     where.push("w.type = ?");

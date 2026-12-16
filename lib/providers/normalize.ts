@@ -1,3 +1,4 @@
+import { publicationYear } from "@/lib/reference-policy";
 import type { FieldKey, Provenance, Work, WorkType } from "@/lib/types";
 
 /** Shared helpers to map external scholarly APIs into EDULIB records. */
@@ -99,7 +100,7 @@ export function toWork(input: ExternalWorkInput): Work {
   const title = input.title || "Tanpa judul";
   const abstract = input.abstract ?? "";
   const haystack = `${title} ${abstract} ${(input.topics ?? []).join(" ")}`;
-  const year = input.year ?? new Date().getFullYear();
+  const year = publicationYear(input.year) ?? 0;
 
   return {
     id: `${input.provider}-${slugify(input.externalId) || "record"}`,
@@ -108,7 +109,7 @@ export function toWork(input: ExternalWorkInput): Work {
     language: input.language ?? detectLanguage(haystack),
     type: mapWorkType(input.type),
     year,
-    publicationDate: input.publicationDate ?? `${year}-01-01`,
+    publicationDate: input.publicationDate ?? (year ? `${year}-01-01` : ""),
     sourceId: input.sourceName ? `source-${slugify(input.sourceName)}` : `${input.provider}-source`,
     authorIds: input.authors
       ? input.authors.map((author) =>

@@ -1,3 +1,4 @@
+import { isRecentPublication, referenceYearSql } from "@/lib/reference-policy";
 import { searchLiveWorks, getLiveWorkDetail } from "@/lib/providers/live";
 import { getCatalogMode } from "@/lib/catalog-mode";
 import { getDb, type DbClient } from "@/lib/db";
@@ -82,8 +83,10 @@ async function fillWorkRelations(db: DbClient, works: Work[]): Promise<Work[]> {
   }));
 }
 
-const WORK_FROM = `FROM works w
+function workFrom() {
+  return `FROM (SELECT * FROM works WHERE ${referenceYearSql("year")}) w
        LEFT JOIN source_records sr ON sr.id = w.source_record_id`;
+}
 
 function tokenWhere(tokens: string[]): { sql: string; values: unknown[] } {
   const clauses: string[] = [];
@@ -107,6 +110,7 @@ export async function getWorkSearchFromDb(
 
   const q = paramOne(params, "q").trim();
   const filters = parseWorkFilters(params);
+  if (filters.years.some(year => !isRecentPublication(year))) return searchLiveWorks(params);
   const tokens = tokenize(q);
   const base = tokenWhere(tokens);
   const baseSql = base.sql ? `WHERE ${base.sql}` : "";
@@ -125,24 +129,24 @@ export async function getWorkSearchFromDb(
   };
 
   const years = await facetRows(
-    `SELECT CAST(w.year AS TEXT) AS value, COUNT(*) AS count ${WORK_FROM} ${baseSql} GROUP BY w.year ORDER BY w.year DESC`,
+    `SELECT CAST(w.year AS TEXT) AS value, COUNT(*) AS count ${workFrom()} ${baseSql} GROUP BY w.year ORDER BY w.year DESC`,
     base.values,
   );
   const types = (
     await facetRows(
-      `SELECT w.type AS value, COUNT(*) AS count ${WORK_FROM} ${baseSql} GROUP BY w.type`,
+      `SELECT w.type AS value, COUNT(*) AS count ${workFrom()} ${baseSql} GROUP BY w.type`,
       base.values,
     )
   ).sort(byOrder(WORK_TYPE_ORDER as unknown as string[]));
   const fields = (
     await facetRows(
-      `SELECT w.field AS value, COUNT(*) AS count ${WORK_FROM} ${baseSql} GROUP BY w.field`,
+      `SELECT w.field AS value, COUNT(*) AS count ${workFrom()} ${baseSql} GROUP BY w.field`,
       base.values,
     )
   ).sort(byOrder(FIELD_ORDER as unknown as string[]));
   const countries = await facetRows(
     `SELECT i.country AS value, COUNT(DISTINCT w.id) AS count
-     FROM works w
+     FROM (SELECT * FROM works WHERE ${referenceYearSql("year")}) w
      JOIN work_institutions wi ON wi.work_id = w.id
      JOIN institutions i ON i.id = wi.institution_id
      LEFT JOIN source_records sr ON sr.id = w.source_record_id
@@ -150,24 +154,24 @@ export async function getWorkSearchFromDb(
     base.values,
   );
   const sourcesFacet = await facetRows(
-    `SELECT w.source_id AS value, COUNT(*) AS count ${WORK_FROM} ${baseSql ? `${baseSql} AND` : "WHERE"} w.source_id IS NOT NULL GROUP BY w.source_id ORDER BY count DESC`,
+    `SELECT w.source_id AS value, COUNT(*) AS count ${workFrom()} ${baseSql ? `${baseSql} AND` : "WHERE"} w.source_id IS NOT NULL GROUP BY w.source_id ORDER BY count DESC`,
     base.values,
   );
   const institutionsFacet = await facetRows(
     `SELECT wi.institution_id AS value, COUNT(DISTINCT w.id) AS count
-     FROM works w
+     FROM (SELECT * FROM works WHERE ${referenceYearSql("year")}) w
      JOIN work_institutions wi ON wi.work_id = w.id
      LEFT JOIN source_records sr ON sr.id = w.source_record_id
      ${baseSql} GROUP BY wi.institution_id ORDER BY count DESC`,
     base.values,
   );
   const languages = await facetRows(
-    `SELECT w.language AS value, COUNT(*) AS count ${WORK_FROM} ${baseSql} GROUP BY w.language ORDER BY value ASC`,
+    `SELECT w.language AS value, COUNT(*) AS count ${workFrom()} ${baseSql} GROUP BY w.language ORDER BY value ASC`,
     base.values,
   );
   const oaRow = (await db
     .prepare(
-      `SELECT COUNT(*) AS count ${WORK_FROM} ${baseSql ? `${baseSql} AND` : "WHERE"} w.oa_status = 'open' AND w.oa_verified = 1`,
+      `SELECT COUNT(*) AS count ${workFrom()} ${baseSql ? `${baseSql} AND` : "WHERE"} w.oa_status = 'open' AND w.oa_verified = 1`,
     )
     .bind(...base.values)
     .first()) as { count?: number } | null;
@@ -234,7 +238,7 @@ export async function getWorkSearchFromDb(
   const orderValues = sort === "relevance" && q ? [like(q)] : [];
 
   const totalRow = (await db
-    .prepare(`SELECT COUNT(*) AS total ${WORK_FROM} ${allSql}`)
+    .prepare(`SELECT COUNT(*) AS total ${workFrom()} ${allSql}`)
     .bind(...allValues)
     .first()) as { total?: number } | null;
   const total = Number(totalRow?.total ?? 0);
@@ -246,7 +250,7 @@ export async function getWorkSearchFromDb(
     .prepare(
       `SELECT w.*, sr.provider AS source_provider, sr.id AS source_record_id,
               sr.fetched_at AS source_fetched_at
-       ${WORK_FROM} ${allSql} ${orderSql} LIMIT ? OFFSET ?`,
+       ${workFrom()} ${allSql} ${orderSql} LIMIT ? OFFSET ?`,
     )
     .bind(...allValues, ...orderValues, PER_PAGE, offset)
     .all();
@@ -529,7 +533,7 @@ export async function getSearchCountsFromDb(q: string): Promise<SearchCounts | n
   ]);
 
   const [works, authors, sources, institutions, repositories] = await Promise.all([
-    count(`SELECT COUNT(*) AS total FROM works w ${worksWhere.sql}`, worksWhere.values),
+    count(`SELECT COUNT(*) AS total FROM (SELECT * FROM works WHERE ${referenceYearSql("year")}) w ${worksWhere.sql}`, worksWhere.values),
     count(`SELECT COUNT(*) AS total FROM authors a ${authorsWhere.sql}`, authorsWhere.values),
     count(`SELECT COUNT(*) AS total FROM sources s ${sourcesWhere.sql}`, sourcesWhere.values),
     count(
@@ -557,7 +561,13 @@ export async function getDatasetStatsFromDb(): Promise<DatasetStats | null> {
   if (!db) return null;
   const count = async (table: string) => {
     const row = (await db
-      .prepare(`SELECT COUNT(*) AS total FROM ${table}`)
+      .prepare(table === "works"
+        ? `SELECT COUNT(*) AS total FROM works WHERE ${referenceYearSql("year")}`
+        : table === "authors"
+          ? `SELECT COUNT(DISTINCT wa.author_id) AS total FROM work_authors wa JOIN works w ON w.id = wa.work_id WHERE ${referenceYearSql()}`
+          : table === "sources"
+            ? `SELECT COUNT(DISTINCT source_id) AS total FROM works WHERE ${referenceYearSql("year")}`
+            : `SELECT COUNT(*) AS total FROM ${table}`)
       .first()) as { total?: number } | null;
     return Number(row?.total ?? 0);
   };
@@ -580,7 +590,7 @@ export async function hasRealWorksFromDb(): Promise<boolean | null> {
   if (!db) return null;
   try {
     const row = (await db
-      .prepare("SELECT COUNT(*) AS total FROM works WHERE is_demo = 0")
+      .prepare(`SELECT COUNT(*) AS total FROM works WHERE is_demo = 0 AND ${referenceYearSql("year")}`)
       .first()) as { total?: number } | null;
     return Number(row?.total ?? 0) > 0;
   } catch {
@@ -622,9 +632,11 @@ function mapSourceRow(row: Record<string, unknown>): Source {
   };
 }
 
-const WORK_SELECT = `SELECT w.*, sr.provider AS source_provider, sr.id AS source_record_id,
+function workSelect() {
+  return `SELECT w.*, sr.provider AS source_provider, sr.id AS source_record_id,
               sr.fetched_at AS source_fetched_at
-       ${WORK_FROM}`;
+       ${workFrom()}`;
+}
 
 async function worksByIds(
   db: DbClient,
@@ -633,7 +645,7 @@ async function worksByIds(
   if (ids.length === 0) return [];
   const placeholders = ids.map(() => "?").join(", ");
   const res = await db
-    .prepare(`${WORK_SELECT} WHERE w.id IN (${placeholders})`)
+    .prepare(`${workSelect()} WHERE w.id IN (${placeholders})`)
     .bind(...ids)
     .all();
   return (res.results ?? []) as Array<Record<string, unknown>>;
@@ -669,7 +681,7 @@ export async function getWorkDetailFromDb(id: string): Promise<WorkDetailData | 
   if (!db) return getLiveWorkDetail(id);
 
   const workRow = (await db
-    .prepare(`${WORK_SELECT} WHERE w.id = ?`)
+    .prepare(`${workSelect()} WHERE w.id = ?`)
     .bind(id)
     .first()) as Record<string, unknown> | null;
   if (!workRow) return null;
@@ -763,7 +775,7 @@ export async function getWorkDetailFromDb(id: string): Promise<WorkDetailData | 
 
   const relatedRes = await db
     .prepare(
-      `${WORK_SELECT} WHERE w.id != ? AND w.field = ? ORDER BY w.publication_date DESC LIMIT 4`,
+      `${workSelect()} WHERE w.id != ? AND w.field = ? ORDER BY w.publication_date DESC LIMIT 4`,
     )
     .bind(id, work.field)
     .all();
@@ -871,7 +883,7 @@ export async function getAuthorDetailFromDb(id: string): Promise<AuthorDetailDat
 
   const workRowsRes = await db
     .prepare(
-      `${WORK_SELECT}
+      `${workSelect()}
        JOIN work_authors wa ON wa.work_id = w.id
        WHERE wa.author_id = ? ORDER BY w.publication_date DESC`,
     )
@@ -966,7 +978,7 @@ export async function getSourceDetailFromDb(id: string): Promise<SourceDetailDat
   if (!sourceRow) return null;
 
   const workRowsRes = await db
-    .prepare(`${WORK_SELECT} WHERE w.source_id = ? ORDER BY w.publication_date DESC`)
+    .prepare(`${workSelect()} WHERE w.source_id = ? ORDER BY w.publication_date DESC`)
     .bind(id)
     .all();
   const workRows = (workRowsRes.results ?? []) as Array<Record<string, unknown>>;
@@ -1026,7 +1038,7 @@ export async function getInstitutionDetailFromDb(
 
   const workRowsRes = await db
     .prepare(
-      `${WORK_SELECT}
+      `${workSelect()}
        JOIN work_institutions wi ON wi.work_id = w.id
        WHERE wi.institution_id = ? ORDER BY w.publication_date DESC`,
     )
@@ -1084,7 +1096,7 @@ export async function getInstitutionDetailFromDb(
   let repositoryWorksCount = 0;
   if (repository) {
     const countRow = (await db
-      .prepare("SELECT COUNT(*) AS total FROM works WHERE repository_id = ?")
+      .prepare(`SELECT COUNT(*) AS total FROM works WHERE repository_id = ? AND ${referenceYearSql("year")}`)
       .bind(repository.id)
       .first()) as { total?: number } | null;
     repositoryWorksCount = Number(countRow?.total ?? 0);

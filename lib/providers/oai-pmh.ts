@@ -1,3 +1,4 @@
+import { isRecentPublication, onlyRecentReferences } from "@/lib/reference-policy";
 import { toWork } from "./normalize";
 import {
   ProviderNotConfiguredError,
@@ -88,8 +89,13 @@ export function extractResumptionToken(xml: string): string | null {
   return match ? match[1].trim() : null;
 }
 
+function earliestOaiYear(dates: string[]): number | null {
+  const years = dates.flatMap(date => [...date.matchAll(/\b((?:19|20)\d{2})\b/g)].map(match => Number(match[1])));
+  return years.length ? Math.min(...years) : null;
+}
+
 function oaiRecordToWork(record: OaiDcRecord) {
-  const yearMatch = record.dates.join(" ").match(/\b(19|20)\d{2}\b/);
+  const year = earliestOaiYear(record.dates);
   const doiId = record.identifiers.find((i) => /10\.\d{4,}/.test(i));
   const doi = doiId ? (doiId.match(/10\.\S+/)?.[0] ?? null) : null;
   const link = record.identifiers.find((i) => /^https?:\/\//.test(i)) ?? "";
@@ -98,7 +104,7 @@ function oaiRecordToWork(record: OaiDcRecord) {
     externalId: record.headerId,
     title: record.title,
     abstract: record.descriptions[0] ?? "",
-    year: yearMatch ? Number.parseInt(yearMatch[0], 10) : null,
+    year,
     sourceName: record.publishers[0] ?? null,
     authorNames: record.creators,
     doi,
@@ -153,7 +159,7 @@ export async function harvestOaiPmh(
     if (!token || records.length === 0) break;
   }
 
-  return { works, scanned, nextResumptionToken: token };
+  return { works: onlyRecentReferences(works), scanned, nextResumptionToken: token };
 }
 
 function resolveEndpoint(query: ProviderSearchQuery): string {
@@ -217,7 +223,8 @@ export const oaiPmhProvider: AcademicDataProvider = {
       const haystack = [title, ...creators, ...descriptions].join(" ").toLowerCase();
       if (!haystack.includes(needle)) continue;
 
-      const yearMatch = dates.join(" ").match(/\b(19|20)\d{2}\b/);
+      const year = earliestOaiYear(dates);
+      if (!isRecentPublication(year)) continue;
       const doiId = identifiers.find((i) => /10\.\d{4,}/.test(i));
       const doi = doiId ? (doiId.match(/10\.\S+/)?.[0] ?? null) : null;
       const link =
@@ -229,7 +236,7 @@ export const oaiPmhProvider: AcademicDataProvider = {
           externalId: headerId,
           title,
           abstract: descriptions[0] ?? "",
-          year: yearMatch ? Number.parseInt(yearMatch[0], 10) : null,
+          year,
           sourceName: publishers[0] ?? null,
           authorNames: creators,
           doi,

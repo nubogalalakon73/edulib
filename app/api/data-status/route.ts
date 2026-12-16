@@ -1,3 +1,4 @@
+import { getReferenceWindow } from "@/lib/reference-policy";
 import { getCatalogMode } from "@/lib/catalog-mode";
 import { catalogMetadata, datasetStats } from "@/lib/data";
 import { getDatasetStatsFromDb } from "@/lib/db/search";
@@ -12,6 +13,7 @@ export async function GET() {
     commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
     mode,
     demo: false,
+    referenceWindow: getReferenceWindow(),
     counts,
     snapshot: catalogMetadata,
     note: mode === "real-snapshot"
