@@ -28,11 +28,19 @@ export async function ensureSchema(): Promise<{ ok: boolean; applied: boolean }>
     throw new Error("D1 binding DB is not available in this environment.");
   }
 
-  const existing = await db
-    .prepare("select id from schema_migrations where id = ?")
-    .bind("0001_initial")
-    .first()
-    .catch(() => null);
+  let existing: unknown = null;
+  try {
+    existing = await db
+      .prepare("select id from schema_migrations where id = ?")
+      .bind("0001_initial")
+      .first();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!/no such table/i.test(message)) {
+      throw error;
+    }
+    existing = null;
+  }
 
   if (existing) {
     return { ok: true, applied: false };

@@ -47,7 +47,7 @@ No environment variables are required for the demo. Copy `.env.example` if you w
 - The selected language is stored in the `edulib_lang` first-party cookie; ID is the default.
 - Switchers live in the header and footer. All navigation, placeholders, filters, metadata, empty states, and footer text are localized.
 - Publication titles and abstracts stay in their original language. The interface shows the metadata language label.
-- Hreflang targets use `?lang=id` and `?lang=en`. `middleware.ts` stores the choice and redirects to the clean URL. Page metadata includes canonical and `id-ID`, `en`, `x-default` alternates.
+- Hreflang targets use `?lang=id` and `?lang=en`. `proxy.ts` stores the choice and redirects to the clean URL. Page metadata includes canonical and `id-ID`, `en`, `x-default` alternates.
 
 ## Data architecture
 
@@ -56,6 +56,8 @@ lib/data/         sample records + selectors (works, authors, sources, instituti
 lib/queries.ts    search, facets, sorting, pagination, related works, entity metrics
 lib/providers/    AcademicDataProvider contract + sample provider + prepared external connectors
 lib/dictionaries  English and Indonesian UI copy
+lib/db/           Cloudflare D1 binding, schema, migration, and idempotent seed helpers
+d1/              Cloudflare D1 / SQLite schema
 ```
 
 ### Citation graph
@@ -76,25 +78,23 @@ Citations are not hard-coded counts. Each work lists reference IDs inside the da
 
 Set `EDULIB_DATA_PROVIDER` to select a provider. Selecting a prepared connector returns HTTP 501 with `provider_not_configured` and the missing environment variable names. This prevents the UI from presenting fake live results.
 
-<<<<<<< HEAD
-### Database
+### Database (Cloudflare D1)
 
 The demo does not require a database. Data comes from the bundled sample provider. No Supabase or PostgreSQL setup is needed.
 
-For the D1 foundation, apply `d1/schema.sql` through the server endpoint `POST /api/db/migrate`. The D1 binding is named `DB` in `freebuff.wrangler.jsonc`.
-=======
-### PostgreSQL / Supabase
+The Cloudflare D1 foundation uses these files:
 
-[supabase/schema.sql](supabase/schema.sql) defines:
+- `d1/schema.sql`: SQL schema for D1/SQLite.
+- `lib/db/schema.ts`: runtime copy of the same schema.
+- `lib/db/index.ts`: D1 binding helper and migration runner.
+- `lib/db/seed.ts`: idempotent sample data seed.
+- `app/api/db/migrate/route.ts`: server-side migration endpoint.
+- `app/api/db/seed/route.ts`: server-side seed endpoint.
 
-- `works`, `authors`, `sources`, `institutions`, `repositories`
-- `work_authors`, `work_institutions`, `author_affiliations`
-- `citations` and the `work_citation_counts` view
-- `source_records`, `work_source_records`, `data_sources` for provenance and external identifiers
-- indexes, constraints, and read-only RLS policies for public discovery
+The D1 binding is named `DB` in `freebuff.wrangler.jsonc`.
 
-The demo does not require a database. Apply the schema in Supabase when moving from the sample provider to Postgres.
->>>>>>> origin/main
+Run migration with `POST /api/db/migrate`. In production, set `EDULIB_MIGRATE_TOKEN` and send it as `Authorization: Bearer <token>`. Run sample seeding with `POST /api/db/seed`. Seeding is idempotent and stops if non-demo data exists.
+
 
 ## Cumlaude sponsorship
 

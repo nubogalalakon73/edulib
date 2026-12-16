@@ -7,16 +7,29 @@ export async function GET() {
   const db = await getD1();
   if (!db) {
     return NextResponse.json(
-      { ok: false, error: "d1_unavailable", message: "D1 binding DB is not available." },
+      { ok: false, error: "d1_unavailable" },
       { status: 503 },
     );
   }
   return NextResponse.json({ ok: true, d1: "available" });
 }
 
+function isProduction(): boolean {
+  return process.env.NODE_ENV === "production";
+}
+
 export async function POST(request: NextRequest) {
   const token = process.env.EDULIB_MIGRATE_TOKEN;
-  if (token) {
+
+  if (isProduction()) {
+    if (!token) {
+      return NextResponse.json({ ok: false, error: "migration_disabled" }, { status: 403 });
+    }
+    const authorization = request.headers.get("authorization");
+    if (authorization !== `Bearer ${token}`) {
+      return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
+    }
+  } else if (token) {
     const authorization = request.headers.get("authorization");
     if (authorization !== `Bearer ${token}`) {
       return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
@@ -27,7 +40,7 @@ export async function POST(request: NextRequest) {
     const result = await ensureSchema();
     return NextResponse.json(result);
   } catch (error) {
-    console.error("EDULIB /api/db/migrate failed", error);
+    console.error("EDULIB /api/db/migrate failed", error instanceof Error ? error.message : "unknown_error");
     return NextResponse.json({ ok: false, error: "migration_failed" }, { status: 500 });
   }
 }
