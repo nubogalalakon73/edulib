@@ -129,7 +129,7 @@ export default async function RepositoryDetailPage({
                   {repository.city}, {repository.province}, {repository.country}
                 </span>
                 <OaiBadge status={repository.oaiPmh.status} t={t} />
-                <DemoPill label={t.common.demoTag} />
+                {repository.provenance.isDemo ? <DemoPill label={t.common.demoTag} /> : null}
               </div>
 
               <p className="mt-5 max-w-3xl text-pretty text-[15px] leading-7 text-charcoal">
@@ -154,9 +154,11 @@ export default async function RepositoryDetailPage({
                 </Link>
               </div>
 
-              <p className="mt-4 max-w-3xl text-xs leading-5 text-muted">
-                {t.repoDetail.demoNote}
-              </p>
+              {repository.provenance.isDemo ? (
+                <p className="mt-4 max-w-3xl text-xs leading-5 text-muted">
+                  {t.repoDetail.demoNote}
+                </p>
+              ) : null}
             </div>
           </div>
         </div>

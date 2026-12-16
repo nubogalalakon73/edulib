@@ -29,6 +29,16 @@ import {
   searchRepositoriesBase,
 } from "@/lib/queries";
 
+function mapProvenance(row: Record<string, unknown>) {
+  const isDemo = Number(row.is_demo) === 1;
+  return {
+    provider: String(row.source_provider ?? (isDemo ? "edulib-sample" : "unknown")),
+    sourceRecordId: String(row.source_record_id ?? `${isDemo ? "sample" : "unlinked"}:${row.id}`),
+    importedAt: String(row.source_fetched_at ?? row.created_at ?? ""),
+    isDemo,
+  };
+}
+
 function mapInstitution(row: Record<string, unknown>): Institution {
   return {
     id: String(row.id),
@@ -48,12 +58,7 @@ function mapInstitution(row: Record<string, unknown>): Institution {
       en: String(row.description_en ?? ""),
       id: String(row.description_id ?? ""),
     },
-    provenance: {
-      provider: "edulib-sample",
-      sourceRecordId: `sample:${row.id}`,
-      importedAt: "2026-11-30",
-      isDemo: Number(row.is_demo) === 1,
-    },
+    provenance: mapProvenance(row),
   };
 }
 
@@ -83,12 +88,7 @@ function mapRepository(row: Record<string, unknown>): Repository {
     collectionTypes: JSON.parse(String(row.collection_types ?? "[]")),
     lastHarvest: row.last_harvest ? String(row.last_harvest) : null,
     updatedAt: String(row.directory_updated_at ?? row.updated_at ?? ""),
-    provenance: {
-      provider: "edulib-sample",
-      sourceRecordId: `sample:${row.id}`,
-      importedAt: "2026-11-30",
-      isDemo: Number(row.is_demo) === 1,
-    },
+    provenance: mapProvenance(row),
   };
 }
 
@@ -130,11 +130,21 @@ export async function getRepositorySearchFromD1(
   const db = await getD1();
   if (!db) return emptyResult(params);
 
-  const ires = await db.prepare("SELECT * FROM institutions").all();
+  const ires = await db.prepare(
+      `SELECT i.*, sr.provider AS source_provider, sr.id AS source_record_id,
+              sr.fetched_at AS source_fetched_at
+       FROM institutions i
+       LEFT JOIN source_records sr ON sr.id = i.source_record_id`,
+    ).all();
   const institutions: Institution[] = (ires.results ?? []).map((r) =>
     mapInstitution(r as Record<string, unknown>),
   );
-  const rres = await db.prepare("SELECT * FROM repositories").all();
+  const rres = await db.prepare(
+      `SELECT r.*, sr.provider AS source_provider, sr.id AS source_record_id,
+              sr.fetched_at AS source_fetched_at
+       FROM repositories r
+       LEFT JOIN source_records sr ON sr.id = r.source_record_id`,
+    ).all();
   const repositories: Repository[] = (rres.results ?? []).map((r) =>
     mapRepository(r as Record<string, unknown>),
   );
@@ -178,13 +188,25 @@ export async function getRepositoryDetailFromD1(
   const db = await getD1();
   if (!db) return null;
   const rrow = (await db
-    .prepare("SELECT * FROM repositories WHERE slug = ?")
+    .prepare(
+      `SELECT r.*, sr.provider AS source_provider, sr.id AS source_record_id,
+              sr.fetched_at AS source_fetched_at
+       FROM repositories r
+       LEFT JOIN source_records sr ON sr.id = r.source_record_id
+       WHERE r.slug = ?`,
+    )
     .bind(slug)
     .first()) as Record<string, unknown> | null;
   if (!rrow) return null;
   const repository = mapRepository(rrow);
   const irow = (await db
-    .prepare("SELECT * FROM institutions WHERE id = ?")
+    .prepare(
+      `SELECT i.*, sr.provider AS source_provider, sr.id AS source_record_id,
+              sr.fetched_at AS source_fetched_at
+       FROM institutions i
+       LEFT JOIN source_records sr ON sr.id = i.source_record_id
+       WHERE i.id = ?`,
+    )
     .bind(repository.institutionId)
     .first()) as Record<string, unknown> | null;
   const institution = irow ? mapInstitution(irow) : null;
@@ -194,7 +216,12 @@ export async function getRepositoryDetailFromD1(
 export async function listInstitutionsFromD1(): Promise<Institution[]> {
   const db = await getD1();
   if (!db) return [];
-  const ires = await db.prepare("SELECT * FROM institutions").all();
+  const ires = await db.prepare(
+      `SELECT i.*, sr.provider AS source_provider, sr.id AS source_record_id,
+              sr.fetched_at AS source_fetched_at
+       FROM institutions i
+       LEFT JOIN source_records sr ON sr.id = i.source_record_id`,
+    ).all();
   return (ires.results ?? []).map((r) => mapInstitution(r as Record<string, unknown>));
 }
 
@@ -202,7 +229,13 @@ export async function getInstitutionFromD1(id: string): Promise<Institution | nu
   const db = await getD1();
   if (!db) return null;
   const irow = (await db
-    .prepare("SELECT * FROM institutions WHERE id = ?")
+    .prepare(
+      `SELECT i.*, sr.provider AS source_provider, sr.id AS source_record_id,
+              sr.fetched_at AS source_fetched_at
+       FROM institutions i
+       LEFT JOIN source_records sr ON sr.id = i.source_record_id
+       WHERE i.id = ?`,
+    )
     .bind(id)
     .first()) as Record<string, unknown> | null;
   return irow ? mapInstitution(irow) : null;
