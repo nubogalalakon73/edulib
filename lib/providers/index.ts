@@ -1,4 +1,5 @@
 import { crossrefProvider } from "./crossref";
+import { d1Provider } from "./d1";
 import { doajProvider } from "./doaj";
 import { garudaProvider } from "./garuda";
 import { oaiPmhProvider } from "./oai-pmh";
@@ -8,6 +9,7 @@ import { sintaProvider } from "./sinta";
 import type { AcademicDataProvider, ProviderStatus } from "./types";
 
 export {
+  d1Provider,
   sampleProvider,
   openAlexProvider,
   crossrefProvider,
@@ -33,6 +35,14 @@ export interface ProviderDescriptor {
  * default until EDULIB_DATA_PROVIDER selects another one.
  */
 export const providerRegistry: ProviderDescriptor[] = [
+  {
+    id: d1Provider.id,
+    name: d1Provider.name,
+    status: "connected",
+    docsUrl: d1Provider.docsUrl,
+    env: [],
+    note: "Primary structured search over EDULIB's Cloudflare D1 store (works, authors, sources, institutions, repositories).",
+  },
   {
     id: sampleProvider.id,
     name: sampleProvider.name,
@@ -92,6 +102,7 @@ export const providerRegistry: ProviderDescriptor[] = [
 ];
 
 const PROVIDERS: Record<string, AcademicDataProvider> = {
+  d1: d1Provider,
   sample: sampleProvider,
   "edulib-sample": sampleProvider,
   openalex: openAlexProvider,
@@ -104,11 +115,13 @@ const PROVIDERS: Record<string, AcademicDataProvider> = {
 };
 
 /**
- * Select the active provider with EDULIB_DATA_PROVIDER (default: sample).
- * Credentialed providers (Sinta, GARUDA) throw ProviderNotConfiguredError,
- * which API routes translate to HTTP 501 instead of inventing live data.
+ * Select the active provider with EDULIB_DATA_PROVIDER (default: d1).
+ * The D1 provider is the primary search source; "sample" remains available
+ * for offline demos. Credentialed providers (Sinta, GARUDA) throw
+ * ProviderNotConfiguredError, which API routes translate to HTTP 501
+ * instead of inventing live data.
  */
 export function getActiveProvider(): AcademicDataProvider {
-  const key = (process.env.EDULIB_DATA_PROVIDER ?? "sample").toLowerCase();
-  return PROVIDERS[key] ?? sampleProvider;
+  const key = (process.env.EDULIB_DATA_PROVIDER ?? "d1").toLowerCase();
+  return PROVIDERS[key] ?? d1Provider;
 }

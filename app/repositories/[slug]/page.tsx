@@ -8,7 +8,10 @@ import { DemoPill, OaiBadge } from "@/components/badges";
 import { WorkCard } from "@/components/work-card";
 import { getI18n } from "@/lib/i18n";
 import { compactNumber, format, formatDate } from "@/lib/i18n";
-import { getRepositoryDetailFromD1 } from "@/lib/db/repositories";
+import {
+  getRepositoryDetailFromD1,
+  getRepositoryWorksFromD1,
+} from "@/lib/db/repositories";
 import {
   getRepositoryWorksSearch,
   toWorkCardData,
@@ -72,10 +75,22 @@ export default async function RepositoryDetailPage({
   const institution = detail.institution;
   if (!institution) notFound();
 
-  // Publications are still sourced from the bundled sample dataset via
-  // getRepositoryWorksSearch(). Full D1 integration (works.repository_id)
-  // is pending; keep this feature working until replaced. Do not remove.
-  const worksResult = getRepositoryWorksSearch(repository.id, query);
+  // Publications come from D1 (works.repository_id, SQL filters). The bundled
+  // dataset is only an explicit fallback when the D1 binding is unavailable.
+  const d1Works = await getRepositoryWorksFromD1(repository.id, query);
+  const sampleWorks = d1Works ? null : getRepositoryWorksSearch(repository.id, query);
+  const worksResult = {
+    q: d1Works?.q ?? sampleWorks?.q ?? "",
+    year: d1Works?.year ?? sampleWorks?.year ?? "",
+    type: d1Works?.type ?? sampleWorks?.type ?? "",
+    sort: d1Works?.sort ?? sampleWorks?.sort ?? "relevance",
+    totalAll: d1Works?.totalAll ?? sampleWorks?.all.length ?? 0,
+    items: d1Works
+      ? d1Works.cards
+      : (sampleWorks?.items ?? []).map((work) => toWorkCardData(work)),
+    years: d1Works?.years ?? sampleWorks?.years ?? [],
+    types: d1Works?.types ?? sampleWorks?.types ?? [],
+  };
   const clearWorksHref = `/repositories/${repository.slug}#publications`;
   const hasWorkFilters = Boolean(
     worksResult.q || worksResult.year || worksResult.type || worksResult.sort !== "relevance",
@@ -179,7 +194,7 @@ export default async function RepositoryDetailPage({
                 {t.repoDetail.publicationsTitle}
               </h2>
               <p className="mt-1 text-sm text-muted">
-                {format(t.repoDetail.publicationsSubtitle, { count: worksResult.all.length })}
+                {format(t.repoDetail.publicationsSubtitle, { count: worksResult.totalAll })}
               </p>
             </div>
 
@@ -273,12 +288,7 @@ export default async function RepositoryDetailPage({
             ) : (
               <div className="mt-2 border-t border-line pt-7">
                 {worksResult.items.map((work) => (
-                  <WorkCard
-                    key={work.id}
-                    work={toWorkCardData(work)}
-                    locale={locale}
-                    t={t}
-                  />
+                  <WorkCard key={work.id} work={work} locale={locale} t={t} />
                 ))}
               </div>
             )}
