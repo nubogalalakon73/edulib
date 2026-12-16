@@ -8,7 +8,9 @@ The prototype is complete enough to use: search, filters, sorting, pagination, r
 
 ## Important: demonstration data
 
-Every record in this preview is **sample data**. Titles, abstracts, authors, ORCIDs, ISSNs, DOIs, citation links, publication counts, OAI-PMH endpoints, and harvest dates are illustrative. They do not describe real scholarly metadata and must not be used for research evaluation. The UI repeats this notice at the top of every page and in detail views.
+The bundled dataset is **sample data**. Titles, abstracts, authors, ORCIDs, ISSNs, DOIs, citation links, publication counts, OAI-PMH endpoints, and harvest dates in it are illustrative. They do not describe real scholarly metadata and must not be used for research evaluation.
+
+Demo labeling is data-driven: every record carries `is_demo`, and `/api/search` reports `demo: true` only when **every** returned record is a demonstration record (with the demo notice attached). Records imported through ingestion are stored with `is_demo = 0` and full provenance, so live data is never silently labelled as demo, or the reverse.
 
 ## Running
 
@@ -54,9 +56,10 @@ No environment variables are required for the demo. Copy `.env.example` if you w
 ```
 lib/data/         sample records + selectors (works, authors, sources, institutions, repositories, citations)
 lib/queries.ts    search, facets, sorting, pagination, related works, entity metrics
-lib/providers/    AcademicDataProvider contract + sample provider + prepared external connectors
+lib/providers/    AcademicDataProvider contract: D1 (primary), sample, live external connectors
+lib/ingest.ts     controlled ingestion pipeline (external API -> normalize -> dedupe -> D1)
 lib/dictionaries  English and Indonesian UI copy
-lib/db/           Cloudflare D1 binding, schema, migration, and idempotent seed helpers
+lib/db/           Cloudflare D1 binding, schema, migrations, and idempotent seed helpers
 d1/              Cloudflare D1 / SQLite schema
 ```
 
@@ -70,13 +73,27 @@ Citations are not hard-coded counts. Each work lists reference IDs inside the da
 
 | Provider | Status | Notes |
 | --- | --- | --- |
-| `sample` | Active | Bundled demonstration records; no network calls |
-| `openalex` | Prepared | Endpoint constants and mapping notes; throws until connected |
-| `crossref` | Prepared | DOI metadata mapping notes; throws until connected |
+| `d1` | Connected (default) | Primary structured search over the Cloudflare D1 store: works, authors, sources, institutions, repositories with SQL filters and pagination |
+| `sample` | Demo | Bundled demonstration records; no network calls |
+| `openalex` | Connected | Live search via api.openalex.org (works, authors, sources, institutions) |
+| `crossref` | Connected | Live works + DOI metadata via api.crossref.org (one retry on HTTP 429) |
+| `doaj` | Connected | Live open-access articles and journals via doaj.org/api/v4 |
+| `sinta` | Prepared | Kemdikbud Sinta API; needs `SINTA_API_USERNAME` / `SINTA_API_PASSWORD`, returns 501 until set |
 | `garuda` | Prepared | Needs an approved endpoint and key; throws until connected |
-| `oai-pmh` | Prepared | OAI-PMH URL builder exists; no harvest runs |
+| `oai-pmh` | Connected | Live OAI-PMH (`oai_dc`) harvesting from the endpoint in `OAI_PMH_ENDPOINT` |
 
-Set `EDULIB_DATA_PROVIDER` to select a provider. Selecting a prepared connector returns HTTP 501 with `provider_not_configured` and the missing environment variable names. This prevents the UI from presenting fake live results.
+Set `EDULIB_DATA_PROVIDER` to select a provider. Selecting a credentialed connector without its environment variables returns HTTP 501 with `provider_not_configured` and the missing names. This prevents the UI from presenting fake live results.
+
+**Live search is not ingestion.** The external providers answer queries on request. Separately, `lib/ingest.ts` imports records into D1 (normalize -> dedupe by DOI and provider external id -> upsert with provenance, `is_demo = 0`). Trigger it as an operator action:
+
+```bash
+curl -X POST /api/admin/ingest \
+  -H "Authorization: Bearer $EDULIB_INGEST_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"provider":"doaj","q":"machine learning","limit":10}'
+```
+
+Supported ingestion providers: `openalex`, `crossref`, `doaj`.
 
 ### Database (Cloudflare D1)
 
@@ -90,10 +107,13 @@ The Cloudflare D1 foundation uses these files:
 - `lib/db/seed.ts`: idempotent sample data seed.
 - `app/api/db/migrate/route.ts`: server-side migration endpoint.
 - `app/api/db/seed/route.ts`: server-side seed endpoint.
+- `app/api/admin/ingest/route.ts`: controlled ingestion endpoint (see above).
 
 The D1 binding is named `DB` in `freebuff.wrangler.jsonc`.
 
 Run migration with `POST /api/db/migrate`. In production, set `EDULIB_MIGRATE_TOKEN` and send it as `Authorization: Bearer <token>`. Run sample seeding with `POST /api/db/seed`. Seeding is idempotent and stops if non-demo data exists.
+
+Migrations are recorded in `schema_migrations`: `0001_initial` creates the schema; `0002_data_sources_kinds` rebuilds `data_sources` so `kind` also allows `doaj` and `sinta` and registers their master rows (matching the provider registry, so `source_records.provider` foreign keys always resolve).
 
 
 ## Cumlaude sponsorship

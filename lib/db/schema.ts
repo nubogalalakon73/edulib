@@ -8,7 +8,7 @@ pragma foreign_keys = on;
 create table if not exists data_sources (
   id text primary key,
   name text not null,
-  kind text not null check (kind in ('openalex', 'crossref', 'garuda', 'oai-pmh', 'sample', 'other')),
+  kind text not null check (kind in ('openalex', 'crossref', 'doaj', 'sinta', 'garuda', 'oai-pmh', 'sample', 'other')),
   status text not null default 'prepared' check (status in ('demo', 'prepared', 'connected')),
   base_url text,
   docs_url text,
@@ -17,10 +17,12 @@ create table if not exists data_sources (
 
 insert or ignore into data_sources (id, name, kind, status, base_url, docs_url) values
   ('edulib-sample', 'EDULIB Demonstration Provider', 'sample', 'demo', null, '/about#data-sources'),
-  ('openalex', 'OpenAlex', 'openalex', 'prepared', 'https://api.openalex.org', 'https://docs.openalex.org'),
-  ('crossref', 'Crossref', 'crossref', 'prepared', 'https://api.crossref.org', 'https://api.crossref.org/swagger-ui/index.html'),
+  ('openalex', 'OpenAlex', 'openalex', 'connected', 'https://api.openalex.org', 'https://docs.openalex.org'),
+  ('crossref', 'Crossref', 'crossref', 'connected', 'https://api.crossref.org', 'https://api.crossref.org/swagger-ui/index.html'),
+  ('doaj', 'DOAJ', 'doaj', 'connected', 'https://doaj.org/api/v4', 'https://doaj.org/api/v4/docs'),
+  ('sinta', 'Sinta', 'sinta', 'prepared', 'http://apisinta.kemdikbud.go.id', 'https://sinta.kemdikbud.go.id'),
   ('garuda', 'GARUDA', 'garuda', 'prepared', 'https://garuda.kemdikbud.go.id', 'https://garuda.kemdikbud.go.id'),
-  ('oai-pmh', 'OAI-PMH repositories', 'oai-pmh', 'prepared', null, 'https://www.openarchives.org/pmh/');
+  ('oai-pmh', 'OAI-PMH repositories', 'oai-pmh', 'connected', null, 'https://www.openarchives.org/pmh/');
 
 create table if not exists source_records (
   id text primary key default (lower(hex(randomblob(16)))),

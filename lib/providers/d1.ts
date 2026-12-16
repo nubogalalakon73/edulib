@@ -40,15 +40,19 @@ function tokensOf(query: string): string[] {
     .filter(Boolean);
 }
 
-function wrap<T>(
+function wrap<T extends { provenance: { isDemo: boolean } }>(
   items: T[],
   total: number,
   page: number,
   provider: string,
 ): ProviderSearchResult<T> {
+  // Demo labeling follows the records themselves (is_demo in D1), never the
+  // provider identity: a result set is "demo" only when every returned
+  // record is a demonstration record.
+  const demo = items.length > 0 && items.every((item) => item.provenance.isDemo);
   return {
     provider,
-    demo: false,
+    demo,
     total,
     page,
     perPage: PER_PAGE,

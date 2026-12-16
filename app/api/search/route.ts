@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         ok: true,
-        demo: provider.status === "demo",
+        demo: result.demo,
         provider: { id: provider.id, name: provider.name, status: provider.status },
         query,
         category,
@@ -87,8 +87,9 @@ export async function GET(request: NextRequest) {
         total: result.total,
         totalPages: result.totalPages,
         items: result.items,
-        notice:
-          "Demonstration dataset. Records are sample data, not live scholarly metadata.",
+        notice: result.demo
+          ? "Demonstration dataset. Records are sample data, not live scholarly metadata."
+          : null,
       },
       { headers: { "Cache-Control": "no-store" } },
     );
