@@ -38,7 +38,8 @@ export type RepositorySoftware =
   | "DSpace 6"
   | "EPrints 3.4"
   | "InvenioRDM"
-  | "Custom";
+  | "Custom"
+  | "Unknown";
 
 export type CollectionType =
   | "theses"

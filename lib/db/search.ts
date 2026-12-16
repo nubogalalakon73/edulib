@@ -1,3 +1,5 @@
+import { searchLiveWorks, getLiveWorkDetail } from "@/lib/providers/live";
+import { getCatalogMode } from "@/lib/catalog-mode";
 import { getDb, type DbClient } from "@/lib/db";
 import {
   fetchWorkCards,
@@ -100,8 +102,8 @@ export interface DbWorkSearchResult extends WorkSearchResult {
 export async function getWorkSearchFromDb(
   params: SearchParams,
 ): Promise<DbWorkSearchResult | null> {
-  const db = await getDb();
-  if (!db) return null;
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  if (!db) return searchLiveWorks(params);
 
   const q = paramOne(params, "q").trim();
   const filters = parseWorkFilters(params);
@@ -305,7 +307,7 @@ function sortParams(params: SearchParams): { alphabetical: boolean; page: number
 export async function getAuthorSearchFromDb(
   params: SearchParams,
 ): Promise<EntityResult<Author> | null> {
-  const db = await getDb();
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
   const q = paramOne(params, "q").trim();
   const tokens = tokenize(q);
@@ -368,7 +370,7 @@ export async function getAuthorSearchFromDb(
 export async function getSourceSearchFromDb(
   params: SearchParams,
 ): Promise<EntityResult<Source> | null> {
-  const db = await getDb();
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
   const q = paramOne(params, "q").trim();
   const tokens = tokenize(q);
@@ -432,7 +434,7 @@ export async function getSourceSearchFromDb(
 export async function getInstitutionSearchFromDb(
   params: SearchParams,
 ): Promise<EntityResult<Institution> | null> {
-  const db = await getDb();
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
   const q = paramOne(params, "q").trim();
   const tokens = tokenize(q);
@@ -491,7 +493,7 @@ export interface SearchCounts {
 }
 
 export async function getSearchCountsFromDb(q: string): Promise<SearchCounts | null> {
-  const db = await getDb();
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
   const tokens = tokenize(q);
 
@@ -551,7 +553,7 @@ export interface DatasetStats {
 }
 
 export async function getDatasetStatsFromDb(): Promise<DatasetStats | null> {
-  const db = await getDb();
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
   const count = async (table: string) => {
     const row = (await db
@@ -574,7 +576,7 @@ export async function getDatasetStatsFromDb(): Promise<DatasetStats | null> {
  * database is configured.
  */
 export async function hasRealWorksFromDb(): Promise<boolean | null> {
-  const db = await getDb();
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
   try {
     const row = (await db
@@ -663,8 +665,8 @@ export interface WorkDetailData {
 }
 
 export async function getWorkDetailFromDb(id: string): Promise<WorkDetailData | null> {
-  const db = await getDb();
-  if (!db) return null;
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  if (!db) return getLiveWorkDetail(id);
 
   const workRow = (await db
     .prepare(`${WORK_SELECT} WHERE w.id = ?`)
@@ -841,7 +843,7 @@ export interface AuthorDetailData {
 }
 
 export async function getAuthorDetailFromDb(id: string): Promise<AuthorDetailData | null> {
-  const db = await getDb();
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
 
   const authorRow = (await db
@@ -948,7 +950,7 @@ export interface SourceDetailData {
 }
 
 export async function getSourceDetailFromDb(id: string): Promise<SourceDetailData | null> {
-  const db = await getDb();
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
 
   const sourceRow = (await db
@@ -1006,7 +1008,7 @@ export interface InstitutionDetailData {
 export async function getInstitutionDetailFromDb(
   id: string,
 ): Promise<InstitutionDetailData | null> {
-  const db = await getDb();
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
 
   const institutionRow = (await db

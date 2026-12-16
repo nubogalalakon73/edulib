@@ -1,3 +1,4 @@
+import { getCatalogMode } from "@/lib/catalog-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -11,7 +12,7 @@ import {
 import { SponsoredBanner } from "@/components/sponsored-banner";
 import { HomeSearchForm } from "@/components/search-form";
 import { Wordmark } from "@/components/logo";
-import { datasetStats } from "@/lib/data";
+import { catalogMetadata, datasetStats } from "@/lib/data";
 import { getDatasetStatsFromDb } from "@/lib/db/search";
 import { getI18n } from "@/lib/i18n";
 import { compactNumber } from "@/lib/i18n";
@@ -37,6 +38,7 @@ export default async function HomePage() {
   // fallback when DATABASE_URL is not configured.
   const dbStats = await getDatasetStatsFromDb();
   const statValues = dbStats ?? datasetStats;
+  const catalogMode = await getCatalogMode();
 
   const stats = [
     { value: statValues.works, label: t.home.statWorks, href: "/search?type=works" },
@@ -87,7 +89,7 @@ export default async function HomePage() {
       <link rel="alternate" hrefLang="id-ID" href={absoluteUrl("/?lang=id")} />
       <link rel="alternate" hrefLang="en" href={absoluteUrl("/?lang=en")} />
       <link rel="alternate" hrefLang="x-default" href={absoluteUrl("/")} />
-      <section className="border-b border-line bg-white">
+      <section className="border-b border-line bg-white" data-release="real-catalog-v1">
         <div className="container-edu pb-12 pt-12 sm:pb-14 sm:pt-16 lg:pb-16 lg:pt-20">
           <div className="mx-auto max-w-4xl text-center">
             <p className="inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase leading-none tracking-[0.16em] text-muted sm:text-[11px]">
@@ -129,6 +131,11 @@ export default async function HomePage() {
                 </div>
               ))}
             </dl>
+            <p className="mx-auto mt-3 max-w-2xl text-[11px] leading-5 text-muted">
+              {catalogMode === "database"
+                ? (locale === "id" ? "Jumlah record dalam database Supabase." : "Records stored in Supabase.")
+                : (locale === "id" ? "Jumlah dalam snapshot metadata nyata, bukan total global penyedia. Pencarian langsung tersedia melalui OpenAlex / DOAJ." : "Records in the real metadata snapshot, not global provider totals. Live search is available via OpenAlex / DOAJ.")}
+            </p>
           </div>
         </div>
       </section>

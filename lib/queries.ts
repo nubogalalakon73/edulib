@@ -895,6 +895,8 @@ export function getInstitutionSearch(params: SearchParams): EntityResult<Institu
 /* -------------------------------------------------------------------------- */
 
 export interface WorkCardData {
+  isDemo?: boolean;
+  provider?: string;
   id: string;
   title: string;
   abstract: string;
@@ -920,6 +922,8 @@ export interface WorkCardData {
 
 export function toWorkCardData(work: Work): WorkCardData {
   return {
+    isDemo: work.provenance.isDemo,
+    provider: work.provenance.provider,
     id: work.id,
     title: work.title,
     abstract: work.abstract,

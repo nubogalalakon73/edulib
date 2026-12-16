@@ -1,5 +1,4 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
 import { getRepositorySearchFromDb } from "@/lib/db/repositories";
 
 export const dynamic = "force-dynamic";
@@ -8,13 +7,7 @@ const FILTER_KEYS = ["type", "province", "country", "subject", "software", "size
 
 /** JSON repository directory endpoint backed by PostgreSQL. */
 export async function GET(request: NextRequest) {
-  const db = await getDb();
-  if (!db) {
-    return NextResponse.json(
-      { ok: false, error: "db_unavailable", message: "DATABASE_URL is not configured." },
-      { status: 503 },
-    );
-  }
+
 
   const searchParams = request.nextUrl.searchParams;
   const params: Record<string, string | string[]> = {};
@@ -31,7 +24,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await getRepositorySearchFromDb(params as any);
+    const result = await getRepositorySearchFromDb(params);
     return NextResponse.json(
       {
         ok: true,
@@ -44,7 +37,7 @@ export async function GET(request: NextRequest) {
         facets: result.facets,
         activeFilterCount: result.activeFilterCount,
         notice:
-          "Repository records come from the EDULIB database. Counts, OAI-PMH endpoints, and harvest dates are demonstration data until verified.",
+          "Real repository metadata. See record provenance; counts reflect source coverage and OAI-PMH is unverified.",
       },
       { headers: { "Cache-Control": "no-store" } },
     );

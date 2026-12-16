@@ -1,3 +1,5 @@
+import { repositories as cachedRepositories, institutions as cachedInstitutions, getRepositoryBySlug } from "@/lib/data";
+import { getCatalogMode } from "@/lib/catalog-mode";
 import { getDb } from "./index";
 import type {
   Repository,
@@ -31,6 +33,7 @@ import {
   sortRepositories,
   getRepoFacets,
   searchRepositoriesBase,
+  getRepositorySearch,
 } from "@/lib/queries";
 
 export function mapProvenance(row: Record<string, unknown>) {
@@ -131,8 +134,8 @@ function emptyResult(params: SearchParams): RepositorySearchResult {
 export async function getRepositorySearchFromDb(
   params: SearchParams,
 ): Promise<RepositorySearchResult> {
-  const db = await getDb();
-  if (!db) return emptyResult(params);
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  if (!db) return getRepositorySearch(params);
 
   const q = paramOne(params, "q").trim();
   const filters = parseRepoFilters(params);
@@ -308,8 +311,11 @@ export async function getRepositorySearchFromDb(
 export async function getRepositoryDetailFromDb(
   slug: string,
 ): Promise<{ repository: Repository; institution: Institution | null } | null> {
-  const db = await getDb();
-  if (!db) return null;
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  if (!db) {
+    const repository = getRepositoryBySlug(slug);
+    return repository ? { repository, institution: cachedInstitutions.find((i) => i.id === repository.institutionId) ?? null } : null;
+  }
   const rrow = (await db
     .prepare(
       `SELECT r.*, sr.provider AS source_provider, sr.id AS source_record_id,
@@ -337,8 +343,8 @@ export async function getRepositoryDetailFromDb(
 }
 
 export async function listInstitutionsFromDb(): Promise<Institution[]> {
-  const db = await getDb();
-  if (!db) return [];
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  if (!db) return cachedInstitutions;
   const ires = await db.prepare(
       `SELECT i.*, sr.provider AS source_provider, sr.id AS source_record_id,
               sr.fetched_at AS source_fetched_at
@@ -349,8 +355,8 @@ export async function listInstitutionsFromDb(): Promise<Institution[]> {
 }
 
 export async function getInstitutionFromDb(id: string): Promise<Institution | null> {
-  const db = await getDb();
-  if (!db) return null;
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  if (!db) return cachedInstitutions.find((i) => i.id === id) ?? null;
   const irow = (await db
     .prepare(
       `SELECT i.*, sr.provider AS source_provider, sr.id AS source_record_id,
@@ -478,6 +484,8 @@ export async function fetchWorkCards(
       name: String(i.name),
     }));
     return {
+      isDemo: work.provenance.isDemo,
+      provider: work.provenance.provider,
       id: work.id,
       title: work.title,
       abstract: work.abstract,
@@ -523,7 +531,7 @@ export async function getRepositoryWorksFromDb(
   repositoryId: string,
   params: SearchParams,
 ): Promise<RepositoryWorksBundle | null> {
-  const db = await getDb();
+  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
 
   const q = paramOne(params, "q").trim();

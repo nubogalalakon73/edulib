@@ -1,3 +1,4 @@
+import type { LiveSearchResult } from "@/lib/providers/live";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -100,6 +101,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     category === "institutions" ? await getInstitutionSearchFromDb(params) : null;
 
   const worksResult = dbWorksResult ?? (category === "works" ? getWorkSearch(params) : null);
+  const liveInfo = dbWorksResult as LiveSearchResult | null;
+  if (dbWorksResult) baseCounts.works = dbWorksResult.total;
   const authorsResult =
     dbAuthorsResult ?? (category === "authors" ? getAuthorSearch(params) : null);
   const sourcesResult =
@@ -234,9 +237,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   {summary}
                   <span className="text-muted"> · {t.categories[category]}</span>
                 </p>
-                {usingDb ? null : (
-                  <p className="mt-1.5 text-[11px] leading-4 text-muted">{t.search.demoNote}</p>
-                )}
+                <p className="mt-1.5 text-[11px] leading-4 text-muted" data-result-source={liveInfo?.providerName ?? (usingDb ? "database" : "real-snapshot")}>{liveInfo?.sourceNotice ?? (usingDb ? "Metadata dari Supabase." : "Snapshot metadata nyata; bukan data demonstrasi.")}</p>
               </div>
               <SortSelect
                 basePath="/search"

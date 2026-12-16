@@ -39,13 +39,13 @@ function wrap<T>(
 }
 
 /**
- * Demonstration provider. It reads only from the bundled sample dataset and
+ * Read-only real metadata snapshot provider. Legacy export name retained; it
  * never performs a network request.
  */
 export const sampleProvider: AcademicDataProvider = {
-  id: "edulib-sample",
-  name: "EDULIB Demonstration Provider",
-  status: "demo",
+  id: "catalog-snapshot",
+  name: "Real metadata snapshot",
+  status: "connected",
   docsUrl: "/about#data-sources",
   capabilities: {
     works: true,
@@ -57,21 +57,21 @@ export const sampleProvider: AcademicDataProvider = {
     verifiedFullText: false,
   },
   async searchWorks(query) {
-    return wrap(getWorkSearch(toParams(query)), this.id, true);
+    return wrap(getWorkSearch(toParams(query)), this.id, false);
   },
   async getWork(id) {
     return getWork(id) ?? null;
   },
   async searchAuthors(query) {
-    return wrap(getAuthorSearch(toParams(query)), this.id, true);
+    return wrap(getAuthorSearch(toParams(query)), this.id, false);
   },
   async searchSources(query) {
-    return wrap(getSourceSearch(toParams(query)), this.id, true);
+    return wrap(getSourceSearch(toParams(query)), this.id, false);
   },
   async searchInstitutions(query) {
-    return wrap(getInstitutionSearch(toParams(query)), this.id, true);
+    return wrap(getInstitutionSearch(toParams(query)), this.id, false);
   },
   async searchRepositories(query) {
-    return wrap(getRepositorySearch(toParams(query)), this.id, true);
+    return wrap(getRepositorySearch(toParams(query)), this.id, false);
   },
 };

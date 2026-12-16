@@ -102,7 +102,7 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
                 <h1 className="text-balance text-[28px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink sm:text-[36px]">
                   {author.name}
                 </h1>
-                <DemoPill label={t.common.demoTag} />
+                {author.provenance.isDemo ? <DemoPill label={t.common.demoTag} /> : null}
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted">
@@ -144,7 +144,7 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
                 ))}
               </div>
 
-              {dbDetail ? null : (
+              {!author.provenance.isDemo ? null : (
                 <p className="mt-4 max-w-2xl text-xs leading-5 text-muted">
                 {t.authorDetail.profileNote} {t.authorDetail.orcidNote}
               </p>
@@ -161,7 +161,7 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
           <MetricCard label={t.authorDetail.openAccessWorks} value={openAccessCount} />
           <MetricCard label={t.authorDetail.coAuthors} value={coAuthors.length} />
         </MetricGrid>
-        {dbDetail ? null : (
+        {!author.provenance.isDemo ? null : (
                 <p className="mt-3 text-xs leading-5 text-muted">{t.authorDetail.metricsNote}</p>
               )}
 

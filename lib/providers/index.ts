@@ -1,3 +1,4 @@
+import { liveProvider } from "./live";
 import { crossrefProvider } from "./crossref";
 import { dbProvider } from "./db";
 import { doajProvider } from "./doaj";
@@ -46,10 +47,10 @@ export const providerRegistry: ProviderDescriptor[] = [
   {
     id: sampleProvider.id,
     name: sampleProvider.name,
-    status: "demo",
+    status: "connected",
     docsUrl: sampleProvider.docsUrl,
     env: [],
-    note: "Bundled sample records. Active by default.",
+    note: "Dated cache of real imported metadata, used when upstream APIs are unavailable.",
   },
   {
     id: openAlexProvider.id,
@@ -123,6 +124,8 @@ const PROVIDERS: Record<string, AcademicDataProvider> = {
  * instead of inventing live data.
  */
 export function getActiveProvider(): AcademicDataProvider {
+  // Missing database credentials must never select fictional demo fixtures.
+  if (!process.env.DATABASE_URL?.trim() && !process.env.POSTGRES_URL?.trim()) return liveProvider;
   const key = (process.env.EDULIB_DATA_PROVIDER ?? "db").toLowerCase();
   return PROVIDERS[key] ?? dbProvider;
 }

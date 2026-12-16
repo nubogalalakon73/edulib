@@ -1,11 +1,15 @@
-import { authors } from "./authors";
-import { institutions } from "./institutions";
-import { repositories } from "./repositories";
-import { sources } from "./sources";
-import { works } from "./works";
+import catalog from "./real-catalog.json";
 import type { Author, Institution, Repository, Source, Work } from "@/lib/types";
 
-export { authors, institutions, repositories, sources, works };
+// Public read-only fallback: genuinely imported metadata, NOT fictional demo
+// fixtures. Supabase remains the only persistent application database.
+// Snapshot counts describe this catalogue only, never global provider totals.
+export const catalogMetadata = catalog.metadata;
+export const authors = catalog.authors as Author[];
+export const institutions = catalog.institutions as Institution[];
+export const repositories = catalog.repositories as Repository[];
+export const sources = catalog.sources as Source[];
+export const works = catalog.works as Work[];
 
 export const workById = new Map<string, Work>(works.map((item) => [item.id, item]));
 export const authorById = new Map<string, Author>(authors.map((item) => [item.id, item]));

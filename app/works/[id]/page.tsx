@@ -9,6 +9,7 @@ import { SaveButton } from "@/components/save-button";
 import { getI18n } from "@/lib/i18n";
 import { format, formatDate, initials } from "@/lib/i18n";
 import {
+  authorById,
   getCitingWorks,
   getReferencedWorks,
   getRepository,
@@ -187,7 +188,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
                 t={t}
                 full
               />
-              <DemoPill label={t.common.demoTag} />
+              {work.provenance.isDemo ? <DemoPill label={t.common.demoTag} /> : null}
             </div>
 
             <h1 className="mt-4 text-balance text-[28px] font-semibold leading-[1.2] tracking-[-0.03em] text-ink sm:text-[36px] lg:text-[40px]">
@@ -198,7 +199,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
               {authors.map((author, index) => (
                 <span key={author.id}>
                   <Link
-                    href={`/authors/${author.id}`}
+                    href={authorById.has(author.id) ? `/authors/${author.id}` : /^author-a\d+$/i.test(author.id) ? `https://openalex.org/${author.id.replace("author-", "").toUpperCase()}` : work.originalUrl ?? `/authors/${author.id}`}
                     className="font-medium transition-colors hover:text-orange-hover"
                   >
                     {author.name}
@@ -328,7 +329,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
                     </div>
                     <div className="min-w-0">
                       <Link
-                        href={`/authors/${author.id}`}
+                        href={authorById.has(author.id) ? `/authors/${author.id}` : /^author-a\d+$/i.test(author.id) ? `https://openalex.org/${author.id.replace("author-", "").toUpperCase()}` : work.originalUrl ?? `/authors/${author.id}`}
                         className="text-sm font-semibold leading-snug text-ink transition-colors hover:text-orange-hover"
                       >
                         {author.name}

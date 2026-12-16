@@ -13,3 +13,7 @@ next-env.d.ts
 /shots/
 /edulib-source.zip
 .edulib-token
+
+# Local preview artifacts
+*.tsbuildinfo
+.edulib-test/

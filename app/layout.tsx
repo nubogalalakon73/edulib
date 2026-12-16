@@ -3,8 +3,7 @@ import "@fontsource-variable/inter";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { DemoBar } from "@/components/demo-bar";
-import { hasRealWorksFromDb } from "@/lib/db/search";
+import { DataSourceBar } from "@/components/data-source-bar";
 import { getI18n } from "@/lib/i18n";
 import { SITE_NAME, SITE_URL, languageAlternates } from "@/lib/seo";
 
@@ -44,7 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { locale, t } = await getI18n();
   // The demo banner is shown only while the app is not serving real
   // (non-demo) records from the database.
-  const hasRealWorks = await hasRealWorksFromDb();
+
 
   return (
     <html lang={locale}>
@@ -55,7 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           {t.common.skipToContent}
         </a>
-        {hasRealWorks === true ? null : <DemoBar t={t} />}
+        <DataSourceBar locale={locale} />
         <SiteHeader locale={locale} labels={t.nav} />
         <main id="main" className="flex-1">
           {children}

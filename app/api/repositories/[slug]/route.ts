@@ -1,5 +1,4 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
 import { getRepositoryDetailFromDb } from "@/lib/db/repositories";
 
 export const dynamic = "force-dynamic";
@@ -8,13 +7,7 @@ export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ slug: string }> },
 ) {
-  const db = await getDb();
-  if (!db) {
-    return NextResponse.json(
-      { ok: false, error: "db_unavailable", message: "DATABASE_URL is not configured." },
-      { status: 503 },
-    );
-  }
+
 
   const { slug } = await context.params;
   try {

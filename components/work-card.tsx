@@ -1,3 +1,4 @@
+import { authorById, institutionById, sourceById } from "@/lib/data";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { OaBadge, DemoPill } from "@/components/badges";
@@ -31,7 +32,8 @@ export function WorkCard({ work, locale, t }: WorkCardProps) {
               {t.workTypes[work.type]}
             </span>
             <OaBadge oa={work.oa} verified={work.oaVerified} t={t} />
-            <DemoPill label={t.common.demoTag} />
+            {work.isDemo ? <DemoPill label={t.common.demoTag} /> : null}
+            {work.provider ? <span className="text-[11px] text-muted">{work.provider}</span> : null}
           </div>
 
           <h3 className="mt-2.5 text-pretty text-[19px] font-semibold leading-snug tracking-[-0.012em] text-ink">
@@ -44,7 +46,7 @@ export function WorkCard({ work, locale, t }: WorkCardProps) {
             {work.authors.map((author, index) => (
               <span key={author.id}>
                 <Link
-                  href={`/authors/${author.id}`}
+                  href={authorById.has(author.id) ? `/authors/${author.id}` : /^author-a\d+$/i.test(author.id) ? `https://openalex.org/${author.id.replace("author-", "").toUpperCase()}` : work.originalUrl ?? `/authors/${author.id}`}
                   className="font-medium transition-colors hover:text-orange-hover"
                 >
                   {author.name}
@@ -60,7 +62,7 @@ export function WorkCard({ work, locale, t }: WorkCardProps) {
             <span className="font-semibold tabular-nums text-charcoal">{work.year}</span>
             <span aria-hidden="true">·</span>
             <Link
-              href={`/sources/${work.sourceId}`}
+              href={sourceById.has(work.sourceId) ? `/sources/${work.sourceId}` : /^source-s\d+$/i.test(work.sourceId) ? `https://openalex.org/${work.sourceId.replace("source-", "").toUpperCase()}` : work.originalUrl ?? `/sources/${work.sourceId}`}
               className="font-medium text-charcoal transition-colors hover:text-orange-hover"
             >
               {work.sourceName}
@@ -72,7 +74,7 @@ export function WorkCard({ work, locale, t }: WorkCardProps) {
                   {work.institutionIds.map((id, index) => (
                     <span key={id}>
                       <Link
-                        href={`/institutions/${id}`}
+                        href={institutionById.has(id) ? `/institutions/${id}` : /^institution-i\d+$/i.test(id) ? `https://openalex.org/${id.replace("institution-", "").toUpperCase()}` : work.originalUrl ?? `/institutions/${id}`}
                         className="transition-colors hover:text-orange-hover"
                       >
                         {work.institutionNames[index]}

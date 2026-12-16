@@ -103,7 +103,7 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
                 <h1 className="text-balance text-[28px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink sm:text-[36px]">
                   {institution.name}
                 </h1>
-                <DemoPill label={t.common.demoTag} />
+                {institution.provenance.isDemo ? <DemoPill label={t.common.demoTag} /> : null}
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-muted">
@@ -142,7 +142,7 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
                 ))}
               </div>
 
-              {dbDetail ? null : (
+              {!institution.provenance.isDemo ? null : (
                 <p className="mt-4 max-w-2xl text-xs leading-5 text-muted">
                   {t.institutionDetail.metricsNote}
                 </p>

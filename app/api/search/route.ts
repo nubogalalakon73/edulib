@@ -1,3 +1,5 @@
+import { getCatalogMode } from "@/lib/catalog-mode";
+import { liveProvider } from "@/lib/providers/live";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   getActiveProvider,
@@ -39,6 +41,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  if (query.length > 500 || page > 100) return NextResponse.json({ ok: false, error: "invalid_search_bounds" }, { status: 400 });
   const filters: Record<string, string | string[]> = {};
   for (const key of FILTER_KEYS) {
     const values = searchParams.getAll(key);
@@ -46,7 +49,7 @@ export async function GET(request: NextRequest) {
     if (values.length > 1) filters[key] = values;
   }
 
-  const provider = getActiveProvider();
+  const provider = (await getCatalogMode()) === "database" ? getActiveProvider() : liveProvider;
 
   try {
     let result: ProviderSearchResult<unknown> | null = null;
@@ -79,7 +82,8 @@ export async function GET(request: NextRequest) {
       {
         ok: true,
         demo: result.demo,
-        provider: { id: provider.id, name: provider.name, status: provider.status },
+        provider: { id: result.provider, name: result.provider, status: provider.status },
+        mode: result.provider === "catalog-snapshot" ? "real-snapshot" : "live-or-database",
         query,
         category,
         page: result.page,
@@ -89,7 +93,7 @@ export async function GET(request: NextRequest) {
         items: result.items,
         notice: result.demo
           ? "Demonstration dataset. Records are sample data, not live scholarly metadata."
-          : null,
+          : (result as { sourceNotice?: string }).sourceNotice ?? "Metadata nyata; lihat provenance setiap record.",
       },
       { headers: { "Cache-Control": "no-store" } },
     );
