@@ -56,11 +56,11 @@ No environment variables are required for the demo. Copy `.env.example` if you w
 ```
 lib/data/         sample records + selectors (works, authors, sources, institutions, repositories, citations)
 lib/queries.ts    search, facets, sorting, pagination, related works, entity metrics
-lib/providers/    AcademicDataProvider contract: D1 (primary), sample, live external connectors
-lib/ingest.ts     controlled ingestion pipeline (external API -> normalize -> dedupe -> D1)
+lib/providers/    AcademicDataProvider contract: db (primary), sample, live external connectors
+lib/ingest.ts     controlled ingestion pipeline (external API -> normalize -> dedupe -> PostgreSQL)
 lib/dictionaries  English and Indonesian UI copy
-lib/db/           Cloudflare D1 binding, schema, migrations, and idempotent seed helpers
-d1/              Cloudflare D1 / SQLite schema
+lib/db/           PostgreSQL (Supabase) client, schema, migrations, and idempotent seed helpers
+db/              PostgreSQL schema + generated real-data snapshot (real-seed.sql)
 ```
 
 ### Citation graph
@@ -73,7 +73,7 @@ Citations are not hard-coded counts. Each work lists reference IDs inside the da
 
 | Provider | Status | Notes |
 | --- | --- | --- |
-| `d1` | Connected (default) | Primary structured search over the Cloudflare D1 store: works, authors, sources, institutions, repositories with SQL filters and pagination |
+| `db` | Connected (default) | Primary structured search over the PostgreSQL store: works, authors, sources, institutions, repositories with SQL filters and pagination |
 | `sample` | Demo | Bundled demonstration records; no network calls |
 | `openalex` | Connected | Live search via api.openalex.org (works, authors, sources, institutions) |
 | `crossref` | Connected | Live works + DOI metadata via api.crossref.org (one retry on HTTP 429) |
@@ -84,7 +84,7 @@ Citations are not hard-coded counts. Each work lists reference IDs inside the da
 
 Set `EDULIB_DATA_PROVIDER` to select a provider. Selecting a credentialed connector without its environment variables returns HTTP 501 with `provider_not_configured` and the missing names. This prevents the UI from presenting fake live results.
 
-**Live search is not ingestion.** The external providers answer queries on request. Separately, `lib/ingest.ts` imports records into D1 (normalize -> dedupe by DOI and provider external id -> upsert with provenance, `is_demo = 0`). Trigger it as an operator action:
+**Live search is not ingestion.** The external providers answer queries on request. Separately, `lib/ingest.ts` imports records into PostgreSQL (normalize -> dedupe by DOI and provider external id -> upsert with provenance, `is_demo = 0`). Trigger it as an operator action:
 
 ```bash
 curl -X POST /api/admin/ingest \
@@ -114,25 +114,32 @@ Ingestion reliability (package: Data Integrity & Ingestion Reliability):
   pages; the checkpoint (endpoint, token, records seen) is stored in
   `harvest_checkpoints` and resumed automatically on the next run.
 
-### Database (Cloudflare D1)
+### Database (PostgreSQL / Supabase)
 
-The demo does not require a database. Data comes from the bundled sample provider. No Supabase or PostgreSQL setup is needed.
+EDULIB uses **one database: PostgreSQL** (Supabase in production). There is no
+separate edge database. Set `DATABASE_URL` to the Supabase connection pooler
+URL (port 6543) in every deployment environment; without it, the app falls
+back to the bundled sample dataset explicitly (never silently).
 
-The Cloudflare D1 foundation uses these files:
+Relevant files:
 
-- `d1/schema.sql`: SQL schema for D1/SQLite.
+- `db/schema.sql`: PostgreSQL schema.
 - `lib/db/schema.ts`: runtime copy of the same schema.
-- `lib/db/index.ts`: D1 binding helper and migration runner.
+- `lib/db/index.ts`: `pg` pool + prepared-statement adapter and migration runner.
 - `lib/db/seed.ts`: idempotent sample data seed.
+- `db/real-seed.sql`: generated snapshot of real ingested records (idempotent;
+  load it after migrations, e.g. via the Supabase SQL Editor).
 - `app/api/db/migrate/route.ts`: server-side migration endpoint.
 - `app/api/db/seed/route.ts`: server-side seed endpoint.
 - `app/api/admin/ingest/route.ts`: controlled ingestion endpoint (see above).
 
-The D1 binding is named `DB` in `freebuff.wrangler.jsonc`.
-
 Run migration with `POST /api/db/migrate`. In production, set `EDULIB_MIGRATE_TOKEN` and send it as `Authorization: Bearer <token>`. Run sample seeding with `POST /api/db/seed`. Seeding is idempotent and stops if non-demo data exists.
 
-Migrations are recorded in `schema_migrations`: `0001_initial` creates the schema; `0002_data_sources_kinds` rebuilds `data_sources` so `kind` also allows `doaj` and `sinta` and registers their master rows (matching the provider registry, so `source_records.provider` foreign keys always resolve). The 0002 rebuild runs sequentially with `PRAGMA foreign_keys` relaxed outside any transaction and verifies `PRAGMA foreign_key_check` afterwards, so it is safe on populated databases. `0003_ingestion_reliability` adds the `ingestion_runs` audit table and `harvest_checkpoints`.
+Migrations are recorded in `schema_migrations`. The current schema already
+includes the `doaj`/`sinta` source kinds and the `ingestion_runs` /
+`harvest_checkpoints` tables; the historical migration ids `0001_initial`,
+`0002_data_sources_kinds`, and `0003_ingestion_reliability` are marked as
+applied for continuity.
 
 
 ## Cumlaude sponsorship

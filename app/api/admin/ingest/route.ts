@@ -4,7 +4,7 @@ import { ingestWorks, type IngestProviderId } from "@/lib/ingest";
 export const dynamic = "force-dynamic";
 
 /**
- * Controlled ingestion endpoint (external API -> D1).
+ * Controlled ingestion endpoint (external API -> PostgreSQL).
  *
  * POST { "provider": "openalex" | "crossref" | "doaj", "q": "...", "limit": 10 }
  * In production a bearer token is required (EDULIB_INGEST_TOKEN, falling back

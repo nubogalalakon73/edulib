@@ -1,177 +1,237 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { Pool, type PoolClient } from "pg";
 import { schemaSql } from "./schema";
 
-export type D1DatabaseLike = {
-  prepare: (query: string) => {
-    bind: (...values: unknown[]) => { run: () => Promise<unknown>; all: () => Promise<{ results?: unknown[] }>; first: () => Promise<unknown> };
-    run: () => Promise<unknown>;
-    all: () => Promise<{ results?: unknown[] }>;
-    first: () => Promise<unknown>;
-  };
-  exec: (query: string) => Promise<unknown>;
-  batch: (statements: unknown[]) => Promise<unknown[]>;
-};
+/**
+ * Single database for the whole application: PostgreSQL (Supabase).
+ *
+ * The data layer intentionally keeps a small prepared-statement surface
+ * (prepare -> bind -> run/all/first) so repositories, providers, and
+ * ingestion share one query style. The adapter translates the few
+ * SQLite-isms that remain in older SQL (positional `?` placeholders,
+ * INSERT OR IGNORE, datetime('now')) into PostgreSQL equivalents.
+ */
 
-export async function getD1(): Promise<D1DatabaseLike | null> {
-  try {
-    const context = await getCloudflareContext({ async: true });
-    const db = (context?.env as { DB?: D1DatabaseLike } | undefined)?.DB;
-    return db ?? null;
-  } catch {
-    return null;
-  }
+export interface PreparedStatement {
+  bind: (...values: unknown[]) => BoundStatement;
+  run: () => Promise<unknown>;
+  all: () => Promise<{ results?: unknown[] }>;
+  first: () => Promise<unknown>;
 }
 
-export async function ensureSchema(): Promise<{ ok: boolean; applied: boolean }> {
-  const db = await getD1();
-  if (!db) {
-    throw new Error("D1 binding DB is not available in this environment.");
-  }
+export interface BoundStatement {
+  run: () => Promise<unknown>;
+  all: () => Promise<{ results?: unknown[] }>;
+  first: () => Promise<unknown>;
+}
 
-  let existing: unknown = null;
+export interface DbClient {
+  prepare: (query: string) => PreparedStatement;
+  exec: (query: string) => Promise<unknown>;
+  batch: (statements: unknown[]) => Promise<unknown[]>;
+}
+
+const globalForDb = globalThis as typeof globalThis & {
+  __edulibPgPool?: Pool;
+};
+
+function databaseUrl(): string | null {
+  return (
+    process.env.DATABASE_URL?.trim() ||
+    process.env.POSTGRES_URL?.trim() ||
+    null
+  );
+}
+
+function sslFor(url: string) {
+  const ca = process.env.DATABASE_SSL_CA?.trim();
+  if (ca) {
+    return { ca: ca.replace(/\\n/g, "\n"), rejectUnauthorized: true };
+  }
   try {
-    existing = await db
-      .prepare("select id from schema_migrations where id = ?")
-      .bind("0001_initial")
-      .first();
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (!/no such table/i.test(message)) {
-      throw error;
+    const host = new URL(url).hostname.toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
+      return undefined;
     }
-    existing = null;
+  } catch {
+    // Fall through to TLS for unparseable URLs.
+  }
+  // Managed Postgres (Supabase) terminates TLS with its own CA chain;
+  // encryption stays on, certificate pinning is available via DATABASE_SSL_CA.
+  return { rejectUnauthorized: false };
+}
+
+function getPool(): Pool | null {
+  const url = databaseUrl();
+  if (!url) return null;
+  if (!globalForDb.__edulibPgPool) {
+    const pool = new Pool({
+      connectionString: url,
+      max: 5,
+      idleTimeoutMillis: 5_000,
+      connectionTimeoutMillis: 5_000,
+      ssl: sslFor(url),
+    });
+    pool.on("error", (error) => {
+      console.error("[db] idle client error:", error.message);
+    });
+    globalForDb.__edulibPgPool = pool;
+  }
+  return globalForDb.__edulibPgPool;
+}
+
+interface TranslatedStatement {
+  text: string;
+  pragma: boolean;
+}
+
+function translate(rawSql: string): TranslatedStatement {
+  let text = rawSql.trim();
+  if (/^pragma\b/i.test(text)) {
+    return { text, pragma: true };
   }
 
-  let applied = false;
+  let appendConflictNothing = false;
+  if (/insert\s+or\s+ignore\s+into/i.test(text)) {
+    text = text.replace(/insert\s+or\s+ignore\s+into/i, "INSERT INTO");
+    if (!/on\s+conflict/i.test(text)) {
+      appendConflictNothing = true;
+    }
+  }
 
-  if (!existing) {
-    const executableSql = schemaSql
-      .replace(/\/\*[\s\S]*?\*\//g, "")
+  text = text.replace(/datetime\('now'\)/gi, "cast(now() as text)");
+
+  let index = 0;
+  text = text.replace(/\?/g, () => `$${++index}`);
+
+  if (appendConflictNothing) {
+    text = text.replace(/;?\s*$/, " ON CONFLICT DO NOTHING");
+  }
+  return { text, pragma: false };
+}
+
+interface InternalPrepared extends PreparedStatement {
+  __translated: TranslatedStatement;
+  __values: unknown[];
+}
+
+function createPrepare(pool: Pool) {
+  return (rawSql: string): PreparedStatement => {
+    const translated = translate(rawSql);
+
+    const makeBound = (values: unknown[]): BoundStatement & { __translated: TranslatedStatement; __values: unknown[] } => ({
+      __translated: translated,
+      __values: values,
+      async run() {
+        if (translated.pragma) return { changes: 0 };
+        return pool.query(translated.text, values);
+      },
+      async all() {
+        if (translated.pragma) return { results: [] };
+        const result = await pool.query(translated.text, values);
+        return { results: result.rows };
+      },
+      async first() {
+        if (translated.pragma) return null;
+        const result = await pool.query(translated.text, values);
+        return result.rows[0] ?? null;
+      },
+    });
+
+    const bound = makeBound([]);
+    const prepared: InternalPrepared = {
+      __translated: translated,
+      __values: [],
+      bind: (...values: unknown[]) => makeBound(values),
+      run: bound.run,
+      all: bound.all,
+      first: bound.first,
+    };
+    return prepared;
+  };
+}
+
+/**
+ * Returns the shared database client, or null when DATABASE_URL is not set
+ * (callers then fall back to the bundled dataset explicitly).
+ */
+export async function getDb(): Promise<DbClient | null> {
+  const pool = getPool();
+  if (!pool) return null;
+
+  const prepare = createPrepare(pool);
+
+  const client: DbClient = {
+    prepare,
+    async exec(query: string) {
+      return pool.query(query);
+    },
+    async batch(statements: unknown[]) {
+      const pgClient: PoolClient = await pool.connect();
+      try {
+        await pgClient.query("BEGIN");
+        const results: unknown[] = [];
+        for (const statement of statements as InternalPrepared[]) {
+          if (statement.__translated.pragma) {
+            results.push({ changes: 0 });
+            continue;
+          }
+          results.push(
+            await pgClient.query(statement.__translated.text, statement.__values),
+          );
+        }
+        await pgClient.query("COMMIT");
+        return results;
+      } catch (error) {
+        await pgClient.query("ROLLBACK");
+        throw error;
+      } finally {
+        pgClient.release();
+      }
+    },
+  };
+
+  return client;
+}
+
+/**
+ * Applies the PostgreSQL schema (idempotent) and records migration ids.
+ * The schema already includes the effects of the historical 0002/0003
+ * migrations, so they are simply marked as applied.
+ */
+export async function ensureSchema(): Promise<{ ok: boolean; applied: boolean }> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("DATABASE_URL is not available in this environment.");
+  }
+
+  const statements = schemaSql
+    .replace(/\/\*[\s\S]*?\*\//g, "")
     .split("\n")
     .filter((line) => !line.trim().startsWith("--"))
-    .filter((line) => !line.trim().toLowerCase().startsWith("pragma"))
     .join("\n")
-    .trim();
+    .split(";")
+    .map((statement) => statement.trim())
+    .filter(Boolean);
 
-    const statements = executableSql
-      .split(";")
-      .map((statement) => statement.trim())
-      .filter(Boolean);
+  let applied = false;
+  const existing = (await db
+    .prepare("select id from schema_migrations where id = ?")
+    .bind("0001_initial")
+    .first()
+    .catch(() => null)) as { id?: string } | null;
 
+  if (!existing) {
     for (const statement of statements) {
       await db.prepare(statement).run();
     }
-    await db
-      .prepare("insert or ignore into schema_migrations (id) values (?)")
-      .bind("0001_initial")
-      .run();
     applied = true;
   }
 
-  // Migration 0002: allow DOAJ and Sinta in data_sources.kind and register
-  // their master rows. SQLite cannot alter a CHECK constraint in place, so
-  // the table is rebuilt. The swap must NOT run inside a transaction:
-  // PRAGMA foreign_keys is a no-op once a transaction is open, and
-  // source_records.provider references data_sources, so dropping the old
-  // table with enforcement on would be rejected. Statements therefore run
-  // sequentially (autocommit) with enforcement relaxed, followed by an
-  // explicit foreign_key_check before the migration is recorded.
-  const existing0002 = await db
-    .prepare("select id from schema_migrations where id = ?")
-    .bind("0002_data_sources_kinds")
-    .first();
-
-  if (!existing0002) {
-    const registerMasterRows = async () => {
-      await db
-        .prepare(
-          "insert or ignore into data_sources (id, name, kind, status, base_url, docs_url) values ('doaj', 'DOAJ', 'doaj', 'connected', 'https://doaj.org/api/v4', 'https://doaj.org/api/v4/docs')",
-        )
-        .run();
-      await db
-        .prepare(
-          "insert or ignore into data_sources (id, name, kind, status, base_url, docs_url) values ('sinta', 'Sinta', 'sinta', 'prepared', 'http://apisinta.kemdikbud.go.id', 'https://sinta.kemdikbud.go.id')",
-        )
-        .run();
-      await db
-        .prepare(
-          "update data_sources set status = 'connected' where id in ('openalex', 'crossref', 'oai-pmh')",
-        )
-        .run();
-    };
-
-    // Fresh databases (current schemaSql) already allow the new kinds.
-    const tableRow = (await db
-      .prepare(
-        "select sql from sqlite_master where type = 'table' and name = 'data_sources'",
-      )
-      .first()) as { sql?: string } | null;
-    const alreadyAllowsNewKinds = Boolean(tableRow?.sql?.includes("'doaj'"));
-
-    if (alreadyAllowsNewKinds) {
-      await registerMasterRows();
-    } else {
-      await db.prepare("pragma foreign_keys = off").run();
-      try {
-        await db.prepare("drop table if exists data_sources_new").run();
-        await db
-          .prepare(
-            "create table data_sources_new (id text primary key, name text not null, kind text not null check (kind in ('openalex', 'crossref', 'doaj', 'sinta', 'garuda', 'oai-pmh', 'sample', 'other')), status text not null default 'prepared' check (status in ('demo', 'prepared', 'connected')), base_url text, docs_url text, created_at text not null default (datetime('now')))",
-          )
-          .run();
-        await db
-          .prepare(
-            "insert or ignore into data_sources_new (id, name, kind, status, base_url, docs_url, created_at) select id, name, kind, status, base_url, docs_url, created_at from data_sources",
-          )
-          .run();
-        await db.prepare("drop table if exists data_sources").run();
-        await db
-          .prepare("alter table data_sources_new rename to data_sources")
-          .run();
-      } finally {
-        await db.prepare("pragma foreign_keys = on").run();
-      }
-
-      const violations = await db.prepare("pragma foreign_key_check").all();
-      if ((violations.results ?? []).length > 0) {
-        throw new Error(
-          "Migration 0002 aborted: foreign key violations remain after data_sources rebuild.",
-        );
-      }
-
-      await registerMasterRows();
-    }
-
+  for (const id of ["0001_initial", "0002_data_sources_kinds", "0003_ingestion_reliability"]) {
     await db
       .prepare("insert or ignore into schema_migrations (id) values (?)")
-      .bind("0002_data_sources_kinds")
+      .bind(id)
       .run();
-    applied = true;
-  }
-
-  // Migration 0003: ingestion audit log + OAI-PMH harvest checkpoints.
-  // Pure CREATE TABLE IF NOT EXISTS — no rebuild, safe on populated DBs.
-  const existing0003 = await db
-    .prepare("select id from schema_migrations where id = ?")
-    .bind("0003_ingestion_reliability")
-    .first();
-
-  if (!existing0003) {
-    await db
-      .prepare(
-        "create table if not exists ingestion_runs (id integer primary key autoincrement, provider text not null, query text not null default '', fetched integer not null default 0, inserted integer not null default 0, updated integer not null default 0, skipped integer not null default 0, failures text not null default '[]', created_at text not null default (datetime('now')))",
-      )
-      .run();
-    await db
-      .prepare(
-        "create table if not exists harvest_checkpoints (endpoint text primary key, resumption_token text, records_seen integer not null default 0, updated_at text not null default (datetime('now')))",
-      )
-      .run();
-    await db
-      .prepare("insert or ignore into schema_migrations (id) values (?)")
-      .bind("0003_ingestion_reliability")
-      .run();
-    applied = true;
   }
 
   return { ok: true, applied };

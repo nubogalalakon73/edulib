@@ -1,20 +1,20 @@
 import { authors, institutions, repositories, sources, works } from "@/lib/data";
-import { getD1 } from "./index";
+import { getDb } from "./index";
 
-type D1 = Awaited<ReturnType<typeof getD1>>;
+type Db = Awaited<ReturnType<typeof getDb>>;
 
 type SeedResult =
   | { ok: true; counts: Record<string, number> }
   | { ok: false; error: string; message: string };
 
-async function run(db: NonNullable<D1>, sql: string, ...values: unknown[]) {
+async function run(db: NonNullable<Db>, sql: string, ...values: unknown[]) {
   await db.prepare(sql).bind(...values).run();
 }
 
 export async function seedSampleData(): Promise<SeedResult> {
-  const db = await getD1();
+  const db = await getDb();
   if (!db) {
-    throw new Error("D1 binding DB is not available in this environment.");
+    throw new Error("DATABASE_URL is not available in this environment.");
   }
 
   const nonDemo = await db

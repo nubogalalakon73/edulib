@@ -1,17 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getD1 } from "@/lib/db";
-import { getRepositorySearchFromD1 } from "@/lib/db/repositories";
+import { getDb } from "@/lib/db";
+import { getRepositorySearchFromDb } from "@/lib/db/repositories";
 
 export const dynamic = "force-dynamic";
 
 const FILTER_KEYS = ["type", "province", "country", "subject", "software", "size", "oai"] as const;
 
-/** JSON repository directory endpoint backed by Cloudflare D1. */
+/** JSON repository directory endpoint backed by PostgreSQL. */
 export async function GET(request: NextRequest) {
-  const db = await getD1();
+  const db = await getDb();
   if (!db) {
     return NextResponse.json(
-      { ok: false, error: "d1_unavailable", message: "D1 binding DB is not available." },
+      { ok: false, error: "db_unavailable", message: "DATABASE_URL is not configured." },
       { status: 503 },
     );
   }
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await getRepositorySearchFromD1(params as any);
+    const result = await getRepositorySearchFromDb(params as any);
     return NextResponse.json(
       {
         ok: true,

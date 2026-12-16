@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ensureSchema, getD1 } from "@/lib/db";
+import { ensureSchema, getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const db = await getD1();
+  const db = await getDb();
   if (!db) {
     return NextResponse.json(
       { ok: false, error: "d1_unavailable" },

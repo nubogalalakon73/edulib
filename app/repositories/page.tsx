@@ -9,8 +9,8 @@ import { getI18n } from "@/lib/i18n";
 import { format } from "@/lib/i18n";
 import { compactHref, type RepoSort } from "@/lib/queries";
 import {
-  getRepositorySearchFromD1,
-  listInstitutionsFromD1,
+  getRepositorySearchFromDb,
+  listInstitutionsFromDb,
 } from "@/lib/db/repositories";
 import { pageMetadata } from "@/lib/seo";
 import type { SearchParams } from "@/lib/types";
@@ -32,8 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RepositoriesPage({ searchParams }: RepositoriesPageProps) {
   const params = await searchParams;
   const { locale, t } = await getI18n();
-  const result = await getRepositorySearchFromD1(params);
-  const institutions = await listInstitutionsFromD1();
+  const result = await getRepositorySearchFromDb(params);
+  const institutions = await listInstitutionsFromDb();
   const institutionById = new Map(institutions.map((item) => [item.id, item]));
 
   const sortOptions = (["relevance", "publications", "alphabetical", "updated"] as RepoSort[]).map(

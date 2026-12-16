@@ -1,4 +1,4 @@
-import { getD1 } from "./index";
+import { getDb } from "./index";
 import type {
   Repository,
   Institution,
@@ -128,10 +128,10 @@ function emptyResult(params: SearchParams): RepositorySearchResult {
   };
 }
 
-export async function getRepositorySearchFromD1(
+export async function getRepositorySearchFromDb(
   params: SearchParams,
 ): Promise<RepositorySearchResult> {
-  const db = await getD1();
+  const db = await getDb();
   if (!db) return emptyResult(params);
 
   const q = paramOne(params, "q").trim();
@@ -305,10 +305,10 @@ export async function getRepositorySearchFromD1(
   };
 }
 
-export async function getRepositoryDetailFromD1(
+export async function getRepositoryDetailFromDb(
   slug: string,
 ): Promise<{ repository: Repository; institution: Institution | null } | null> {
-  const db = await getD1();
+  const db = await getDb();
   if (!db) return null;
   const rrow = (await db
     .prepare(
@@ -336,8 +336,8 @@ export async function getRepositoryDetailFromD1(
   return { repository, institution };
 }
 
-export async function listInstitutionsFromD1(): Promise<Institution[]> {
-  const db = await getD1();
+export async function listInstitutionsFromDb(): Promise<Institution[]> {
+  const db = await getDb();
   if (!db) return [];
   const ires = await db.prepare(
       `SELECT i.*, sr.provider AS source_provider, sr.id AS source_record_id,
@@ -348,8 +348,8 @@ export async function listInstitutionsFromD1(): Promise<Institution[]> {
   return (ires.results ?? []).map((r) => mapInstitution(r as Record<string, unknown>));
 }
 
-export async function getInstitutionFromD1(id: string): Promise<Institution | null> {
-  const db = await getD1();
+export async function getInstitutionFromDb(id: string): Promise<Institution | null> {
+  const db = await getDb();
   if (!db) return null;
   const irow = (await db
     .prepare(
@@ -365,7 +365,7 @@ export async function getInstitutionFromD1(id: string): Promise<Institution | nu
 }
 
 /* -------------------------------------------------------------------------- */
-/*                            REPOSITORY WORKS (D1)                           */
+/*                            REPOSITORY WORKS (DB)                           */
 /* -------------------------------------------------------------------------- */
 
 export function mapWorkRow(row: Record<string, unknown>): Work {
@@ -403,7 +403,7 @@ const WORK_SELECT = `SELECT w.*, sr.provider AS source_provider, sr.id AS source
 
 /** Batch-resolve authors, institutions, sources, and citation counts into cards. */
 export async function fetchWorkCards(
-  db: NonNullable<Awaited<ReturnType<typeof getD1>>>,
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
   workRows: Array<Record<string, unknown>>,
 ): Promise<WorkCardData[]> {
   if (workRows.length === 0) return [];
@@ -515,15 +515,15 @@ export interface RepositoryWorksBundle {
 }
 
 /**
- * Publications of one repository from D1 (works.repository_id), with text,
- * year, and type filters applied in SQL. Returns null when D1 is unavailable
+ * Publications of one repository from the database (works.repository_id), with text,
+ * year, and type filters applied in SQL. Returns null when the database is unavailable
  * so callers can fall back to the bundled dataset explicitly.
  */
-export async function getRepositoryWorksFromD1(
+export async function getRepositoryWorksFromDb(
   repositoryId: string,
   params: SearchParams,
 ): Promise<RepositoryWorksBundle | null> {
-  const db = await getD1();
+  const db = await getDb();
   if (!db) return null;
 
   const q = paramOne(params, "q").trim();
