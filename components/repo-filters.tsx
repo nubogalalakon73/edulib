@@ -148,6 +148,24 @@ export function RepoFilters({
             />
           </FilterSection>
 
+          <FilterSection title={t.filters.oaiAvailability}>
+            <FacetGroup
+              name="oai"
+              items={facets.oai.map((facet) => ({
+                value: facet.value,
+                label:
+                  facet.value === "available"
+                    ? t.repoDirectory.oaiAvailable
+                    : facet.value === "unavailable"
+                      ? t.repoDirectory.oaiUnavailable
+                      : t.repoDirectory.oaiUnknown,
+                count: facet.count,
+              }))}
+              selected={filters.oai}
+              t={t}
+            />
+          </FilterSection>
+
           <FilterSection title={t.filters.province}>
             <FacetGroup
               name="province"

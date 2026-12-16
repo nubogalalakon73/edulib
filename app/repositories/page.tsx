@@ -7,11 +7,11 @@ import { RepositoryItem } from "@/components/repository-item";
 import { SortSelect } from "@/components/sort-select";
 import { getI18n } from "@/lib/i18n";
 import { format } from "@/lib/i18n";
+import { compactHref, type RepoSort } from "@/lib/queries";
 import {
-  compactHref,
-  getRepositorySearch,
-  type RepoSort,
-} from "@/lib/queries";
+  getRepositorySearchFromD1,
+  listInstitutionsFromD1,
+} from "@/lib/db/repositories";
 import { pageMetadata } from "@/lib/seo";
 import type { SearchParams } from "@/lib/types";
 
@@ -32,7 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RepositoriesPage({ searchParams }: RepositoriesPageProps) {
   const params = await searchParams;
   const { locale, t } = await getI18n();
-  const result = getRepositorySearch(params);
+  const result = await getRepositorySearchFromD1(params);
+  const institutions = await listInstitutionsFromD1();
+  const institutionById = new Map(institutions.map((item) => [item.id, item]));
 
   const sortOptions = (["relevance", "publications", "alphabetical", "updated"] as RepoSort[]).map(
     (value) => ({ value, label: t.sort[value] }),
@@ -138,6 +140,7 @@ export default async function RepositoriesPage({ searchParams }: RepositoriesPag
                     repository={repository}
                     locale={locale}
                     t={t}
+                    institution={institutionById.get(repository.institutionId)}
                   />
                 ))}
               </div>

@@ -1,72 +1,54 @@
 import { NextResponse, type NextRequest } from "next/server";
-import {
-  getActiveProvider,
-  ProviderNotConfiguredError,
-} from "@/lib/providers";
+import { getD1 } from "@/lib/db";
+import { getRepositorySearchFromD1 } from "@/lib/db/repositories";
 
 export const dynamic = "force-dynamic";
 
-const FILTER_KEYS = ["type", "province", "country", "subject", "software", "size"] as const;
+const FILTER_KEYS = ["type", "province", "country", "subject", "software", "size", "oai"] as const;
 
-/** JSON repository directory endpoint backed by the active provider. */
+/** JSON repository directory endpoint backed by Cloudflare D1. */
 export async function GET(request: NextRequest) {
-  const searchParams = request.nextUrl.searchParams;
-  const query = (searchParams.get("q") ?? "").trim();
-  const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
-  const sort = searchParams.get("sort") ?? undefined;
-
-  const filters: Record<string, string | string[]> = {};
-  if (sort) filters.sort = sort;
-  for (const key of FILTER_KEYS) {
-    const values = searchParams.getAll(key);
-    if (values.length === 1) filters[key] = values[0];
-    if (values.length > 1) filters[key] = values;
+  const db = await getD1();
+  if (!db) {
+    return NextResponse.json(
+      { ok: false, error: "d1_unavailable", message: "D1 binding DB is not available." },
+      { status: 503 },
+    );
   }
 
-  const provider = getActiveProvider();
+  const searchParams = request.nextUrl.searchParams;
+  const params: Record<string, string | string[]> = {};
+  const q = searchParams.get("q");
+  if (q !== null) params.q = q;
+  const page = searchParams.get("page");
+  if (page !== null) params.page = page;
+  const sort = searchParams.get("sort");
+  if (sort !== null) params.sort = sort;
+  for (const key of FILTER_KEYS) {
+    const values = searchParams.getAll(key);
+    if (values.length === 1) params[key] = values[0];
+    if (values.length > 1) params[key] = values;
+  }
 
   try {
-    if (!provider.searchRepositories) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "capability_not_supported",
-          message: `Provider ${provider.id} cannot search repositories.`,
-        },
-        { status: 501 },
-      );
-    }
-
-    const result = await provider.searchRepositories({ query, page, filters });
+    const result = await getRepositorySearchFromD1(params as any);
     return NextResponse.json(
       {
         ok: true,
-        demo: provider.status === "demo",
-        provider: { id: provider.id, name: provider.name, status: provider.status },
-        query,
+        query: result.q,
         page: result.page,
         perPage: result.perPage,
         total: result.total,
         totalPages: result.totalPages,
         items: result.items,
+        facets: result.facets,
+        activeFilterCount: result.activeFilterCount,
         notice:
-          "Demonstration dataset. Repository counts, OAI-PMH endpoints, and harvest dates are sample data.",
+          "Repository records come from the EDULIB database. Counts, OAI-PMH endpoints, and harvest dates are demonstration data until verified.",
       },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    if (error instanceof ProviderNotConfiguredError) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "provider_not_configured",
-          provider: error.providerId,
-          missingEnv: error.missingEnv,
-          message: error.message,
-        },
-        { status: 501 },
-      );
-    }
     console.error("EDULIB /api/repositories failed", error);
     return NextResponse.json({ ok: false, error: "internal_error" }, { status: 500 });
   }

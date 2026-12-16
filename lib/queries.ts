@@ -464,6 +464,7 @@ export interface RepoFilters {
   subjects: string[];
   software: string[];
   sizes: string[];
+  oai: string[];
 }
 
 export function sizeBucketOf(count: number): SizeBucket {
@@ -473,8 +474,8 @@ export function sizeBucketOf(count: number): SizeBucket {
   return "10001+";
 }
 
-function repoHaystack(repo: Repository): string {
-  const institution = institutionById.get(repo.institutionId);
+function repoHaystack(repo: Repository, institutions: Map<string, Institution> = institutionById): string {
+  const institution = institutions.get(repo.institutionId);
   return normalize(
     [
       repo.repositoryName,
@@ -493,10 +494,10 @@ function repoHaystack(repo: Repository): string {
   );
 }
 
-function repoRelevance(repo: Repository, query: string): number {
+function repoRelevance(repo: Repository, query: string, institutions: Map<string, Institution> = institutionById): number {
   const tokens = tokenize(query);
   if (tokens.length === 0) return 0;
-  const institution = institutionById.get(repo.institutionId);
+  const institution = institutions.get(repo.institutionId);
   const name = normalize(`${institution?.name ?? ""} ${institution?.shortName ?? ""}`);
   const repoName = normalize(repo.repositoryName);
   const place = normalize(`${repo.city} ${repo.province}`);
@@ -516,11 +517,11 @@ function repoRelevance(repo: Repository, query: string): number {
   return score;
 }
 
-export function searchRepositoriesBase(query: string): Repository[] {
+export function searchRepositoriesBase(query: string, source: Repository[] = repositories, institutions: Map<string, Institution> = institutionById): Repository[] {
   const tokens = tokenize(query);
-  if (tokens.length === 0) return [...repositories];
-  return repositories.filter((repo) => {
-    const haystack = repoHaystack(repo);
+  if (tokens.length === 0) return [...source];
+  return source.filter((repo) => {
+    const haystack = repoHaystack(repo, institutions);
     return tokens.every((token) => haystack.includes(token));
   });
 }
@@ -534,6 +535,7 @@ export function parseRepoFilters(params: SearchParams): RepoFilters {
     subjects: paramValues(params, "subject"),
     software: paramValues(params, "software"),
     sizes: paramValues(params, "size"),
+    oai: paramValues(params, "oai"),
   };
 }
 
@@ -544,7 +546,8 @@ export function repoFilterCount(filters: RepoFilters): number {
     filters.countries.length +
     filters.subjects.length +
     filters.software.length +
-    filters.sizes.length
+    filters.sizes.length +
+    filters.oai.length
   );
 }
 
@@ -560,13 +563,14 @@ export function applyRepoFilters(list: Repository[], filters: RepoFilters): Repo
     if (filters.sizes.length && !filters.sizes.includes(sizeBucketOf(repo.publicationsCount))) {
       return false;
     }
+    if (filters.oai.length && !filters.oai.includes(repo.oaiPmh.status)) return false;
     return true;
   });
 }
 
-export function sortRepositories(list: Repository[], sort: RepoSort, query: string): Repository[] {
+export function sortRepositories(list: Repository[], sort: RepoSort, query: string, institutions: Map<string, Institution> = institutionById): Repository[] {
   const nameOf = (repo: Repository) =>
-    `${institutionById.get(repo.institutionId)?.name ?? ""} ${repo.repositoryName}`;
+    `${institutions.get(repo.institutionId)?.name ?? ""} ${repo.repositoryName}`;
   const copy = [...list];
   if (sort === "alphabetical") {
     return copy.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
@@ -591,7 +595,7 @@ export function sortRepositories(list: Repository[], sort: RepoSort, query: stri
   }
   return copy.sort(
     (a, b) =>
-      repoRelevance(b, query) - repoRelevance(a, query) ||
+      repoRelevance(b, query, institutions) - repoRelevance(a, query, institutions) ||
       b.publicationsCount - a.publicationsCount ||
       nameOf(a).localeCompare(nameOf(b)),
   );
@@ -604,6 +608,7 @@ export interface RepoFacets {
   subjects: Facet[];
   software: Facet[];
   sizes: Facet[];
+  oai: Facet[];
 }
 
 export function getRepoFacets(base: Repository[]): RepoFacets {
@@ -630,6 +635,9 @@ export function getRepoFacets(base: Repository[]): RepoFacets {
     ),
     sizes: toFacets(countBy(base, (repo) => [sizeBucketOf(repo.publicationsCount)])).sort(
       (a, b) => canonicalOrder(SIZE_ORDER, a.value) - canonicalOrder(SIZE_ORDER, b.value),
+    ),
+    oai: toFacets(countBy(base, (repo) => [repo.oaiPmh.status])).sort((a, b) =>
+      a.value.localeCompare(b.value),
     ),
   };
 }

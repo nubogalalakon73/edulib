@@ -4,7 +4,7 @@ import { OaiBadge } from "@/components/badges";
 import type { Dictionary } from "@/lib/dictionaries";
 import { compactNumber } from "@/lib/i18n";
 import { institutionById } from "@/lib/data";
-import type { Locale, Repository } from "@/lib/types";
+import type { Institution, Locale, Repository } from "@/lib/types";
 
 function monogramOf(shortName: string): string {
   const parts = shortName.split(/\s+/).filter(Boolean);
@@ -27,8 +27,19 @@ function hostOf(url: string): string {
   }
 }
 
-export function RepositoryItem({ repository, locale, t }: { repository: Repository; locale: Locale; t: Dictionary }) {
-  const institution = institutionById.get(repository.institutionId);
+export function RepositoryItem({
+  repository,
+  locale,
+  t,
+  institution: institutionProp,
+}: {
+  repository: Repository;
+  locale: Locale;
+  t: Dictionary;
+  institution?: Institution | null;
+}) {
+  const institution =
+    institutionProp ?? institutionById.get(repository.institutionId) ?? null;
 
   return (
     <article className="border-b border-line py-7 first:pt-0 last:border-b-0">

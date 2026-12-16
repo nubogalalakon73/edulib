@@ -8,10 +8,7 @@ import { DemoPill, OaiBadge } from "@/components/badges";
 import { WorkCard } from "@/components/work-card";
 import { getI18n } from "@/lib/i18n";
 import { compactNumber, format, formatDate } from "@/lib/i18n";
-import {
-  getRepositoryBySlug,
-  institutionById,
-} from "@/lib/data";
+import { getRepositoryDetailFromD1 } from "@/lib/db/repositories";
 import {
   getRepositoryWorksSearch,
   toWorkCardData,
@@ -47,11 +44,11 @@ function hostOf(url: string): string {
 
 export async function generateMetadata({ params }: RepositoryPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const repository = getRepositoryBySlug(slug);
-  if (!repository) {
+  const detail = await getRepositoryDetailFromD1(slug);
+  if (!detail) {
     return { title: "Repository not found" };
   }
-  const institution = institutionById.get(repository.institutionId);
+  const { repository, institution } = detail;
   const { locale, t } = await getI18n();
   return pageMetadata({
     locale,
@@ -69,9 +66,10 @@ export default async function RepositoryDetailPage({
   const query = await searchParams;
   const { locale, t } = await getI18n();
 
-  const repository: Repository | undefined = getRepositoryBySlug(slug);
-  if (!repository) notFound();
-  const institution = institutionById.get(repository.institutionId);
+  const detail = await getRepositoryDetailFromD1(slug);
+  if (!detail || !detail.repository) notFound();
+  const repository = detail.repository;
+  const institution = detail.institution;
   if (!institution) notFound();
 
   const worksResult = getRepositoryWorksSearch(repository.id, query);
