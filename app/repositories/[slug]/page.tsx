@@ -72,6 +72,9 @@ export default async function RepositoryDetailPage({
   const institution = detail.institution;
   if (!institution) notFound();
 
+  // Publications are still sourced from the bundled sample dataset via
+  // getRepositoryWorksSearch(). Full D1 integration (works.repository_id)
+  // is pending; keep this feature working until replaced. Do not remove.
   const worksResult = getRepositoryWorksSearch(repository.id, query);
   const clearWorksHref = `/repositories/${repository.slug}#publications`;
   const hasWorkFilters = Boolean(

@@ -76,7 +76,7 @@ export interface Provenance {
   provider: string;
   sourceRecordId: string;
   importedAt: string;
-  isDemo: true;
+  isDemo: boolean;
 }
 
 export interface Institution {

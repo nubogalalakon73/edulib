@@ -52,7 +52,7 @@ function mapInstitution(row: Record<string, unknown>): Institution {
       provider: "edulib-sample",
       sourceRecordId: `sample:${row.id}`,
       importedAt: "2026-11-30",
-      isDemo: true,
+      isDemo: Number(row.is_demo) === 1,
     },
   };
 }
@@ -87,7 +87,7 @@ function mapRepository(row: Record<string, unknown>): Repository {
       provider: "edulib-sample",
       sourceRecordId: `sample:${row.id}`,
       importedAt: "2026-11-30",
-      isDemo: true,
+      isDemo: Number(row.is_demo) === 1,
     },
   };
 }
@@ -130,21 +130,14 @@ export async function getRepositorySearchFromD1(
   const db = await getD1();
   if (!db) return emptyResult(params);
 
-  let institutions: Institution[] = [];
-  let repositories: Repository[] = [];
-  try {
-    const ires = await db.prepare("SELECT * FROM institutions").all();
-    institutions = (ires.results ?? []).map((r) =>
-      mapInstitution(r as Record<string, unknown>),
-    );
-    const rres = await db.prepare("SELECT * FROM repositories").all();
-    repositories = (rres.results ?? []).map((r) =>
-      mapRepository(r as Record<string, unknown>),
-    );
-  } catch (error) {
-    console.error("EDULIB D1 repository load failed", error);
-    return emptyResult(params);
-  }
+  const ires = await db.prepare("SELECT * FROM institutions").all();
+  const institutions: Institution[] = (ires.results ?? []).map((r) =>
+    mapInstitution(r as Record<string, unknown>),
+  );
+  const rres = await db.prepare("SELECT * FROM repositories").all();
+  const repositories: Repository[] = (rres.results ?? []).map((r) =>
+    mapRepository(r as Record<string, unknown>),
+  );
 
   const institutionById = new Map(institutions.map((i) => [i.id, i]));
 
@@ -184,48 +177,33 @@ export async function getRepositoryDetailFromD1(
 ): Promise<{ repository: Repository; institution: Institution | null } | null> {
   const db = await getD1();
   if (!db) return null;
-  try {
-    const rrow = (await db
-      .prepare("SELECT * FROM repositories WHERE slug = ?")
-      .bind(slug)
-      .first()) as Record<string, unknown> | null;
-    if (!rrow) return null;
-    const repository = mapRepository(rrow);
-    const irow = (await db
-      .prepare("SELECT * FROM institutions WHERE id = ?")
-      .bind(repository.institutionId)
-      .first()) as Record<string, unknown> | null;
-    const institution = irow ? mapInstitution(irow) : null;
-    return { repository, institution };
-  } catch (error) {
-    console.error("EDULIB D1 repository detail failed", error);
-    return null;
-  }
+  const rrow = (await db
+    .prepare("SELECT * FROM repositories WHERE slug = ?")
+    .bind(slug)
+    .first()) as Record<string, unknown> | null;
+  if (!rrow) return null;
+  const repository = mapRepository(rrow);
+  const irow = (await db
+    .prepare("SELECT * FROM institutions WHERE id = ?")
+    .bind(repository.institutionId)
+    .first()) as Record<string, unknown> | null;
+  const institution = irow ? mapInstitution(irow) : null;
+  return { repository, institution };
 }
 
 export async function listInstitutionsFromD1(): Promise<Institution[]> {
   const db = await getD1();
   if (!db) return [];
-  try {
-    const ires = await db.prepare("SELECT * FROM institutions").all();
-    return (ires.results ?? []).map((r) => mapInstitution(r as Record<string, unknown>));
-  } catch (error) {
-    console.error("EDULIB D1 institution list failed", error);
-    return [];
-  }
+  const ires = await db.prepare("SELECT * FROM institutions").all();
+  return (ires.results ?? []).map((r) => mapInstitution(r as Record<string, unknown>));
 }
 
 export async function getInstitutionFromD1(id: string): Promise<Institution | null> {
   const db = await getD1();
   if (!db) return null;
-  try {
-    const irow = (await db
-      .prepare("SELECT * FROM institutions WHERE id = ?")
-      .bind(id)
-      .first()) as Record<string, unknown> | null;
-    return irow ? mapInstitution(irow) : null;
-  } catch (error) {
-    console.error("EDULIB D1 institution load failed", error);
-    return null;
-  }
+  const irow = (await db
+    .prepare("SELECT * FROM institutions WHERE id = ?")
+    .bind(id)
+    .first()) as Record<string, unknown> | null;
+  return irow ? mapInstitution(irow) : null;
 }
