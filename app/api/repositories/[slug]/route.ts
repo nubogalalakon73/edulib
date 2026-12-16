@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getD1 } from "@/lib/db";
-import { getRepositoryDetailFromD1 } from "@/lib/db/repositories";
+import { getDb } from "@/lib/db";
+import { getRepositoryDetailFromDb } from "@/lib/db/repositories";
 
 export const dynamic = "force-dynamic";
 
@@ -8,17 +8,17 @@ export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ slug: string }> },
 ) {
-  const db = await getD1();
+  const db = await getDb();
   if (!db) {
     return NextResponse.json(
-      { ok: false, error: "d1_unavailable", message: "D1 binding DB is not available." },
+      { ok: false, error: "db_unavailable", message: "DATABASE_URL is not configured." },
       { status: 503 },
     );
   }
 
   const { slug } = await context.params;
   try {
-    const detail = await getRepositoryDetailFromD1(slug);
+    const detail = await getRepositoryDetailFromDb(slug);
     if (!detail) {
       return NextResponse.json({ ok: false, error: "not_found" }, { status: 404 });
     }

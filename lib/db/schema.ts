@@ -1,9 +1,6 @@
-// Generated from d1/schema.sql. Keep both files in sync.
-export const schemaSql = `-- EDULIB — Cloudflare D1 / SQLite schema
--- Stage 1 foundation. Replaces the old PostgreSQL/Supabase schema.
--- This schema is applied through server-side code (see /api/db/migrate).
-
-pragma foreign_keys = on;
+// Generated from db/schema.sql. Keep both files in sync.
+export const schemaSql = `-- EDULIB — PostgreSQL schema (Supabase-compatible).
+-- Single database for the whole application; applied via /api/db/migrate.
 
 create table if not exists data_sources (
   id text primary key,
@@ -12,27 +9,27 @@ create table if not exists data_sources (
   status text not null default 'prepared' check (status in ('demo', 'prepared', 'connected')),
   base_url text,
   docs_url text,
-  created_at text not null default (datetime('now'))
+  created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
 );
 
-insert or ignore into data_sources (id, name, kind, status, base_url, docs_url) values
+insert into data_sources (id, name, kind, status, base_url, docs_url) values
   ('edulib-sample', 'EDULIB Demonstration Provider', 'sample', 'demo', null, '/about#data-sources'),
   ('openalex', 'OpenAlex', 'openalex', 'connected', 'https://api.openalex.org', 'https://docs.openalex.org'),
   ('crossref', 'Crossref', 'crossref', 'connected', 'https://api.crossref.org', 'https://api.crossref.org/swagger-ui/index.html'),
   ('doaj', 'DOAJ', 'doaj', 'connected', 'https://doaj.org/api/v4', 'https://doaj.org/api/v4/docs'),
   ('sinta', 'Sinta', 'sinta', 'prepared', 'http://apisinta.kemdikbud.go.id', 'https://sinta.kemdikbud.go.id'),
   ('garuda', 'GARUDA', 'garuda', 'prepared', 'https://garuda.kemdikbud.go.id', 'https://garuda.kemdikbud.go.id'),
-  ('oai-pmh', 'OAI-PMH repositories', 'oai-pmh', 'connected', null, 'https://www.openarchives.org/pmh/');
+  ('oai-pmh', 'OAI-PMH repositories', 'oai-pmh', 'connected', null, 'https://www.openarchives.org/pmh/') on conflict do nothing;
 
 create table if not exists source_records (
-  id text primary key default (lower(hex(randomblob(16)))),
+  id text primary key default (gen_random_uuid()::text),
   provider text not null references data_sources (id),
   external_id text not null,
   record_type text not null check (record_type in ('work', 'author', 'source', 'institution', 'repository')),
   source_url text,
   license text,
   raw text not null default '{}',
-  fetched_at text not null default (datetime('now')),
+  fetched_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
   unique (provider, record_type, external_id)
 );
 
@@ -51,8 +48,8 @@ create table if not exists institutions (
   description_id text,
   is_demo integer not null default 1,
   source_record_id text references source_records (id) on delete set null,
-  created_at text not null default (datetime('now')),
-  updated_at text not null default (datetime('now'))
+  created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
+  updated_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
 );
 
 create table if not exists authors (
@@ -62,8 +59,8 @@ create table if not exists authors (
   topics text not null default '[]',
   is_demo integer not null default 1,
   source_record_id text references source_records (id) on delete set null,
-  created_at text not null default (datetime('now')),
-  updated_at text not null default (datetime('now'))
+  created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
+  updated_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
 );
 
 create table if not exists author_affiliations (
@@ -87,8 +84,8 @@ create table if not exists sources (
   description_id text,
   is_demo integer not null default 1,
   source_record_id text references source_records (id) on delete set null,
-  created_at text not null default (datetime('now')),
-  updated_at text not null default (datetime('now'))
+  created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
+  updated_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
 );
 
 create table if not exists repositories (
@@ -114,8 +111,8 @@ create table if not exists repositories (
   directory_updated_at text,
   is_demo integer not null default 1,
   source_record_id text references source_records (id) on delete set null,
-  created_at text not null default (datetime('now')),
-  updated_at text not null default (datetime('now'))
+  created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
+  updated_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
 );
 
 create table if not exists works (
@@ -140,8 +137,8 @@ create table if not exists works (
   pages text,
   is_demo integer not null default 1,
   source_record_id text references source_records (id) on delete set null,
-  created_at text not null default (datetime('now')),
-  updated_at text not null default (datetime('now')),
+  created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
+  updated_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
   check (oa_status = 'unknown' or oa_verified = 1)
 );
 
@@ -172,9 +169,28 @@ create table if not exists work_source_records (
   primary key (work_id, source_record_id)
 );
 
+create table if not exists ingestion_runs (
+  id integer primary key generated by default as identity,
+  provider text not null,
+  query text not null default '',
+  fetched integer not null default 0,
+  inserted integer not null default 0,
+  updated integer not null default 0,
+  skipped integer not null default 0,
+  failures text not null default '[]',
+  created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
+);
+
+create table if not exists harvest_checkpoints (
+  endpoint text primary key,
+  resumption_token text,
+  records_seen integer not null default 0,
+  updated_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
+);
+
 create table if not exists schema_migrations (
   id text primary key,
-  applied_at text not null default (datetime('now'))
+  applied_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
 );
 
 create index if not exists works_year_idx on works (year desc);
@@ -191,11 +207,10 @@ create index if not exists repositories_type_idx on repositories (institution_ty
 create index if not exists repositories_province_idx on repositories (province);
 create index if not exists source_records_provider_idx on source_records (provider, record_type);
 
-create view if not exists work_citation_counts as
+create or replace view work_citation_counts as
 select
   w.id as work_id,
   count(c.citing_work_id) as cited_by_count
 from works w
 left join citations c on c.cited_work_id = w.id
-group by w.id;
-`;
+group by w.id;`;

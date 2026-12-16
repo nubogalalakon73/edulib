@@ -23,7 +23,7 @@ function mailto(): string {
 interface CrossrefItem {
   DOI?: string;
   title?: string[];
-  author?: Array<{ given?: string; family?: string; name?: string }>;
+  author?: Array<{ given?: string; family?: string; name?: string; ORCID?: string }>;
   "container-title"?: string[];
   publisher?: string;
   published?: { "date-parts"?: number[][] };
@@ -60,9 +60,12 @@ function dateOf(item: CrossrefItem): string | null {
 }
 
 function mapWork(item: CrossrefItem): Work {
-  const authorNames = (item.author ?? [])
-    .map((a) => a.name ?? [a.given, a.family].filter(Boolean).join(" "))
-    .filter(Boolean);
+  const authors = (item.author ?? [])
+    .map((a) => ({
+      externalId: a.ORCID?.replace("https://orcid.org/", ""),
+      name: a.name ?? [a.given, a.family].filter(Boolean).join(" "),
+    }))
+    .filter((a) => a.name);
   const abstract = item.abstract
     ? item.abstract.replace(/<[^>]+>/g, "")
     : "";
@@ -76,7 +79,7 @@ function mapWork(item: CrossrefItem): Work {
     year: yearOf(item),
     publicationDate: dateOf(item),
     sourceName: item["container-title"]?.[0] ?? null,
-    authorNames,
+    authors,
     topics: item.subject ?? [],
     doi: item.DOI ?? null,
     oa: item.license?.length ? "open" : "unknown",

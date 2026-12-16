@@ -1,4 +1,4 @@
-import { getD1, type D1DatabaseLike } from "@/lib/db";
+import { getDb, type DbClient } from "@/lib/db";
 import {
   mapInstitution,
   mapProvenance,
@@ -14,20 +14,20 @@ import {
 } from "./types";
 
 /**
- * D1-backed academic search provider.
+ * Database-backed academic search provider.
  *
- * EDULIB's structured store (Cloudflare D1) is the primary search source:
- * works, authors, sources, institutions, and repositories are queried with
- * SQL filters, sorting, and pagination. External providers (OpenAlex,
- * Crossref, DOAJ, Sinta, OAI-PMH) feed and enrich this store; they are not
- * queried per-request here.
+ * EDULIB's structured store (PostgreSQL/Supabase) is the primary search
+ * source: works, authors, sources, institutions, and repositories are
+ * queried with SQL filters, sorting, and pagination. External providers
+ * (OpenAlex, Crossref, DOAJ, Sinta, OAI-PMH) feed and enrich this store;
+ * they are not queried per-request here.
  */
 const PER_PAGE = 8;
 
-async function ensureDb(): Promise<D1DatabaseLike> {
-  const db = await getD1();
+async function ensureDb(): Promise<DbClient> {
+  const db = await getDb();
   if (!db) {
-    throw new ProviderNotConfiguredError("d1", ["D1 binding (DB)"]);
+    throw new ProviderNotConfiguredError("db", ["DATABASE_URL"]);
   }
   return db;
 }
@@ -46,7 +46,7 @@ function wrap<T extends { provenance: { isDemo: boolean } }>(
   page: number,
   provider: string,
 ): ProviderSearchResult<T> {
-  // Demo labeling follows the records themselves (is_demo in D1), never the
+  // Demo labeling follows the records themselves (is_demo in the database), never the
   // provider identity: a result set is "demo" only when every returned
   // record is a demonstration record.
   const demo = items.length > 0 && items.every((item) => item.provenance.isDemo);
@@ -62,7 +62,7 @@ function wrap<T extends { provenance: { isDemo: boolean } }>(
 }
 
 async function fillRelations(
-  db: D1DatabaseLike,
+  db: DbClient,
   works: Work[],
 ): Promise<Work[]> {
   if (works.length === 0) return works;
@@ -105,9 +105,9 @@ async function fillRelations(
 const WORK_FROM = `FROM works w
        LEFT JOIN source_records sr ON sr.id = w.source_record_id`;
 
-export const d1Provider: AcademicDataProvider = {
-  id: "d1",
-  name: "EDULIB D1",
+export const dbProvider: AcademicDataProvider = {
+  id: "db",
+  name: "EDULIB Database",
   status: "connected",
   docsUrl: "/about#data-sources",
   capabilities: {

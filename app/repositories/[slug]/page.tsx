@@ -9,8 +9,8 @@ import { WorkCard } from "@/components/work-card";
 import { getI18n } from "@/lib/i18n";
 import { compactNumber, format, formatDate } from "@/lib/i18n";
 import {
-  getRepositoryDetailFromD1,
-  getRepositoryWorksFromD1,
+  getRepositoryDetailFromDb,
+  getRepositoryWorksFromDb,
 } from "@/lib/db/repositories";
 import {
   getRepositoryWorksSearch,
@@ -47,7 +47,7 @@ function hostOf(url: string): string {
 
 export async function generateMetadata({ params }: RepositoryPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const detail = await getRepositoryDetailFromD1(slug);
+  const detail = await getRepositoryDetailFromDb(slug);
   if (!detail) {
     return { title: "Repository not found" };
   }
@@ -69,15 +69,15 @@ export default async function RepositoryDetailPage({
   const query = await searchParams;
   const { locale, t } = await getI18n();
 
-  const detail = await getRepositoryDetailFromD1(slug);
+  const detail = await getRepositoryDetailFromDb(slug);
   if (!detail || !detail.repository) notFound();
   const repository = detail.repository;
   const institution = detail.institution;
   if (!institution) notFound();
 
-  // Publications come from D1 (works.repository_id, SQL filters). The bundled
-  // dataset is only an explicit fallback when the D1 binding is unavailable.
-  const d1Works = await getRepositoryWorksFromD1(repository.id, query);
+  // Publications come from PostgreSQL (works.repository_id, SQL filters). The bundled
+  // dataset is only an explicit fallback when the database is unavailable.
+  const d1Works = await getRepositoryWorksFromDb(repository.id, query);
   const sampleWorks = d1Works ? null : getRepositoryWorksSearch(repository.id, query);
   const worksResult = {
     q: d1Works?.q ?? sampleWorks?.q ?? "",

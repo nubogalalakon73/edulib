@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ingestWorks, INGEST_PROVIDERS, type IngestProviderId } from "@/lib/ingest";
+import { ingestWorks, type IngestProviderId } from "@/lib/ingest";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Controlled ingestion endpoint (external API -> D1).
+ * Controlled ingestion endpoint (external API -> PostgreSQL).
  *
  * POST { "provider": "openalex" | "crossref" | "doaj", "q": "...", "limit": 10 }
  * In production a bearer token is required (EDULIB_INGEST_TOKEN, falling back
@@ -23,9 +23,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
 
+  const ALLOWED_PROVIDERS = ["openalex", "crossref", "doaj", "oai-pmh"];
+
   let provider = "";
   let query = "";
   let limit = 10;
+  let endpoint: string | undefined;
+  let resumptionToken: string | null | undefined;
 
   try {
     const body = (await request.json()) as {
@@ -33,28 +37,30 @@ export async function POST(request: NextRequest) {
       q?: string;
       query?: string;
       limit?: number;
+      endpoint?: string;
+      resumptionToken?: string | null;
     };
     provider = String(body.provider ?? "");
     query = String(body.q ?? body.query ?? "").trim();
     if (typeof body.limit === "number") limit = body.limit;
+    endpoint = body.endpoint;
+    resumptionToken = body.resumptionToken;
   } catch {
     const params = request.nextUrl.searchParams;
     provider = params.get("provider") ?? "";
     query = (params.get("q") ?? "").trim();
     limit = Number.parseInt(params.get("limit") ?? "10", 10) || 10;
+    endpoint = params.get("endpoint") ?? undefined;
+    resumptionToken = params.get("resumptionToken");
   }
 
-  if (!(provider in INGEST_PROVIDERS)) {
+  if (!ALLOWED_PROVIDERS.includes(provider)) {
     return NextResponse.json(
-      {
-        ok: false,
-        error: "invalid_provider",
-        allowed: Object.keys(INGEST_PROVIDERS),
-      },
+      { ok: false, error: "invalid_provider", allowed: ALLOWED_PROVIDERS },
       { status: 400 },
     );
   }
-  if (!query) {
+  if (provider !== "oai-pmh" && !query) {
     return NextResponse.json(
       { ok: false, error: "query_required" },
       { status: 400 },
@@ -66,6 +72,8 @@ export async function POST(request: NextRequest) {
       provider: provider as IngestProviderId,
       query,
       limit,
+      endpoint,
+      resumptionToken,
     });
     return NextResponse.json({ ok: true, ...stats });
   } catch (error) {

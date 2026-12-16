@@ -1,5 +1,5 @@
 import { crossrefProvider } from "./crossref";
-import { d1Provider } from "./d1";
+import { dbProvider } from "./db";
 import { doajProvider } from "./doaj";
 import { garudaProvider } from "./garuda";
 import { oaiPmhProvider } from "./oai-pmh";
@@ -9,7 +9,7 @@ import { sintaProvider } from "./sinta";
 import type { AcademicDataProvider, ProviderStatus } from "./types";
 
 export {
-  d1Provider,
+  dbProvider,
   sampleProvider,
   openAlexProvider,
   crossrefProvider,
@@ -36,12 +36,12 @@ export interface ProviderDescriptor {
  */
 export const providerRegistry: ProviderDescriptor[] = [
   {
-    id: d1Provider.id,
-    name: d1Provider.name,
+    id: dbProvider.id,
+    name: dbProvider.name,
     status: "connected",
-    docsUrl: d1Provider.docsUrl,
-    env: [],
-    note: "Primary structured search over EDULIB's Cloudflare D1 store (works, authors, sources, institutions, repositories).",
+    docsUrl: dbProvider.docsUrl,
+    env: ["DATABASE_URL"],
+    note: "Primary structured search over EDULIB's PostgreSQL store (works, authors, sources, institutions, repositories).",
   },
   {
     id: sampleProvider.id,
@@ -102,7 +102,8 @@ export const providerRegistry: ProviderDescriptor[] = [
 ];
 
 const PROVIDERS: Record<string, AcademicDataProvider> = {
-  d1: d1Provider,
+  db: dbProvider,
+  d1: dbProvider, // deprecated alias, kept for existing EDULIB_DATA_PROVIDER values
   sample: sampleProvider,
   "edulib-sample": sampleProvider,
   openalex: openAlexProvider,
@@ -115,13 +116,13 @@ const PROVIDERS: Record<string, AcademicDataProvider> = {
 };
 
 /**
- * Select the active provider with EDULIB_DATA_PROVIDER (default: d1).
- * The D1 provider is the primary search source; "sample" remains available
+ * Select the active provider with EDULIB_DATA_PROVIDER (default: db).
+ * The database provider is the primary search source; "sample" remains available
  * for offline demos. Credentialed providers (Sinta, GARUDA) throw
  * ProviderNotConfiguredError, which API routes translate to HTTP 501
  * instead of inventing live data.
  */
 export function getActiveProvider(): AcademicDataProvider {
-  const key = (process.env.EDULIB_DATA_PROVIDER ?? "d1").toLowerCase();
-  return PROVIDERS[key] ?? d1Provider;
+  const key = (process.env.EDULIB_DATA_PROVIDER ?? "db").toLowerCase();
+  return PROVIDERS[key] ?? dbProvider;
 }
