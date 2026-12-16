@@ -1,0 +1,606 @@
+{
+  "source": "OpenAlex source locations and institution metadata",
+  "fromYear": 2022,
+  "toYear": 2026,
+  "checkedAt": "2026-12-16T23:34:38.297Z",
+  "entries": [
+    {
+      "sourceId": "S4377196922",
+      "institutionId": "I55892964",
+      "sourceUrl": "https://openalex.org/S4377196922",
+      "checkedAt": "2026-12-16T23:34:21.046Z",
+      "officialUrl": "http://katalog.pustaka.unand.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W1901865882",
+        "landingPage": "http://katalog.pustaka.unand.ac.id//index.php?p=show_detail&id=38036",
+        "sourceId": "https://openalex.org/S4377196922"
+      },
+      "institutionName": "Universitas Andalas",
+      "city": "Padang",
+      "province": "West Sumatra",
+      "country": "ID",
+      "referencePublications": {
+        "count": 69,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:21.046Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4377196922%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306400379",
+      "institutionId": "I130218214",
+      "sourceUrl": "https://openalex.org/S4306400379",
+      "checkedAt": "2026-12-16T23:34:21.676Z",
+      "officialUrl": "http://repository.upi.edu/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W7215778977",
+        "landingPage": "http://repository.upi.edu/148971/3/TA_ART_S_PAUD_1909599_SK.pdf",
+        "sourceId": "https://openalex.org/S4306400379"
+      },
+      "institutionName": "Universitas Pendidikan Indonesia",
+      "city": "Bandung",
+      "province": "West Java",
+      "country": "ID",
+      "referencePublications": {
+        "count": 10511,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:21.676Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306400379%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306400777",
+      "institutionId": "I205133468",
+      "sourceUrl": "https://openalex.org/S4306400777",
+      "checkedAt": "2026-12-16T23:34:22.302Z",
+      "officialUrl": "https://repository.unair.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4416016244",
+        "landingPage": "https://repository.unair.ac.id/145853/1/1.%20Global%2C%20regional%2C%20and%20national%20burden%20of%20chronic%20kidney%20disease%20in%20adults%2C%201990%E2%80%932023%2C%20and%20its%20attributable%20risk%20factors%20a%20systematic%20analysis%20for%20the%20Global%20Burden%20of%20Disease%20Study%202023.pdf",
+        "sourceId": "https://openalex.org/S4306400777"
+      },
+      "institutionName": "Universitas Airlangga",
+      "city": "Surabaya",
+      "province": "East Java",
+      "country": "ID",
+      "referencePublications": {
+        "count": 10327,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:22.302Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306400777%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4406922391",
+      "institutionId": null,
+      "sourceUrl": "https://openalex.org/S4406922391",
+      "checkedAt": "2026-12-16T23:34:23.112Z",
+      "officialUrl": "http://repository.unhas.ac.id/",
+      "urlEvidence": {
+        "homepageUrl": "http://repository.unhas.ac.id/",
+        "sourceUrl": "https://openalex.org/S4406922391"
+      },
+      "institutionName": null,
+      "city": null,
+      "province": null,
+      "country": "ID",
+      "referencePublications": {
+        "count": 39053,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:23.112Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4406922391%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4377196316",
+      "institutionId": "I55892964",
+      "sourceUrl": "https://openalex.org/S4377196316",
+      "checkedAt": "2026-12-16T23:34:23.477Z",
+      "officialUrl": "http://scholar.unand.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4386754432",
+        "landingPage": "http://scholar.unand.ac.id/208066/5/Cover.pdf",
+        "sourceId": "https://openalex.org/S4377196316"
+      },
+      "institutionName": "Universitas Andalas",
+      "city": "Padang",
+      "province": "West Sumatra",
+      "country": "ID",
+      "referencePublications": {
+        "count": 6880,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:23.477Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4377196316%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4377196448",
+      "institutionId": "I127859547",
+      "sourceUrl": "https://openalex.org/S4377196448",
+      "checkedAt": "2026-12-16T23:34:24.379Z",
+      "officialUrl": "http://eprints.uny.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4220939342",
+        "landingPage": "http://eprints.uny.ac.id/89392/1/fulltext_wahyuni_20717251040.pdf",
+        "sourceId": "https://openalex.org/S4377196448"
+      },
+      "institutionName": "Universitas Negeri Yogyakarta",
+      "city": "Yogyakarta",
+      "province": "Yogyakarta",
+      "country": "ID",
+      "referencePublications": {
+        "count": 1690,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:24.379Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4377196448%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306401398",
+      "institutionId": "I4210103357",
+      "sourceUrl": "https://openalex.org/S4306401398",
+      "checkedAt": "2026-12-16T23:34:24.899Z",
+      "officialUrl": "http://repository.uin-suska.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4388972687",
+        "landingPage": "http://repository.uin-suska.ac.id/77201/1/AFIFAH%20MESHA%20PUTRI%20WATERMARK.pdf",
+        "sourceId": "https://openalex.org/S4306401398"
+      },
+      "institutionName": "Universitas Islam Negeri Sultan Syarif Kasim Riau",
+      "city": "Pekanbaru",
+      "province": "Riau",
+      "country": "ID",
+      "referencePublications": {
+        "count": 6245,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:24.899Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306401398%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306401164",
+      "institutionId": "I12833781",
+      "sourceUrl": "https://openalex.org/S4306401164",
+      "checkedAt": "2026-12-16T23:34:25.613Z",
+      "officialUrl": "http://digilib.unila.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W7126144028",
+        "landingPage": "http://digilib.unila.ac.id/95051/1/1.%20ABSTRAK%20-%20ABSTRACK.pdf",
+        "sourceId": "https://openalex.org/S4306401164"
+      },
+      "institutionName": "Universitas Lampung",
+      "city": "Bandar Lampung",
+      "province": "Lampung",
+      "country": "ID",
+      "referencePublications": {
+        "count": 11594,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:25.613Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306401164%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306402068",
+      "institutionId": "I181085462",
+      "sourceUrl": "https://openalex.org/S4306402068",
+      "checkedAt": "2026-12-16T23:34:26.301Z",
+      "officialUrl": "http://digilib.uin-suka.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4402507122",
+        "landingPage": "http://digilib.uin-suka.ac.id/25309/1/cover%20VOL%2008%20N0%2001_Page_1.jpg",
+        "sourceId": "https://openalex.org/S4306402068"
+      },
+      "institutionName": "Universitas Islam Negeri Sunan Kalijaga Yogyakarta",
+      "city": "Yogyakarta",
+      "province": "Yogyakarta",
+      "country": "ID",
+      "referencePublications": {
+        "count": 6399,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:26.301Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306402068%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306401955",
+      "institutionId": "I2608206482",
+      "sourceUrl": "https://openalex.org/S4306401955",
+      "checkedAt": "2026-12-16T23:34:27.062Z",
+      "officialUrl": "http://eprints.uad.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4380853798",
+        "landingPage": "http://eprints.uad.ac.id/51358/1/ejedu_648.pdf",
+        "sourceId": "https://openalex.org/S4306401955"
+      },
+      "institutionName": "Universitas Ahmad Dahlan",
+      "city": "Yogyakarta",
+      "province": "Yogyakarta",
+      "country": "ID",
+      "referencePublications": {
+        "count": 3653,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:27.062Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306401955%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306401339",
+      "institutionId": "I184925374",
+      "sourceUrl": "https://openalex.org/S4306401339",
+      "checkedAt": "2026-12-16T23:34:27.706Z",
+      "officialUrl": "http://repository.usd.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4405946119",
+        "landingPage": "http://repository.usd.ac.id/46321/1/9631_1387-3947-1-PB.pdf",
+        "sourceId": "https://openalex.org/S4306401339"
+      },
+      "institutionName": "Universitas Sanata Dharma",
+      "city": "Yogyakarta",
+      "province": "Yogyakarta",
+      "country": "ID",
+      "referencePublications": {
+        "count": 5938,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:27.706Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306401339%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306400249",
+      "institutionId": "I3020190299",
+      "sourceUrl": "https://openalex.org/S4306400249",
+      "checkedAt": "2026-12-16T23:34:28.415Z",
+      "officialUrl": "http://etheses.uin-malang.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4378233832",
+        "landingPage": "http://etheses.uin-malang.ac.id/50559/1/19520090.pdf",
+        "sourceId": "https://openalex.org/S4306400249"
+      },
+      "institutionName": "Universitas Islam Negeri Maulana Malik Ibrahim",
+      "city": "Malang",
+      "province": "East Java",
+      "country": "ID",
+      "referencePublications": {
+        "count": 1730,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:28.415Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306400249%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4377196596",
+      "institutionId": "I3131389504",
+      "sourceUrl": "https://openalex.org/S4377196596",
+      "checkedAt": "2026-12-16T23:34:29.090Z",
+      "officialUrl": "https://eprints.ums.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4393091370",
+        "landingPage": "https://eprints.ums.ac.id/114889/1/Naskah%20Publikasi..pdf",
+        "sourceId": "https://openalex.org/S4377196596"
+      },
+      "institutionName": "Muhammadiyah University of Surakarta",
+      "city": "Surakarta",
+      "province": "Central Java",
+      "country": "ID",
+      "referencePublications": {
+        "count": 1724,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:29.090Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4377196596%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4377196286",
+      "institutionId": "I4210105059",
+      "sourceUrl": "https://openalex.org/S4377196286",
+      "checkedAt": "2026-12-16T23:34:29.883Z",
+      "officialUrl": "https://eprints.umm.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W3213239254",
+        "landingPage": "https://eprints.umm.ac.id/88973/1/Daud%20Nurjannah%20Mohyi%20Ambarwati%20Cahyono%20Haryoko%20Handoko%20Putra%20Wijoyo%20Ariyanto%20Jihadi%20-%20Digital%20Marketing%20Digital%20Finance%20and%20Digital%20Payment%20Indonesian%20SMEs.pdf",
+        "sourceId": "https://openalex.org/S4377196286"
+      },
+      "institutionName": "Universitas Muhammadiyah Malang",
+      "city": "Malang",
+      "province": "East Java",
+      "country": "ID",
+      "referencePublications": {
+        "count": 10305,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:29.883Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4377196286%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306400582",
+      "institutionId": "I4210090649",
+      "sourceUrl": "https://openalex.org/S4306400582",
+      "checkedAt": "2026-12-16T23:34:30.517Z",
+      "officialUrl": "http://digilib.uinsby.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W7166596903",
+        "landingPage": "http://digilib.uinsby.ac.id/86627/4/Satria_07020522052%20full.pdf",
+        "sourceId": "https://openalex.org/S4306400582"
+      },
+      "institutionName": "Universitas Islam Negeri Sunan Ampel Surabaya",
+      "city": "Surabaya",
+      "province": "East Java",
+      "country": "ID",
+      "referencePublications": {
+        "count": 14458,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:30.517Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306400582%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306401217",
+      "institutionId": "I153562115",
+      "sourceUrl": "https://openalex.org/S4306401217",
+      "checkedAt": "2026-12-16T23:34:31.201Z",
+      "officialUrl": "http://repository.uinjkt.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4254397317",
+        "landingPage": "http://repository.uinjkt.ac.id/dspace/handle/123456789/27486",
+        "sourceId": "https://openalex.org/S4306401217"
+      },
+      "institutionName": "Universitas Islam Negeri Syarif Hidayatullah Jakarta",
+      "city": "Ciputat",
+      "province": "West Java",
+      "country": "ID",
+      "referencePublications": {
+        "count": 7,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:31.201Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306401217%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S7407161193",
+      "institutionId": "I3132710747",
+      "sourceUrl": "https://openalex.org/S7407161193",
+      "checkedAt": "2026-12-16T23:34:31.902Z",
+      "officialUrl": "https://repository.trunojoyo.ac.id/",
+      "urlEvidence": {
+        "homepageUrl": "https://repository.trunojoyo.ac.id/",
+        "sourceUrl": "https://openalex.org/S7407161193"
+      },
+      "institutionName": "Universitas Trunodjoyo Madura",
+      "city": "Bangkalan",
+      "province": "East Java",
+      "country": "ID",
+      "referencePublications": {
+        "count": 18227,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:31.902Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS7407161193%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306401702",
+      "institutionId": "I4210159629",
+      "sourceUrl": "https://openalex.org/S4306401702",
+      "checkedAt": "2026-12-16T23:34:32.629Z",
+      "officialUrl": "https://repository.unpas.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4399458527",
+        "landingPage": "https://repository.unpas.ac.id/85683/1/COVER.pdf",
+        "sourceId": "https://openalex.org/S4306401702"
+      },
+      "institutionName": "Universitas Pasundan",
+      "city": "Bandung",
+      "province": "West Java",
+      "country": "ID",
+      "referencePublications": {
+        "count": 4015,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:32.629Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306401702%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306401132",
+      "institutionId": "I47755478",
+      "sourceUrl": "https://openalex.org/S4306401132",
+      "checkedAt": "2026-12-16T23:34:33.308Z",
+      "officialUrl": "http://repository.unib.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4308415184",
+        "landingPage": "http://repository.unib.ac.id/11589/1/14.%20Factors%20supporting%20digital%20pedagogical%20competence%20of%20primary%20education%20teachers%20in%20Indonesia.pdf",
+        "sourceId": "https://openalex.org/S4306401132"
+      },
+      "institutionName": "Universitas Bengkulu",
+      "city": "Bengkulu",
+      "province": "Bengkulu",
+      "country": "ID",
+      "referencePublications": {
+        "count": 10538,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:33.308Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306401132%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306401828",
+      "institutionId": "I203089679",
+      "sourceUrl": "https://openalex.org/S4306401828",
+      "checkedAt": "2026-12-16T23:34:33.999Z",
+      "officialUrl": "http://digilib.unimed.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4298094918",
+        "landingPage": "http://digilib.unimed.ac.id/51705/1/Turnitin.pdf",
+        "sourceId": "https://openalex.org/S4306401828"
+      },
+      "institutionName": "Universitas Negeri Medan",
+      "city": "Medan",
+      "province": "North Sumatra",
+      "country": "ID",
+      "referencePublications": {
+        "count": 6029,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:33.999Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306401828%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306401887",
+      "institutionId": "I147439693",
+      "sourceUrl": "https://openalex.org/S4306401887",
+      "checkedAt": "2026-12-16T23:34:34.694Z",
+      "officialUrl": "http://repository.unika.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4280542092",
+        "landingPage": "http://repository.unika.ac.id/28590/1/24400-79585-1-PB.pdf",
+        "sourceId": "https://openalex.org/S4306401887"
+      },
+      "institutionName": "Universitas Katolik Soegijapranata",
+      "city": "Semarang",
+      "province": "Central Java",
+      "country": "ID",
+      "referencePublications": {
+        "count": 4241,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:34.694Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306401887%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306401975",
+      "institutionId": "I4394709093",
+      "sourceUrl": "https://openalex.org/S4306401975",
+      "checkedAt": "2026-12-16T23:34:35.404Z",
+      "officialUrl": "http://repo.uinsatu.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W3203985729",
+        "landingPage": "http://repo.uinsatu.ac.id/33917/1/2022.%20IJERE.%20Scopus%20Q3.pdf",
+        "sourceId": "https://openalex.org/S4306401975"
+      },
+      "institutionName": "Institut Agama Islam Negeri Tulungagung",
+      "city": "Tulungagung",
+      "province": "East Java",
+      "country": "ID",
+      "referencePublications": {
+        "count": 298,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:35.404Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306401975%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306401204",
+      "institutionId": "I55892964",
+      "sourceUrl": "https://openalex.org/S4306401204",
+      "checkedAt": "2026-12-16T23:34:36.108Z",
+      "officialUrl": "http://repo.unand.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W2599499292",
+        "landingPage": "http://repo.unand.ac.id/27461/1/PR_DDH_06%20artikel.pdf",
+        "sourceId": "https://openalex.org/S4306401204"
+      },
+      "institutionName": "Universitas Andalas",
+      "city": "Padang",
+      "province": "West Sumatra",
+      "country": "ID",
+      "referencePublications": {
+        "count": 112,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:36.108Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306401204%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306402327",
+      "institutionId": "I4210092172",
+      "sourceUrl": "https://openalex.org/S4306402327",
+      "checkedAt": "2026-12-16T23:34:36.801Z",
+      "officialUrl": "https://eprints.walisongo.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W4281290023",
+        "landingPage": "https://eprints.walisongo.ac.id/id/eprint/18061/1/Skripsi_1803096057_Tiwi_Juliyantika.pdf",
+        "sourceId": "https://openalex.org/S4306402327"
+      },
+      "institutionName": "Universitas Islam Negeri Walisongo Semarang",
+      "city": "Semarang",
+      "province": "Central Java",
+      "country": "ID",
+      "referencePublications": {
+        "count": 4594,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:36.801Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306402327%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    },
+    {
+      "sourceId": "S4306402008",
+      "institutionId": "I187494767",
+      "sourceUrl": "https://openalex.org/S4306402008",
+      "checkedAt": "2026-12-16T23:34:37.507Z",
+      "officialUrl": "http://etd.unsyiah.ac.id/",
+      "urlEvidence": {
+        "workId": "https://openalex.org/W2944130388",
+        "landingPage": "http://etd.unsyiah.ac.id//index.php?p=show_detail&id=20591",
+        "sourceId": "https://openalex.org/S4306402008"
+      },
+      "institutionName": "Universitas Syiah Kuala",
+      "city": "Banda Aceh",
+      "province": "Aceh",
+      "country": "ID",
+      "referencePublications": {
+        "count": 23,
+        "fromYear": 2022,
+        "toYear": 2026,
+        "source": "openalex",
+        "checkedAt": "2026-12-16T23:34:37.507Z"
+      },
+      "countEvidence": "https://api.openalex.org/works?filter=locations.source.id%3AS4306402008%2Cpublication_year%3A2022-2026&per_page=3&select=id%2Cpublication_year%2Clocations"
+    }
+  ]
+}

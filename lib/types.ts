@@ -165,7 +165,17 @@ export interface Repository {
   institutionType: InstitutionType;
   subjects: FieldKey[];
   software: RepositorySoftware;
+  /** Historical all-year provider total. Never display as a five-year count. */
   publicationsCount: number;
+  referencePublications?: {
+    count: number;
+    fromYear: number;
+    toYear: number;
+    source: "openalex" | "database";
+    checkedAt: string;
+  };
+  /** Index profile is distinct from the repository/source website. */
+  indexUrl?: string;
   url: string;
   oaiPmh: OaiPmhInfo;
   collectionTypes: CollectionType[];

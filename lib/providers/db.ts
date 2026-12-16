@@ -1,3 +1,4 @@
+import { getRepositorySearchFromDb } from "@/lib/db/repositories";
 import { isRecentPublication, referenceYearSql } from "@/lib/reference-policy";
 import { getDb, type DbClient } from "@/lib/db";
 import {
@@ -318,33 +319,8 @@ export const dbProvider: AcademicDataProvider = {
     return wrap(items, Number(totalRow?.total ?? 0), page, this.id);
   },
   async searchRepositories(query: ProviderSearchQuery) {
-    const db = await ensureDb();
-    const page = query.page ?? 1;
-    const like = `%${query.query.toLowerCase()}%`;
-    const where =
-      "(LOWER(r.repository_name) LIKE ? OR LOWER(i.name) LIKE ? OR LOWER(i.short_name) LIKE ?)";
-
-    const from = `FROM repositories r JOIN institutions i ON i.id = r.institution_id
-         LEFT JOIN source_records sr ON sr.id = r.source_record_id`;
-
-    const totalRow = (await db
-      .prepare(`SELECT COUNT(*) AS total ${from} WHERE ${where}`)
-      .bind(like, like, like)
-      .first()) as { total?: number } | null;
-
-    const rowsRes = await db
-      .prepare(
-        `SELECT r.*, sr.provider AS source_provider, sr.id AS source_record_id,
-                sr.fetched_at AS source_fetched_at
-         ${from} WHERE ${where}
-         ORDER BY r.publications_count DESC LIMIT ? OFFSET ?`,
-      )
-      .bind(like, like, like, PER_PAGE, (page - 1) * PER_PAGE)
-      .all();
-
-    const items: Repository[] = (
-      (rowsRes.results ?? []) as Array<Record<string, unknown>>
-    ).map(mapRepository);
-    return wrap(items, Number(totalRow?.total ?? 0), page, this.id);
+    await ensureDb();
+    const result = await getRepositorySearchFromDb({ ...query.filters, q: query.query, page: String(query.page ?? 1) });
+    return wrap(result.items, result.total, result.page, this.id);
   },
 };

@@ -1,3 +1,4 @@
+import { getReferenceWindow } from "@/lib/reference-policy";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Search, SearchX } from "lucide-react";
@@ -92,7 +93,7 @@ export default async function RepositoriesPage({ searchParams }: RepositoriesPag
       <div className="container-edu py-8 lg:py-10">
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
           <aside className="min-w-0 lg:col-span-3" aria-label={t.common.filters}>
-            <RepoFilters params={params} result={result} t={t} />
+            <RepoFilters params={params} result={result} t={t} locale={locale} />
           </aside>
 
           <div className="min-w-0 lg:col-span-9">
@@ -105,7 +106,9 @@ export default async function RepositoriesPage({ searchParams }: RepositoriesPag
                   })}
                 </p>
                 <p className="mt-1.5 max-w-xl text-[11px] leading-4 text-muted">
-                  {t.repoDirectory.sampleNote}
+                  {locale === "id"
+                    ? `Angka dan filter jumlah hanya mencakup metadata ${getReferenceWindow().label}. Sumber: OpenAlex atau katalog Supabase, sesuai provenance. OAI-PMH tetap belum diverifikasi.`
+                    : `Counts and size filters cover ${getReferenceWindow().label} metadata only. Sources: OpenAlex or Supabase, as recorded in provenance. OAI-PMH remains unverified.`}
                 </p>
               </div>
               <SortSelect

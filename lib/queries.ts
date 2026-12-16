@@ -1,3 +1,4 @@
+import { countryLabel, knownMetadata, provinceLabel, referencePublicationCount } from "@/lib/repositories/metadata";
 import { refreshPublicReferenceWindow } from "@/lib/data";
 import {
   authors,
@@ -485,7 +486,9 @@ function repoHaystack(repo: Repository, institutions: Map<string, Institution> =
       institution?.shortName ?? "",
       repo.city,
       repo.province,
+      provinceLabel(repo.province, "id"),
       repo.country,
+      countryLabel(repo.country, "id"),
       repo.institutionType,
       repo.software,
       repo.subjects.join(" "),
@@ -562,8 +565,9 @@ export function applyRepoFilters(list: Repository[], filters: RepoFilters): Repo
       return false;
     }
     if (filters.software.length && !filters.software.includes(repo.software)) return false;
-    if (filters.sizes.length && !filters.sizes.includes(sizeBucketOf(repo.publicationsCount))) {
-      return false;
+    if (filters.sizes.length) {
+      const count = referencePublicationCount(repo);
+      if (count === null || !filters.sizes.includes(sizeBucketOf(count))) return false;
     }
     if (filters.oai.length && !filters.oai.includes(repo.oaiPmh.status)) return false;
     return true;
@@ -581,24 +585,24 @@ export function sortRepositories(list: Repository[], sort: RepoSort, query: stri
     return copy.sort(
       (a, b) =>
         b.updatedAt.localeCompare(a.updatedAt) ||
-        b.publicationsCount - a.publicationsCount ||
+        (referencePublicationCount(b) ?? -1) - (referencePublicationCount(a) ?? -1) ||
         nameOf(a).localeCompare(nameOf(b)),
     );
   }
   if (sort === "publications") {
     return copy.sort(
-      (a, b) => b.publicationsCount - a.publicationsCount || nameOf(a).localeCompare(nameOf(b)),
+      (a, b) => (referencePublicationCount(b) ?? -1) - (referencePublicationCount(a) ?? -1) || nameOf(a).localeCompare(nameOf(b)),
     );
   }
   if (!query) {
     return copy.sort(
-      (a, b) => b.publicationsCount - a.publicationsCount || nameOf(a).localeCompare(nameOf(b)),
+      (a, b) => (referencePublicationCount(b) ?? -1) - (referencePublicationCount(a) ?? -1) || nameOf(a).localeCompare(nameOf(b)),
     );
   }
   return copy.sort(
     (a, b) =>
       repoRelevance(b, query, institutions) - repoRelevance(a, query, institutions) ||
-      b.publicationsCount - a.publicationsCount ||
+      (referencePublicationCount(b) ?? -1) - (referencePublicationCount(a) ?? -1) ||
       nameOf(a).localeCompare(nameOf(b)),
   );
 }
@@ -615,7 +619,7 @@ export interface RepoFacets {
 
 export function getRepoFacets(base: Repository[]): RepoFacets {
   const toFacets = (counts: Map<string, number>): Facet[] =>
-    Array.from(counts.entries()).map(([value, count]) => ({ value, count }));
+    Array.from(counts.entries()).filter(([value]) => Boolean(value.trim())).map(([value, count]) => ({ value, count }));
 
   return {
     types: toFacets(countBy(base, (repo) => [repo.institutionType])).sort(
@@ -632,10 +636,10 @@ export function getRepoFacets(base: Repository[]): RepoFacets {
     subjects: toFacets(countBy(base, (repo) => repo.subjects)).sort(
       (a, b) => canonicalOrder(FIELD_ORDER, a.value) - canonicalOrder(FIELD_ORDER, b.value),
     ),
-    software: toFacets(countBy(base, (repo) => [repo.software])).sort(
+    software: toFacets(countBy(base, (repo) => [repo.software])).filter(facet => knownMetadata(facet.value)).sort(
       (a, b) => canonicalOrder(SOFTWARE_ORDER, a.value) - canonicalOrder(SOFTWARE_ORDER, b.value),
     ),
-    sizes: toFacets(countBy(base, (repo) => [sizeBucketOf(repo.publicationsCount)])).sort(
+    sizes: toFacets(countBy(base, (repo) => { const count = referencePublicationCount(repo); return count === null ? [] : [sizeBucketOf(count)]; })).sort(
       (a, b) => canonicalOrder(SIZE_ORDER, a.value) - canonicalOrder(SIZE_ORDER, b.value),
     ),
     oai: toFacets(countBy(base, (repo) => [repo.oaiPmh.status])).sort((a, b) =>

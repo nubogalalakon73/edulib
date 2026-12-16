@@ -1,3 +1,5 @@
+import { repositoryApiRecord } from "@/lib/repositories/metadata";
+import type { Repository } from "@/lib/types";
 import { getReferenceWindow, isRecentPublication } from "@/lib/reference-policy";
 import { getCatalogMode } from "@/lib/catalog-mode";
 import { liveProvider } from "@/lib/providers/live";
@@ -96,7 +98,7 @@ export async function GET(request: NextRequest) {
         perPage: result.perPage,
         total: result.total,
         totalPages: result.totalPages,
-        items: result.items,
+        items: category === "repositories" ? (result.items as Repository[]).map(repositoryApiRecord) : result.items,
         notice: result.demo
           ? "Demonstration dataset. Records are sample data, not live scholarly metadata."
           : (result as { sourceNotice?: string }).sourceNotice ?? "Metadata nyata; lihat provenance setiap record.",

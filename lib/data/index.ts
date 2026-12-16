@@ -1,3 +1,4 @@
+import { enrichRepository, enrichRepositoryInstitution } from "@/lib/repositories/metadata";
 import { getReferenceWindow, onlyRecentReferences } from "@/lib/reference-policy";
 import catalog from "./real-catalog.json";
 import type { Author, Institution, Repository, Source, Work } from "@/lib/types";
@@ -14,13 +15,13 @@ const visibleAuthorIds = new Set(works.flatMap(work => work.authorIds));
 const visibleSourceIds = new Set(works.map(work => work.sourceId));
 export const authors = (catalog.authors as Author[]).filter(author => visibleAuthorIds.has(author.id));
 export const sources = (catalog.sources as Source[]).filter(source => visibleSourceIds.has(source.id));
-export const repositories = catalog.repositories as Repository[];
+export const repositories = (catalog.repositories as Repository[]).map(enrichRepository);
 const visibleInstitutionIds = new Set([
   ...works.flatMap(work => work.institutionIds),
   ...authors.flatMap(author => author.affiliationIds),
   ...repositories.map(repository => repository.institutionId),
 ]);
-export const institutions = (catalog.institutions as Institution[]).filter(institution => visibleInstitutionIds.has(institution.id));
+export const institutions = (catalog.institutions as Institution[]).filter(institution => visibleInstitutionIds.has(institution.id)).map(enrichRepositoryInstitution);
 export const catalogMetadata = {
   ...catalog.metadata,
   release: "recent-references-v1",
@@ -61,7 +62,7 @@ export function refreshPublicReferenceWindow(now: Date = new Date()): void {
     ...authors.flatMap(author => author.affiliationIds),
     ...repositories.map(repository => repository.institutionId),
   ]);
-  institutions.splice(0, institutions.length, ...(catalog.institutions as Institution[]).filter(institution => institutionIds.has(institution.id)));
+  institutions.splice(0, institutions.length, ...(catalog.institutions as Institution[]).filter(institution => institutionIds.has(institution.id)).map(enrichRepositoryInstitution));
   workById.clear(); for (const work of works) workById.set(work.id, work);
   authorById.clear(); for (const author of authors) authorById.set(author.id, author);
   sourceById.clear(); for (const source of sources) sourceById.set(source.id, source);

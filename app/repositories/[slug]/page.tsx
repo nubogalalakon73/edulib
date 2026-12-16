@@ -6,6 +6,9 @@ import { ExternalLink, MapPin, Search } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { DemoPill, OaiBadge } from "@/components/badges";
 import { WorkCard } from "@/components/work-card";
+import { Pagination } from "@/components/pagination";
+import { getReferenceWindow } from "@/lib/reference-policy";
+import { knownMetadata, referencePublicationCount, repositoryIndexUrl, repositoryLocation, repositoryWebsiteUrl } from "@/lib/repositories/metadata";
 import { getI18n } from "@/lib/i18n";
 import { compactNumber, format, formatDate } from "@/lib/i18n";
 import {
@@ -73,23 +76,37 @@ export default async function RepositoryDetailPage({
   if (!detail || !detail.repository) notFound();
   const repository = detail.repository;
   const institution = detail.institution;
-  if (!institution) notFound();
+  const institutionLabel = institution?.name ?? repository.repositoryName;
+  const website = repositoryWebsiteUrl(repository);
+  const indexUrl = repositoryIndexUrl(repository);
+  const visitUrl = website ?? indexUrl ?? undefined;
+  const visitLabel = website
+    ? (locale === "id" ? "Buka situs sumber" : "Visit source website")
+    : (locale === "id" ? "Lihat profil OpenAlex" : "View OpenAlex profile");
+  const location = repositoryLocation(repository, locale);
+  const count = referencePublicationCount(repository);
+  const referenceWindow = getReferenceWindow();
 
   // Publications come from PostgreSQL (works.repository_id, SQL filters). The bundled
   // dataset is only an explicit fallback when the database is unavailable.
-  const d1Works = await getRepositoryWorksFromDb(repository.id, query);
-  const sampleWorks = d1Works ? null : getRepositoryWorksSearch(repository.id, query);
+  const publicationResult = await getRepositoryWorksFromDb(repository.id, query);
+  const cachedWorks = publicationResult ? null : getRepositoryWorksSearch(repository.id, query);
   const worksResult = {
-    q: d1Works?.q ?? sampleWorks?.q ?? "",
-    year: d1Works?.year ?? sampleWorks?.year ?? "",
-    type: d1Works?.type ?? sampleWorks?.type ?? "",
-    sort: d1Works?.sort ?? sampleWorks?.sort ?? "relevance",
-    totalAll: d1Works?.totalAll ?? sampleWorks?.all.length ?? 0,
-    items: d1Works
-      ? d1Works.cards
-      : (sampleWorks?.items ?? []).map((work) => toWorkCardData(work)),
-    years: d1Works?.years ?? sampleWorks?.years ?? [],
-    types: d1Works?.types ?? sampleWorks?.types ?? [],
+    q: publicationResult?.q ?? cachedWorks?.q ?? "",
+    year: publicationResult?.year ?? cachedWorks?.year ?? "",
+    type: publicationResult?.type ?? cachedWorks?.type ?? "",
+    sort: publicationResult?.sort ?? cachedWorks?.sort ?? "relevance",
+    totalAll: publicationResult?.totalAll ?? cachedWorks?.all.length ?? 0,
+    total: publicationResult?.total ?? publicationResult?.totalAll ?? cachedWorks?.items.length ?? 0,
+    page: publicationResult?.page ?? 1,
+    totalPages: publicationResult?.totalPages ?? 1,
+    sourceNotice: publicationResult?.sourceNotice ?? (locale === "id" ? "Daftar dari metadata yang sudah tersedia di katalog." : "Records currently available in the catalogue."),
+    unavailable: publicationResult?.unavailable ?? false,
+    items: publicationResult
+      ? publicationResult.cards
+      : (cachedWorks?.items ?? []).map((work) => toWorkCardData(work)),
+    years: publicationResult?.years ?? cachedWorks?.years ?? [],
+    types: publicationResult?.types ?? cachedWorks?.types ?? [],
   };
   const clearWorksHref = `/repositories/${repository.slug}#publications`;
   const hasWorkFilters = Boolean(
@@ -111,7 +128,7 @@ export default async function RepositoryDetailPage({
             items={[
               { label: t.common.breadcrumbHome, href: "/" },
               { label: t.repoDetail.breadcrumbRoot, href: "/repositories" },
-              { label: institution.name },
+              { label: institutionLabel },
             ]}
           />
         </div>
@@ -124,12 +141,12 @@ export default async function RepositoryDetailPage({
               aria-hidden="true"
               className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-line bg-soft text-sm font-bold tracking-wide text-ink"
             >
-              {monogramOf(institution.shortName)}
+              {monogramOf(institutionLabel)}
             </div>
             <div className="min-w-0 flex-1">
               <p className="eyebrow">{t.repoDetail.eyebrow}</p>
               <h1 className="mt-2.5 text-balance text-[28px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink sm:text-[36px]">
-                {institution.name}
+                {institutionLabel}
               </h1>
               <p className="mt-1.5 text-[15px] font-medium text-charcoal">
                 {repository.repositoryName}
@@ -139,10 +156,9 @@ export default async function RepositoryDetailPage({
                 <span className="inline-flex items-center rounded border border-line bg-soft px-2 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.08em] text-charcoal">
                   {t.institutionTypes[repository.institutionType]}
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                  {repository.city}, {repository.province}, {repository.country}
-                </span>
+                {location ? <span className="inline-flex items-center gap-1">
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />{location}
+                </span> : null}
                 <OaiBadge status={repository.oaiPmh.status} t={t} />
                 {repository.provenance.isDemo ? <DemoPill label={t.common.demoTag} /> : null}
               </div>
@@ -153,20 +169,20 @@ export default async function RepositoryDetailPage({
 
               <div className="mt-5 flex flex-wrap gap-2">
                 <a
-                  href={repository.url}
+                  href={visitUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-primary btn-md"
                 >
-                  {t.repoDetail.visit}
+                  {visitLabel}
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 </a>
                 <a href="#publications" className="btn btn-outline btn-md">
                   {t.repoDetail.explore}
                 </a>
-                <Link href={`/institutions/${institution.id}`} className="btn btn-outline btn-md">
+                {institution ? <Link href={`/institutions/${institution.id}`} className="btn btn-outline btn-md">
                   {t.common.viewInstitution}
-                </Link>
+                </Link> : null}
               </div>
 
               {repository.provenance.isDemo ? (
@@ -193,9 +209,10 @@ export default async function RepositoryDetailPage({
               >
                 {t.repoDetail.publicationsTitle}
               </h2>
-              <p className="mt-1 text-sm text-muted">
-                {format(t.repoDetail.publicationsSubtitle, { count: worksResult.totalAll })}
-              </p>
+              {!worksResult.unavailable ? <p className="mt-1 text-sm text-muted">
+                {format(t.repoDetail.publicationsSubtitle, { count: worksResult.total })} · {referenceWindow.label}
+              </p> : null}
+              <p role="status" className="mt-2 text-xs leading-5 text-muted" data-publications-source={publicationResult ? "source-scoped" : "catalogue"}>{worksResult.sourceNotice}</p>
             </div>
 
             <form
@@ -233,7 +250,7 @@ export default async function RepositoryDetailPage({
                 <label className="block">
                   <span className="meta-label">{t.filters.publicationYear}</span>
                   <select name="year" defaultValue={worksResult.year} className="select-edu mt-1.5 h-10 w-full">
-                    <option value="">{t.repoDetail.allYears}</option>
+                    <option value="">{t.repoDetail.allYears} ({referenceWindow.label})</option>
                     {worksResult.years.map((year) => (
                       <option key={year} value={year}>
                         {year}
@@ -275,9 +292,9 @@ export default async function RepositoryDetailPage({
 
             {worksResult.items.length === 0 ? (
               <div className="mt-6 rounded-lg border border-dashed border-line bg-soft/50 px-6 py-12 text-center">
-                <h3 className="text-base font-semibold text-ink">{t.repoDetail.noWorksTitle}</h3>
+                <h3 className="text-base font-semibold text-ink">{worksResult.unavailable ? (locale === "id" ? "Daftar publikasi belum dapat dimuat" : "Publication list temporarily unavailable") : t.repoDetail.noWorksTitle}</h3>
                 <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
-                  {t.repoDetail.noWorksText}
+                  {worksResult.unavailable ? (locale === "id" ? "Gunakan tautan situs sumber. Gangguan API bukan berarti jumlah publikasinya nol." : "Visit the source website. An API outage does not mean zero publications.") : t.repoDetail.noWorksText}
                 </p>
                 <div className="mt-4">
                   <Link href={clearWorksHref} className="btn btn-dark btn-sm">
@@ -293,14 +310,15 @@ export default async function RepositoryDetailPage({
               </div>
             )}
 
+            {!worksResult.unavailable ? <Pagination basePath={`/repositories/${repository.slug}`} params={query} page={worksResult.page} totalPages={worksResult.totalPages} labels={{ previous: t.pagination.previous, next: t.pagination.next, label: t.pagination.label, pageOf: t.pagination.pageOf }} /> : null}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <a
-                href={repository.url}
+                href={visitUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-outline btn-sm"
               >
-                {t.repoDetail.moreAtRepository}
+                {visitLabel}
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
@@ -314,22 +332,22 @@ export default async function RepositoryDetailPage({
                 </h2>
                 <dl className="divide-y divide-line">
                   {fact(
-                    t.repoDetail.officialWebsite,
+                    website ? (locale === "id" ? "Situs sumber" : "Source website") : "OpenAlex",
                     <a
-                      href={repository.url}
+                      href={visitUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 break-all font-medium text-orange-hover transition-colors hover:text-orange"
                     >
-                      {hostOf(repository.url)}
+                      {visitUrl ? hostOf(visitUrl) : t.repoDetail.notAvailable}
                       <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     </a>,
                   )}
                   {fact(
                     t.repoDetail.location,
-                    `${repository.city}, ${repository.province}, ${repository.country}`,
+                    location || t.repoDetail.notAvailable,
                   )}
-                  {fact(t.repoDetail.software, repository.software)}
+                  {fact(t.repoDetail.software, knownMetadata(repository.software) ? repository.software : t.repoDetail.notAvailable)}
                   {fact(
                     t.repoDetail.oaiEndpoint,
                     <>
@@ -352,22 +370,22 @@ export default async function RepositoryDetailPage({
                     t.repoDetail.indexedPublications,
                     <>
                       <span className="block text-2xl font-semibold leading-none tabular-nums tracking-[-0.02em] text-ink">
-                        {compactNumber(repository.publicationsCount, locale)}
+                        {count === null ? "—" : compactNumber(count, locale)}
                       </span>
                       <span className="mt-1.5 block text-[11px] text-muted">
-                        {t.repoDirectory.publications}
+                        {locale === "id" ? "metadata publikasi" : "publication records"} {referenceWindow.label} · {repository.referencePublications?.source === "database" ? "Supabase" : "OpenAlex"}
                       </span>
                     </>,
                   )}
                   {fact(
                     t.repoDetail.collectionTypes,
-                    <div className="flex flex-wrap gap-1.5">
+                    repository.collectionTypes.length ? <div className="flex flex-wrap gap-1.5">
                       {repository.collectionTypes.map((type) => (
                         <span key={type} className="chip cursor-default hover:border-line hover:text-charcoal">
                           {t.collectionTypes[type]}
                         </span>
                       ))}
-                    </div>,
+                    </div> : t.repoDetail.notAvailable,
                   )}
                   {fact(
                     t.repoDetail.lastHarvest,
@@ -379,12 +397,12 @@ export default async function RepositoryDetailPage({
               </div>
 
               <a
-                href={repository.url}
+                href={visitUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-primary btn-md mt-4 w-full"
               >
-                {t.repoDetail.visit}
+                {visitLabel}
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
               </a>
               {repository.provenance.isDemo ? (

@@ -66,3 +66,15 @@ NODE_PATH="$PWD/node_modules" node /tmp/edulib-provider-policy.cjs
 ```
 
 Use the same command with `reference-database.ts` for the database check; `.env` must contain a local PostgreSQL connection string. No production migration or data deletion is required by the reference-year policy.
+
+## Repository directory integrity
+
+`lib/data/repository-enrichment.json` stores traceable source/institution metadata, bounded publication counts, retrieval timestamps, and URL evidence. Repository source website links are separate from OpenAlex index profiles; a missing site is never labelled as a repository visit. Addresses are drawn from institution metadata, not guessed. Software and OAI-PMH endpoints are not inferred.
+
+- Cards, sorting and size filters use **only counts matching the active five-year reference window**. Missing/stale-window counts display an em dash, not an all-time total or a fabricated zero.
+- In Supabase mode counts are calculated from locally stored works in that window. In snapshot mode counts are dated OpenAlex source-index counts (not harvested full texts).
+- Public repository JSON uses `publicationsCount` for the bounded count (nullable) and `allTimePublicationsCount` for the preserved historical provider figure. `referencePublications` records its scope, source and retrieval date.
+- Empty facets and unknown software do not become blank filter controls. Country/region labels are localized; missing location components are omitted.
+- Repository detail publications are fetched using `locations.source.id`, never an institution-name search. The live list remains five-year bounded and paginated. An upstream failure is reported as unavailable, not zero publications.
+- `GET /api/repositories/[slug]/publications` exposes the same list and returns 503 with a nullable total if unavailable; out-of-range year requests return 400.
+- `tests/integration/repository-directory.ts` verifies bounded metrics, source/profile URL distinctions, localized metadata, sorting/facets and source-scoped retrieval. The PostgreSQL integration check also covers local directory counts.

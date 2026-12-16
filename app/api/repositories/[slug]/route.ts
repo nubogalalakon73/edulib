@@ -1,3 +1,5 @@
+import { getReferenceWindow } from "@/lib/reference-policy";
+import { repositoryApiRecord } from "@/lib/repositories/metadata";
 import { NextResponse, type NextRequest } from "next/server";
 import { getRepositoryDetailFromDb } from "@/lib/db/repositories";
 
@@ -18,10 +20,11 @@ export async function GET(
     return NextResponse.json(
       {
         ok: true,
-        repository: detail.repository,
+        repository: repositoryApiRecord(detail.repository),
+        referenceWindow: getReferenceWindow(),
         institution: detail.institution,
         notice:
-          "Repository profile comes from the EDULIB database. Counts, OAI-PMH endpoints, and harvest dates are demonstration data until verified.",
+          "Repository metadata follows its recorded provenance. Publication counts refer to the stated five-year window. OAI-PMH availability and full-text harvesting are not implied.",
       },
       { headers: { "Cache-Control": "no-store" } },
     );

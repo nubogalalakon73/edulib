@@ -1,3 +1,6 @@
+import { enrichRepository, enrichRepositoryInstitution } from "@/lib/repositories/metadata";
+import { getRepositoryWorksFromOpenAlex } from "@/lib/repositories/publications";
+import { getReferenceWindow } from "@/lib/reference-policy";
 import { isRecentPublication, referenceYearSql } from "@/lib/reference-policy";
 import { repositories as cachedRepositories, institutions as cachedInstitutions, getRepositoryBySlug } from "@/lib/data";
 import { getCatalogMode } from "@/lib/catalog-mode";
@@ -48,7 +51,7 @@ export function mapProvenance(row: Record<string, unknown>) {
 }
 
 export function mapInstitution(row: Record<string, unknown>): Institution {
-  return {
+  return enrichRepositoryInstitution({
     id: String(row.id),
     name: String(row.name),
     shortName: String(row.short_name),
@@ -67,11 +70,12 @@ export function mapInstitution(row: Record<string, unknown>): Institution {
       id: String(row.description_id ?? ""),
     },
     provenance: mapProvenance(row),
-  };
+  });
 }
 
 export function mapRepository(row: Record<string, unknown>): Repository {
-  return {
+  const window = getReferenceWindow();
+  return enrichRepository({
     id: String(row.id),
     slug: String(row.slug),
     institutionId: String(row.institution_id),
@@ -87,6 +91,10 @@ export function mapRepository(row: Record<string, unknown>): Repository {
     subjects: JSON.parse(String(row.subjects ?? "[]")) as FieldKey[],
     software: String(row.software) as Repository["software"],
     publicationsCount: Number(row.publications_count ?? 0),
+    referencePublications: row.reference_publications_count !== undefined ? {
+      count: Number(row.reference_publications_count), fromYear: window.fromYear, toYear: window.toYear,
+      source: "database", checkedAt: new Date().toISOString(),
+    } : undefined,
     url: String(row.url),
     oaiPmh: {
       status: row.oai_pmh_status as OaiStatus,
@@ -97,7 +105,7 @@ export function mapRepository(row: Record<string, unknown>): Repository {
     lastHarvest: row.last_harvest ? String(row.last_harvest) : null,
     updatedAt: String(row.directory_updated_at ?? row.updated_at ?? ""),
     provenance: mapProvenance(row),
-  };
+  });
 }
 
 function emptyResult(params: SearchParams): RepositorySearchResult {
@@ -147,7 +155,13 @@ export async function getRepositorySearchFromDb(
       ? "relevance"
       : "publications";
 
-  const fromSql = `FROM repositories r
+  const fromSql = `FROM (
+       SELECT r0.*, COALESCE(rc.total, 0) AS reference_publications_count
+       FROM repositories r0
+       LEFT JOIN (SELECT repository_id, COUNT(*) AS total FROM works
+                  WHERE ${referenceYearSql("year")} GROUP BY repository_id) rc
+         ON rc.repository_id = r0.id
+       ) r
        JOIN institutions i ON i.id = r.institution_id
        LEFT JOIN source_records sr ON sr.id = r.source_record_id`;
 
@@ -195,7 +209,7 @@ export async function getRepositorySearchFromDb(
     for (const size of filters.sizes) {
       const range = ranges[size];
       if (!range) continue;
-      clauses.push(`(r.publications_count BETWEEN ? AND ?)`);
+      clauses.push(`(r.reference_publications_count BETWEEN ? AND ?)`);
       filterValues.push(range[0], range[1]);
     }
     if (clauses.length > 0) filterWhere.push(`(${clauses.join(" OR ")})`);
@@ -210,10 +224,10 @@ export async function getRepositorySearchFromDb(
     sort === "alphabetical"
       ? "ORDER BY i.name ASC, r.repository_name ASC"
       : sort === "updated"
-        ? "ORDER BY COALESCE(r.directory_updated_at, r.updated_at) DESC, r.publications_count DESC"
+        ? "ORDER BY COALESCE(r.directory_updated_at, r.updated_at) DESC, r.reference_publications_count DESC"
         : // "publications", and "relevance" (approximated by size until a SQL
           // relevance score is introduced)
-          "ORDER BY r.publications_count DESC, i.name ASC";
+          "ORDER BY r.reference_publications_count DESC, i.name ASC";
 
   const totalRow = (await db
     .prepare(`SELECT COUNT(*) AS total ${fromSql} ${allSql}`)
@@ -270,9 +284,9 @@ export async function getRepositorySearchFromDb(
   const sizeRows = await db
     .prepare(
       `SELECT CASE
-         WHEN r.publications_count <= 2500 THEN '0-2500'
-         WHEN r.publications_count <= 5000 THEN '2501-5000'
-         WHEN r.publications_count <= 10000 THEN '5001-10000'
+         WHEN r.reference_publications_count <= 2500 THEN '0-2500'
+         WHEN r.reference_publications_count <= 5000 THEN '2501-5000'
+         WHEN r.reference_publications_count <= 10000 THEN '5001-10000'
          ELSE '10001+'
        END AS value, COUNT(*) AS count ${fromSql} ${baseSql} GROUP BY value`,
     )
@@ -320,7 +334,8 @@ export async function getRepositoryDetailFromDb(
   const rrow = (await db
     .prepare(
       `SELECT r.*, sr.provider AS source_provider, sr.id AS source_record_id,
-              sr.fetched_at AS source_fetched_at
+              sr.fetched_at AS source_fetched_at,
+              (SELECT COUNT(*) FROM works wr WHERE wr.repository_id = r.id AND ${referenceYearSql("wr.year")}) AS reference_publications_count
        FROM repositories r
        LEFT JOIN source_records sr ON sr.id = r.source_record_id
        WHERE r.slug = ?`,
@@ -522,6 +537,12 @@ export interface RepositoryWorksBundle {
   years: string[];
   types: WorkType[];
   cards: WorkCardData[];
+  total?: number;
+  page?: number;
+  perPage?: number;
+  totalPages?: number;
+  sourceNotice?: string;
+  unavailable?: boolean;
 }
 
 /**
@@ -534,7 +555,7 @@ export async function getRepositoryWorksFromDb(
   params: SearchParams,
 ): Promise<RepositoryWorksBundle | null> {
   const db = (await getCatalogMode()) === "database" ? await getDb() : null;
-  if (!db) return null;
+  if (!db) return getRepositoryWorksFromOpenAlex(repositoryId, params);
 
   const q = paramOne(params, "q").trim();
   const year = paramOne(params, "year");
@@ -571,11 +592,14 @@ export async function getRepositoryWorksFromDb(
     values.push(type);
   }
 
+  const totalRow = await db.prepare(`SELECT COUNT(*) AS total FROM works w WHERE ${where.join(" AND ")}`).bind(...values).first() as { total?: number } | null;
+  const total = Number(totalRow?.total ?? 0);
+  const page = clampPage(paramInt(params, "page", 1), total);
   const rowsRes = await db
     .prepare(
-      `${WORK_SELECT} WHERE ${where.join(" AND ")} ORDER BY w.publication_date DESC, w.year DESC`,
+      `${WORK_SELECT} WHERE ${where.join(" AND ")} ORDER BY w.publication_date DESC, w.year DESC LIMIT ? OFFSET ?`,
     )
-    .bind(...values)
+    .bind(...values, PER_PAGE, (page - 1) * PER_PAGE)
     .all();
   const workRows = (rowsRes.results ?? []) as Array<Record<string, unknown>>;
   const cards = await fetchWorkCards(db, workRows);
@@ -586,6 +610,8 @@ export async function getRepositoryWorksFromDb(
     type,
     sort,
     totalAll: facetList.length,
+    total, page, perPage: PER_PAGE, totalPages: pageCount(total),
+    sourceNotice: `Metadata tersimpan di Supabase · ${getReferenceWindow().label}.`,
     years,
     types,
     cards,

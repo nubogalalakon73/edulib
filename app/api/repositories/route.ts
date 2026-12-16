@@ -1,3 +1,5 @@
+import { repositoryApiRecord } from "@/lib/repositories/metadata";
+import { getReferenceWindow } from "@/lib/reference-policy";
 import { NextResponse, type NextRequest } from "next/server";
 import { getRepositorySearchFromDb } from "@/lib/db/repositories";
 
@@ -28,16 +30,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         ok: true,
+        referenceWindow: getReferenceWindow(),
+        countScope: "reference-window",
         query: result.q,
         page: result.page,
         perPage: result.perPage,
         total: result.total,
         totalPages: result.totalPages,
-        items: result.items,
+        items: result.items.map(repositoryApiRecord),
         facets: result.facets,
         activeFilterCount: result.activeFilterCount,
         notice:
-          "Real repository metadata. See record provenance; counts reflect source coverage and OAI-PMH is unverified.",
+          "Repository counters and size filters use the stated five-publication-year window. OpenAlex counts are provider index metadata, not verified full-text harvest totals. OAI-PMH remains unverified.",
       },
       { headers: { "Cache-Control": "no-store" } },
     );
