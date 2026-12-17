@@ -4,14 +4,22 @@ import { ensureSchema, getDb } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const db = await getDb();
-  if (!db) {
+  try {
+    const db = await getDb();
+    if (!db) {
+      return NextResponse.json(
+        { ok: false, error: "database_not_configured" },
+        { status: 503 },
+      );
+    }
+    await db.prepare("SELECT 1 AS ok").first();
+    return NextResponse.json({ ok: true, database: "postgres", status: "connected" });
+  } catch {
     return NextResponse.json(
-      { ok: false, error: "d1_unavailable" },
+      { ok: false, error: "postgres_unavailable" },
       { status: 503 },
     );
   }
-  return NextResponse.json({ ok: true, d1: "available" });
 }
 
 function isProduction(): boolean {
