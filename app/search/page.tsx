@@ -178,7 +178,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       <section className="border-b border-line bg-soft/70">
         <div className="container-edu py-6 sm:py-8">
           <p className="eyebrow">{t.search.eyebrow}</p>
-          <h1 className="mt-2.5 text-balance text-[24px] font-semibold tracking-[-0.025em] text-ink sm:text-[28px]">
+          <h1 className="mt-2.5 text-balance text-[24px] font-bold tracking-[-0.04em] text-ink sm:text-[28px] font-heading">
             {q ? format(t.search.titleQuery, { query: q }) : t.search.titleAll}
           </h1>
 
@@ -255,7 +255,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             {total === 0 ? (
               <div className="mt-8 rounded-lg border border-dashed border-line bg-soft/50 px-6 py-14 text-center">
                 <SearchX className="mx-auto h-8 w-8 text-muted/60" aria-hidden="true" />
-                <h2 className="mt-3 text-lg font-semibold tracking-[-0.01em] text-ink">
+                <h2 className="mt-3 text-lg font-bold tracking-[-0.03em] text-ink font-heading">
                   {t.search.noResultsTitle}
                 </h2>
                 <p className="mx-auto mt-2 max-w-md text-pretty text-sm leading-6 text-muted">

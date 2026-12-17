@@ -52,7 +52,7 @@ export default async function RepositoriesPage({ searchParams }: RepositoriesPag
       <section className="border-b border-line bg-soft/70">
         <div className="container-edu py-8 sm:py-10">
           <p className="eyebrow">{t.repoDirectory.eyebrow}</p>
-          <h1 className="mt-3 max-w-3xl text-balance text-[28px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink sm:text-[36px]">
+          <h1 className="mt-3 max-w-3xl text-balance text-[28px] font-bold leading-[1.15] tracking-[-0.04em] text-ink sm:text-[36px] font-heading">
             {t.repoDirectory.title}
           </h1>
           <p className="mt-3 max-w-2xl text-pretty text-[15px] leading-7 text-muted">
@@ -126,7 +126,7 @@ export default async function RepositoriesPage({ searchParams }: RepositoriesPag
             {result.total === 0 ? (
               <div className="mt-8 rounded-lg border border-dashed border-line bg-soft/50 px-6 py-14 text-center">
                 <SearchX className="mx-auto h-8 w-8 text-muted/60" aria-hidden="true" />
-                <h2 className="mt-3 text-lg font-semibold tracking-[-0.01em] text-ink">
+                <h2 className="mt-3 text-lg font-bold tracking-[-0.03em] text-ink font-heading">
                   {t.repoDirectory.emptyTitle}
                 </h2>
                 <p className="mx-auto mt-2 max-w-md text-pretty text-sm leading-6 text-muted">

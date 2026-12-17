@@ -44,10 +44,10 @@ export function RepositoryItem({ repository, locale, t, institution: institution
               {location ? <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" aria-hidden="true" />{location}</span> : null}
               <OaiBadge status={repository.oaiPmh.status} t={t} />
             </div>
-            <h2 className="mt-2 text-[18px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+            <h2 className="mt-2 text-[18px] font-bold leading-snug tracking-[-0.03em] text-ink font-heading">
               <Link href={`/repositories/${repository.slug}`} className="transition-colors hover:text-orange-hover">{institution?.name ?? repository.repositoryName}</Link>
             </h2>
-            <p className="mt-1 text-sm font-medium text-charcoal">{repository.repositoryName}</p>
+            <p className="mt-1 font-heading text-sm font-bold tracking-[-0.02em] text-charcoal" data-heading-subtitle="repository">{repository.repositoryName}</p>
             {!genericDescription && description ? <p className="mt-2 max-w-3xl text-[13.5px] leading-6 text-muted">{description}</p> : null}
             {repository.subjects.length ? <div className="mt-3 flex flex-wrap gap-1.5">{repository.subjects.map(subject => <Link key={subject} href={`/repositories?subject=${encodeURIComponent(subject)}`} className="chip">{t.fields[subject]}</Link>)}</div> : null}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">

@@ -49,3 +49,9 @@ Mulai dari permintaan terakhir pengguna dan status kode saat ini. Jika konteks p
 - Tautan promosi memakai UTM placement tetap; jangan kirim kata kunci pencarian, judul makalah, PDF, atau identitas pengunjung ke Cumlaude lewat URL.
 - Angka besar homepage adalah cakupan indeks OpenAlex yang terverifikasi dan diberi cakupan/tanggal, BUKAN angka database EDULIB yang dibesarkan. Publikasi tetap dibatasi lima tahun; angka direktori global harus diberi label global. API status katalog lokal tetap terpisah.
 - Canonical, sitemap dan robots disiapkan untuk edulib.cc; aktivasi Vercel Domains/DNS adalah tindakan eksternal terpisah. Jangan memaksa redirect domain yang belum bisa diakses.
+
+## Tipografi yang disepakati
+
+- Judul dan subjudul menggunakan **Manrope Bold (700)**, self-hosted melalui `@fontsource-variable/manrope`; token Tailwind `font-heading`.
+- Heading semantik h1–h6 dan judul kartu/referensi mengikuti token heading. Hindari Semibold/600 pada judul yang dimaksudkan Bold.
+- Body copy, input/tombol, metadata, angka cakupan sumber, dan wordmark/logo tetap Inter kecuali pengguna meminta perubahan tersendiri. Jangan mengganti isi judul atau memperbesar seluruh layout hanya karena mengganti font.

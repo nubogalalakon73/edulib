@@ -17,7 +17,7 @@ export function LegalDocument({ doc, demoLabel }: { doc: LegalDoc; demoLabel: st
             <p className="eyebrow">{doc.eyebrow}</p>
             <DemoPill label={demoLabel} />
           </div>
-          <h1 className="mt-3 text-balance text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink sm:text-[40px]">
+          <h1 className="mt-3 text-balance text-[32px] font-bold leading-[1.15] tracking-[-0.04em] text-ink sm:text-[40px] font-heading">
             {doc.title}
           </h1>
           <p className="mt-3 text-xs text-muted">{doc.updated}</p>
@@ -35,7 +35,7 @@ export function LegalDocument({ doc, demoLabel }: { doc: LegalDoc; demoLabel: st
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <div className="min-w-0">
-                    <h2 className="text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+                    <h2 className="text-[17px] font-bold leading-snug tracking-[-0.03em] text-ink font-heading">
                       {section.title}
                     </h2>
                     <p className="mt-2 text-[15px] leading-7 text-charcoal">{section.body}</p>

@@ -19,6 +19,30 @@
     overflow-x: hidden;
   }
 
+  /* Display typography: genuine self-hosted Manrope Bold, not a synthetic
+     weight. Keep body copy, controls, metadata, figures and the wordmark Inter. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading font-bold;
+    font-feature-settings: "kern" 1, "liga" 1;
+    font-synthesis: none;
+    letter-spacing: -0.025em;
+  }
+
+  h1 {
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+  }
+
+  h2 {
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+
   ::selection {
     background: rgba(244, 119, 33, 0.28);
     color: #151515;
@@ -109,11 +133,11 @@
   }
 
   .prose-edu h2 {
-    @apply mt-10 text-xl font-semibold tracking-[-0.015em] text-ink;
+    @apply mt-10 font-heading text-xl font-bold tracking-[-0.03em] text-ink;
   }
 
   .prose-edu h3 {
-    @apply mt-6 text-base font-semibold text-ink;
+    @apply mt-6 font-heading text-base font-bold text-ink;
   }
 
   .prose-edu p {

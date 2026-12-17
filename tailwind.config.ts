@@ -22,6 +22,14 @@ const config: Config = {
         muted: "#666666",
       },
       fontFamily: {
+        heading: [
+          '"Manrope Variable"',
+          "Manrope",
+          '"Inter Variable"',
+          "ui-sans-serif",
+          "system-ui",
+          "sans-serif",
+        ],
         sans: [
           '"Inter Variable"',
           "Inter",

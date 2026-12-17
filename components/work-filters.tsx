@@ -108,7 +108,7 @@ export function WorkFilters({
       <div className="filters-body border-t border-line px-4 pb-3 lg:border-t-0 lg:px-0 lg:pb-0 lg:pr-1">
         <AutoSubmitForm action="/search" hidden={hidden}>
           <div className="flex items-center justify-between pb-1 pt-4 lg:border-b lg:border-ink lg:pb-3 lg:pt-0">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-ink font-heading">
               <SlidersHorizontal
                 className="hidden h-4 w-4 text-orange-hover lg:block"
                 aria-hidden="true"

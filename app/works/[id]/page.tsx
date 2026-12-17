@@ -71,7 +71,7 @@ function CitedWorkRow({
         <div className="min-w-0">
           <Link
             href={`/works/${work.id}`}
-            className="text-pretty text-sm font-semibold leading-snug text-ink transition-colors hover:text-orange-hover"
+            className="font-heading text-pretty text-sm font-bold leading-snug tracking-[-0.02em] text-ink transition-colors hover:text-orange-hover"
           >
             {work.title}
           </Link>
@@ -191,7 +191,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
               {work.provenance.isDemo ? <DemoPill label={t.common.demoTag} /> : null}
             </div>
 
-            <h1 className="mt-4 text-balance text-[28px] font-semibold leading-[1.2] tracking-[-0.03em] text-ink sm:text-[36px] lg:text-[40px]">
+            <h1 className="mt-4 text-balance text-[28px] font-bold leading-[1.2] tracking-[-0.04em] text-ink sm:text-[36px] lg:text-[40px] font-heading">
               {work.title}
             </h1>
 
@@ -287,11 +287,11 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-10">
           <div className="min-w-0 space-y-12 lg:col-span-8">
             <section id="overview" aria-labelledby="overview-title">
-              <h2 id="overview-title" className="text-[22px] font-semibold tracking-[-0.02em] text-ink">
+              <h2 id="overview-title" className="text-[22px] font-bold tracking-[-0.03em] text-ink font-heading">
                 {t.workDetail.overviewTitle}
               </h2>
               <div className="mt-4 rounded-lg border border-line bg-white p-5 sm:p-6">
-                <h3 className="meta-label">{t.workDetail.abstract}</h3>
+                <h3 className="meta-label font-bold font-heading">{t.workDetail.abstract}</h3>
                 <p className="mt-3 text-pretty text-[15px] leading-8 text-charcoal">
                   {work.abstract || t.workDetail.noAbstract}
                 </p>
@@ -315,7 +315,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
             </section>
 
             <section id="authors" aria-labelledby="authors-title">
-              <h2 id="authors-title" className="text-[22px] font-semibold tracking-[-0.02em] text-ink">
+              <h2 id="authors-title" className="text-[22px] font-bold tracking-[-0.03em] text-ink font-heading">
                 {t.workDetail.authorsTitle}
               </h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -363,7 +363,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
             </section>
 
             <section id="details" aria-labelledby="details-title">
-              <h2 id="details-title" className="text-[22px] font-semibold tracking-[-0.02em] text-ink">
+              <h2 id="details-title" className="text-[22px] font-bold tracking-[-0.03em] text-ink font-heading">
                 {t.workDetail.publicationDetailsTitle}
               </h2>
               <dl className="mt-4 grid gap-x-8 gap-y-5 border-t border-line pt-5 sm:grid-cols-2">
@@ -414,13 +414,13 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
               </dl>
 
               <div className="mt-6 rounded-lg border border-line bg-soft/70 p-4 sm:p-5">
-                <h3 className="meta-label">{t.workDetail.citationInfo}</h3>
+                <h3 className="meta-label font-bold font-heading">{t.workDetail.citationInfo}</h3>
                 <p className="mt-2 break-words text-[13.5px] leading-7 text-charcoal">{citationText}</p>
               </div>
             </section>
 
             <section id="institutions" aria-labelledby="institutions-title">
-              <h2 id="institutions-title" className="text-[22px] font-semibold tracking-[-0.02em] text-ink">
+              <h2 id="institutions-title" className="text-[22px] font-bold tracking-[-0.03em] text-ink font-heading">
                 {t.workDetail.institutionsTitle}
               </h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -431,7 +431,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
                     className="group rounded-lg border border-line bg-white p-4 transition-colors hover:border-orange"
                   >
                     <p className="meta-label">{t.institutionTypes[institution.type]}</p>
-                    <h3 className="mt-2 text-[15px] font-semibold leading-snug text-ink transition-colors group-hover:text-orange-hover">
+                    <h3 className="mt-2 text-[15px] font-bold leading-snug text-ink transition-colors group-hover:text-orange-hover font-heading">
                       {institution.name}
                     </h3>
                     <p className="mt-1 text-xs leading-5 text-muted">
@@ -444,7 +444,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
             </section>
 
             <section id="topics" aria-labelledby="topics-title">
-              <h2 id="topics-title" className="text-[22px] font-semibold tracking-[-0.02em] text-ink">
+              <h2 id="topics-title" className="text-[22px] font-bold tracking-[-0.03em] text-ink font-heading">
                 {t.workDetail.topicsTitle}
               </h2>
               <div className="mt-4 flex flex-wrap gap-2">
@@ -467,7 +467,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
             </section>
 
             <section id="citations" aria-labelledby="citations-title">
-              <h2 id="citations-title" className="text-[22px] font-semibold tracking-[-0.02em] text-ink">
+              <h2 id="citations-title" className="text-[22px] font-bold tracking-[-0.03em] text-ink font-heading">
                 {t.workDetail.citationsTitle}
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{t.workDetail.citationsNote}</p>
@@ -489,7 +489,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
 
               <div className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2">
                 <div>
-                  <h3 className="text-[13px] font-semibold text-ink">{t.workDetail.citingWorks}</h3>
+                  <h3 className="text-[13px] font-bold text-ink font-heading">{t.workDetail.citingWorks}</h3>
                   {citingWorks.length > 0 ? (
                     <ul className="mt-2 divide-y divide-line border-y border-line">
                       {citingWorks.map((item) => (
@@ -507,7 +507,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
                   )}
                 </div>
                 <div>
-                  <h3 className="text-[13px] font-semibold text-ink">{t.workDetail.references}</h3>
+                  <h3 className="text-[13px] font-bold text-ink font-heading">{t.workDetail.references}</h3>
                   {references.length > 0 ? (
                     <ul className="mt-2 divide-y divide-line border-y border-line">
                       {references.map((item) => (
@@ -528,7 +528,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
             </section>
 
             <section id="locations" aria-labelledby="locations-title">
-              <h2 id="locations-title" className="text-[22px] font-semibold tracking-[-0.02em] text-ink">
+              <h2 id="locations-title" className="text-[22px] font-bold tracking-[-0.03em] text-ink font-heading">
                 {t.workDetail.locationsTitle}
               </h2>
               <div className="mt-4 space-y-3">
@@ -679,7 +679,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="eyebrow">{format(t.search.resultSummaryAll, { count: related.length, word: t.common.results })}</p>
-                <h2 className="mt-2 text-[24px] font-semibold tracking-[-0.025em] text-ink">
+                <h2 className="mt-2 text-[24px] font-bold tracking-[-0.03em] text-ink font-heading">
                   {t.workCard.relatedWorks}
                 </h2>
               </div>
@@ -701,7 +701,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
                     <span className="text-xs font-semibold tabular-nums text-muted">{item.year}</span>
                     <OaBadge oa={item.oa} verified={item.oaVerified} t={t} />
                   </div>
-                  <h3 className="mt-3 text-pretty text-[16px] font-semibold leading-snug text-ink">
+                  <h3 className="mt-3 text-pretty text-[16px] font-bold leading-snug text-ink font-heading">
                     <Link href={`/works/${item.id}`} className="transition-colors hover:text-orange-hover">
                       {item.title}
                     </Link>

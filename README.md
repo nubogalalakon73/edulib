@@ -93,3 +93,7 @@ EDULIB is a discovery channel for **https://cumlaude.cc/**. `SponsoredBanner` is
 Canonical URLs, Open Graph, hreflang, `robots.txt` and `sitemap.xml` use **https://edulib.cc**. Internal navigation stays relative; the existing Vercel URL is not redirected to a domain that may not yet resolve.
 
 Domain activation is separate from code: in the EDULIB Vercel project, open **Settings → Domains → Add Existing**, add `edulib.cc`, then copy the exact A/CNAME/TXT records Vercel supplies into the domain's DNS provider. Preserve existing mail/verification records. Verify DNS and TLS before marking the custom domain live or enabling a redirect from the Vercel alias. An optional `www.edulib.cc` alias should redirect to the agreed non-www canonical once configured.
+
+## Typography
+
+Titles and subtitles use self-hosted **Manrope Bold (700)** through `@fontsource-variable/manrope` and Tailwind `font-heading`. Body copy, controls, metadata, figures and the EDULIB wordmark retain Inter. Headings have tight tracking and real variable-font weight rather than synthetic bold. Font files are served by the application; no Google Fonts/CDN request is required at runtime.

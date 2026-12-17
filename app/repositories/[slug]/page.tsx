@@ -145,10 +145,10 @@ export default async function RepositoryDetailPage({
             </div>
             <div className="min-w-0 flex-1">
               <p className="eyebrow">{t.repoDetail.eyebrow}</p>
-              <h1 className="mt-2.5 text-balance text-[28px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink sm:text-[36px]">
+              <h1 className="mt-2.5 text-balance text-[28px] font-bold leading-[1.15] tracking-[-0.04em] text-ink sm:text-[36px] font-heading">
                 {institutionLabel}
               </h1>
-              <p className="mt-1.5 text-[15px] font-medium text-charcoal">
+              <p className="mt-1.5 font-heading text-[15px] font-bold tracking-[-0.02em] text-charcoal" data-heading-subtitle="repository">
                 {repository.repositoryName}
               </p>
 
@@ -205,7 +205,7 @@ export default async function RepositoryDetailPage({
             <div className="border-b border-line pb-4">
               <h2
                 id="repository-publications-title"
-                className="text-[22px] font-semibold tracking-[-0.02em] text-ink"
+                className="text-[22px] font-bold tracking-[-0.03em] text-ink font-heading"
               >
                 {t.repoDetail.publicationsTitle}
               </h2>
@@ -292,7 +292,7 @@ export default async function RepositoryDetailPage({
 
             {worksResult.items.length === 0 ? (
               <div className="mt-6 rounded-lg border border-dashed border-line bg-soft/50 px-6 py-12 text-center">
-                <h3 className="text-base font-semibold text-ink">{worksResult.unavailable ? (locale === "id" ? "Daftar publikasi belum dapat dimuat" : "Publication list temporarily unavailable") : t.repoDetail.noWorksTitle}</h3>
+                <h3 className="text-base font-bold text-ink font-heading">{worksResult.unavailable ? (locale === "id" ? "Daftar publikasi belum dapat dimuat" : "Publication list temporarily unavailable") : t.repoDetail.noWorksTitle}</h3>
                 <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
                   {worksResult.unavailable ? (locale === "id" ? "Gunakan tautan situs sumber. Gangguan API bukan berarti jumlah publikasinya nol." : "Visit the source website. An API outage does not mean zero publications.") : t.repoDetail.noWorksText}
                 </p>
@@ -327,7 +327,7 @@ export default async function RepositoryDetailPage({
           <aside className="order-first min-w-0 lg:order-last lg:col-span-4">
             <div className="lg:sticky lg:top-24">
               <div className="overflow-hidden rounded-lg border border-line bg-white">
-                <h2 className="border-b border-line px-5 py-4 text-sm font-semibold text-ink">
+                <h2 className="border-b border-line px-5 py-4 text-sm font-bold text-ink font-heading">
                   {t.repoDetail.profileTitle}
                 </h2>
                 <dl className="divide-y divide-line">

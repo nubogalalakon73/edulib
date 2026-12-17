@@ -46,7 +46,7 @@ export function SiteFooter({ locale, t }: SiteFooterProps) {
 
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-8">
             <div>
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45 font-heading">
                 {t.footer.explore}
               </h2>
               <ul className="mt-4 space-y-2.5">
@@ -63,7 +63,7 @@ export function SiteFooter({ locale, t }: SiteFooterProps) {
               </ul>
             </div>
             <div>
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45 font-heading">
                 {t.footer.resources}
               </h2>
               <ul className="mt-4 space-y-2.5">
@@ -80,7 +80,7 @@ export function SiteFooter({ locale, t }: SiteFooterProps) {
               </ul>
             </div>
             <div>
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45 font-heading">
                 {t.footer.legal}
               </h2>
               <ul className="mt-4 space-y-2.5">

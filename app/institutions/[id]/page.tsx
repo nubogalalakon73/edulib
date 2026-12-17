@@ -100,7 +100,7 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
             <div className="min-w-0 flex-1">
               <p className="eyebrow">{t.institutionDetail.eyebrow}</p>
               <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-                <h1 className="text-balance text-[28px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink sm:text-[36px]">
+                <h1 className="text-balance text-[28px] font-bold leading-[1.15] tracking-[-0.04em] text-ink sm:text-[36px] font-heading">
                   {institution.name}
                 </h1>
                 {institution.provenance.isDemo ? <DemoPill label={t.common.demoTag} /> : null}
@@ -167,7 +167,7 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
               <div className="border-b border-line pb-4">
                 <h2
                   id="institution-publications-title"
-                  className="text-[22px] font-semibold tracking-[-0.02em] text-ink"
+                  className="text-[22px] font-bold tracking-[-0.03em] text-ink font-heading"
                 >
                   {t.institutionDetail.publications}
                 </h2>
@@ -190,7 +190,7 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
               <div className="border-b border-line pb-4">
                 <h2
                   id="institution-authors-title"
-                  className="text-[22px] font-semibold tracking-[-0.02em] text-ink"
+                  className="text-[22px] font-bold tracking-[-0.03em] text-ink font-heading"
                 >
                   {t.institutionDetail.associatedAuthors}
                 </h2>
@@ -240,7 +240,7 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
 
           <aside className="min-w-0 lg:col-span-4">
             <div className="overflow-hidden rounded-lg border border-line bg-white lg:sticky lg:top-24">
-              <h2 className="border-b border-line px-5 py-4 text-sm font-semibold text-ink">
+              <h2 className="border-b border-line px-5 py-4 text-sm font-bold text-ink font-heading">
                 {t.institutionDetail.about}
               </h2>
               <dl className="divide-y divide-line">

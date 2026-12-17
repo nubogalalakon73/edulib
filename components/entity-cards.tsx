@@ -37,7 +37,7 @@ export function AuthorResultCard({ author, t }: { author: Author; t: Dictionary 
         <div className="flex min-w-0 items-start gap-4">
           <Monogram text={initials(author.name)} tone="dark" />
           <div className="min-w-0">
-            <h3 className="text-[17px] font-semibold leading-snug">
+            <h3 className="text-[17px] font-bold leading-snug font-heading">
               <Link href={`/authors/${author.id}`} className="transition-colors hover:text-orange-hover">
                 {author.name}
               </Link>
@@ -88,7 +88,7 @@ export function SourceResultCard({ source, t }: { source: Source; t: Dictionary 
         <div className="flex min-w-0 items-start gap-4">
           <Monogram text="J" />
           <div className="min-w-0">
-            <h3 className="text-[17px] font-semibold leading-snug">
+            <h3 className="text-[17px] font-bold leading-snug font-heading">
               <Link href={`/sources/${source.id}`} className="transition-colors hover:text-orange-hover">
                 {source.name}
               </Link>
@@ -138,7 +138,7 @@ export function InstitutionResultCard({ institution, t }: { institution: Institu
         <div className="flex min-w-0 items-start gap-4">
           <Monogram text={institution.shortName.slice(0, 3).toUpperCase()} />
           <div className="min-w-0">
-            <h3 className="text-[17px] font-semibold leading-snug">
+            <h3 className="text-[17px] font-bold leading-snug font-heading">
               <Link href={`/institutions/${institution.id}`} className="transition-colors hover:text-orange-hover">
                 {institution.name}
               </Link>

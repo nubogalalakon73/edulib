@@ -44,7 +44,7 @@ export function FilterCheckbox({
 export function FilterSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-b border-line py-5 first:pt-1 last:border-b-0">
-      <h3 className="text-[13px] font-semibold leading-5 text-ink">{title}</h3>
+      <h3 className="text-[13px] font-bold leading-5 text-ink font-heading">{title}</h3>
       <div className="mt-3 space-y-2.5">{children}</div>
     </section>
   );

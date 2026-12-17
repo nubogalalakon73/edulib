@@ -11,7 +11,7 @@ export default async function NotFound() {
         <p className="text-[72px] font-extrabold leading-none tracking-[-0.06em] text-ink sm:text-[96px]">
           4<span className="text-orange">0</span>4
         </p>
-        <h1 className="mt-4 text-[26px] font-semibold tracking-[-0.025em] text-ink">
+        <h1 className="mt-4 text-[26px] font-bold tracking-[-0.04em] text-ink font-heading">
           {t.notFound.title}
         </h1>
         <p className="mx-auto mt-3 max-w-md text-pretty text-[15px] leading-7 text-muted">

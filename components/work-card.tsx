@@ -36,7 +36,7 @@ export function WorkCard({ work, locale, t }: WorkCardProps) {
             {work.provider ? <span className="text-[11px] text-muted">{work.provider}</span> : null}
           </div>
 
-          <h3 className="mt-2.5 text-pretty text-[19px] font-semibold leading-snug tracking-[-0.012em] text-ink">
+          <h3 className="mt-2.5 text-pretty text-[19px] font-bold leading-snug tracking-[-0.02em] text-ink font-heading">
             <Link href={`/works/${work.id}`} className="transition-colors hover:text-orange-hover">
               {work.title}
             </Link>

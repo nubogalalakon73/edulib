@@ -33,7 +33,7 @@ export function CompactWorkList({ works, t, locale, cards }: CompactWorkListProp
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/works/${work.id}`}
-                  className="text-pretty text-[15px] font-semibold leading-snug text-ink transition-colors hover:text-orange-hover"
+                  className="font-heading text-pretty text-[15px] font-bold leading-snug tracking-[-0.02em] text-ink transition-colors hover:text-orange-hover"
                 >
                   {work.title}
                 </Link>

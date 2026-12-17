@@ -45,7 +45,7 @@ export function RepoFilters({ params, result, t, locale = "id" }: {
         <div className="filters-body border-t border-line px-4 pb-3 lg:border-t-0 lg:px-0 lg:pb-0 lg:pr-1">
           <AutoSubmitForm action="/repositories" hidden={{ q: result.q || undefined, sort: paramOne(params, "sort") || undefined }}>
             <div className="flex items-center justify-between pb-1 pt-4 lg:border-b lg:border-ink lg:pb-3 lg:pt-0">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><SlidersHorizontal className="hidden h-4 w-4 text-orange-hover lg:block" aria-hidden="true" />{t.common.filters}{active > 0 ? <span className="rounded-full bg-ink px-1.5 text-[10px] text-white">{active}</span> : null}</h2>
+              <h2 className="flex items-center gap-2 text-sm font-bold text-ink font-heading"><SlidersHorizontal className="hidden h-4 w-4 text-orange-hover lg:block" aria-hidden="true" />{t.common.filters}{active > 0 ? <span className="rounded-full bg-ink px-1.5 text-[10px] text-white">{active}</span> : null}</h2>
               {active > 0 ? <Link href={compactHref("/repositories", { q: result.q || undefined })} className="text-xs font-medium text-orange-hover hover:text-orange">{t.common.clearAll}</Link> : null}
             </div>
             {visible.map(group => <FilterSection key={group.name} title={group.title}><FacetGroup group={group} t={t} /></FilterSection>)}

@@ -38,7 +38,7 @@ export function SponsoredBanner({ t, placement = "home-search", variant = "full"
               <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] ${dark ? "bg-orange text-ink" : "bg-ink text-white"}`}>{t.sponsored.label}</span>
               <span className={`text-[10px] font-semibold uppercase tracking-[0.1em] ${dark ? "text-white/60" : "text-muted"}`}>{t.sponsored.partner}</span>
             </div>
-            <h2 id={`sponsor-title-${placement}`} className="mt-2 text-base font-semibold leading-snug sm:text-lg">{dark ? t.sponsored.footerHeading : t.sponsored.copy}</h2>
+            <h2 id={`sponsor-title-${placement}`} className="mt-2 text-base font-bold leading-snug sm:text-lg font-heading">{dark ? t.sponsored.footerHeading : t.sponsored.copy}</h2>
             <p className={`mt-1.5 max-w-2xl text-xs leading-6 sm:text-[13px] ${dark ? "text-white/65" : "text-charcoal"}`}>{t.sponsored.description}</p>
           </div>
         </div>

@@ -89,10 +89,10 @@ export default async function HomePage() {
               <Wordmark className="text-[64px] leading-none sm:text-[88px] lg:text-[104px]" />
             </div>
 
-            <h1 className="mt-5 text-balance text-[24px] font-semibold tracking-[-0.03em] text-ink sm:text-[32px]">
+            <h1 className="mt-5 text-balance text-[24px] font-bold tracking-[-0.04em] text-ink sm:text-[32px] font-heading">
               {t.home.heading}
             </h1>
-            <p className="mx-auto mt-3 max-w-2xl text-pretty text-[15px] leading-7 text-muted sm:text-base">
+            <p className="mx-auto mt-3 max-w-2xl font-heading text-pretty text-[15px] font-bold leading-7 tracking-[-0.02em] text-muted sm:text-base" data-heading-subtitle="home">
               {t.home.supporting}
             </p>
 
@@ -118,7 +118,7 @@ export default async function HomePage() {
           <div className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-10">
             <div className="lg:col-span-7">
               <p className="eyebrow">{t.home.discoveryEyebrow}</p>
-              <h2 className="mt-3 text-balance text-[28px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink sm:text-[34px]">
+              <h2 className="mt-3 text-balance text-[28px] font-bold leading-[1.15] tracking-[-0.03em] text-ink sm:text-[34px] font-heading">
                 {t.home.discoveryTitle}
               </h2>
             </div>
@@ -142,7 +142,7 @@ export default async function HomePage() {
                     {index}
                   </span>
                 </div>
-                <h3 className="mt-5 text-[17px] font-semibold tracking-[-0.012em] text-ink transition-colors group-hover:text-orange-hover">
+                <h3 className="mt-5 text-[17px] font-bold tracking-[-0.02em] text-ink transition-colors group-hover:text-orange-hover font-heading">
                   {title}
                 </h3>
                 <p className="mt-2 flex-1 text-[13.5px] leading-6 text-muted">{desc}</p>
@@ -163,7 +163,7 @@ export default async function HomePage() {
         <div className="container-edu py-8 lg:py-10">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
             <div className="max-w-xl">
-              <h2 className="text-[15px] font-semibold text-ink">{t.home.sourceStripTitle}</h2>
+              <h2 className="text-[15px] font-bold text-ink font-heading">{t.home.sourceStripTitle}</h2>
               <p className="mt-1.5 text-[13.5px] leading-6 text-muted">
                 {t.home.sourceStripText}
               </p>

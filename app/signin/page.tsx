@@ -26,7 +26,7 @@ export default async function SignInPage() {
             <UserRound className="h-5 w-5" aria-hidden="true" />
           </span>
           <p className="eyebrow mt-5">{t.signIn.eyebrow}</p>
-          <h1 className="mt-2.5 text-[28px] font-semibold tracking-[-0.025em] text-ink">
+          <h1 className="mt-2.5 text-[28px] font-bold tracking-[-0.04em] text-ink font-heading">
             {t.signIn.title}
           </h1>
           <p className="mt-3 text-[15px] leading-7 text-charcoal">{t.signIn.text}</p>
