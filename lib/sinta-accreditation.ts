@@ -43,12 +43,13 @@ const ALIASES: Record<Field, string[]> = {
   journalName: [
     "namajurnal",
     "journalname",
+    "journaltitle",
     "journal",
-    "nama",
     "namajurnalilmiah",
     "title",
     "judul",
     "juduljurnal",
+    "namamajalah",
   ],
   issn: ["issn", "pissn", "printissn", "issnprint", "issncetak"],
   eissn: ["eissn", "onlineissn", "issnonline", "issnelektronik", "issne", "eissnonline"],
@@ -56,12 +57,23 @@ const ALIASES: Record<Field, string[]> = {
     "peringkat",
     "peringkatsinta",
     "peringkatakreditasi",
+    "peringkatakreditasijurnal",
+    "peringkatjurnal",
     "akreditasi",
+    "akreditasijurnal",
+    "statusakreditasi",
     "sinta",
     "rank",
+    "ranking",
     "sintarank",
+    "sintaranking",
     "nilai",
-    "peringkatakreditasijurnal",
+    "keterangan",
+    "keterangansk",
+    "ket",
+    "kategori",
+    "kategoriakreditasi",
+    "status",
   ],
   decreeNumber: [
     "nomorsk",
@@ -87,20 +99,96 @@ function normHeader(value: unknown): string {
     .replace(/[^a-z0-9]/g, "");
 }
 
-function buildHeaderMap(row: unknown[]): Partial<Record<Field, number>> {
+interface HeaderMatch {
+  map: Partial<Record<Field, number>>;
+  score: number;
+}
+
+function fuzzyMatch(header: string): Field | null {
+  const has = (...parts: string[]) => parts.every((part) => header.includes(part));
+  const hasJournal = header.includes("jurnal") || header.includes("journal");
+  if (
+    hasJournal && (header.includes("nama") || header.includes("judul") || header.includes("title") || header.includes("name"))
+  ) {
+    return "journalName";
+  }
+  if (header === "jurnal" || header === "journal") return "journalName";
+  if (header.includes("issn") || has("e", "issn")) {
+    if (header.includes("eissn") || header.includes("online") || header.includes("elektronik")) return "eissn";
+    if (header.includes("issn") && !header.includes("tahun")) return "issn";
+  }
+  if (header === "doi") return null;
+  const mentionsYear = header.includes("tahun") || header.includes("year");
+  if (
+    !mentionsYear &&
+    (header.includes("peringkat") ||
+      header.includes("akreditasi") ||
+      header.includes("sinta") ||
+      header === "rank" ||
+      header === "ranking" ||
+      header.includes("keterangan") ||
+      header === "ket" ||
+      header === "status")
+  ) {
+    return "rank";
+  }
+  if (
+    mentionsYear &&
+    (header.includes("sk") ||
+      header.includes("akreditasi") ||
+      header.includes("penetapan") ||
+      header.includes("berlaku") ||
+      header.includes("dekret"))
+  ) {
+    return "decreeYear";
+  }
+  if (
+    header === "sk" ||
+    header === "nosk" ||
+    (header.includes("nomor") && header.includes("sk")) ||
+    header.includes("keputusan") ||
+    header.includes("decree")
+  ) {
+    return "decreeNumber";
+  }
+  if (header.includes("url") || header.includes("link") || header.includes("tautan")) return "sourceUrl";
+  return null;
+}
+
+function buildHeaderMap(row: unknown[]): HeaderMatch {
   const map: Partial<Record<Field, number>> = {};
-  row.forEach((cell, index) => {
-    const header = normHeader(cell);
-    if (!header) return;
-    for (const [field, aliases] of Object.entries(ALIASES) as Array<[Field, string[]]>) {
-      if (map[field] !== undefined) continue;
-      if (aliases.includes(header)) {
-        map[field] = index;
-        break;
+  const cells = row.map(normHeader);
+  let score = 0;
+  // Pass 1: exact aliases. Pass 2: loose matching for remaining headers.
+  for (const exact of [true, false]) {
+    cells.forEach((header, index) => {
+      if (!header) return;
+      for (const [field, aliases] of Object.entries(ALIASES) as Array<[Field, string[]]>) {
+        if (map[field] !== undefined) continue;
+        const matched = exact ? aliases.includes(header) : fuzzyMatch(header) === field;
+        if (matched) {
+          map[field] = index;
+          score += exact ? 3 : 1;
+          break;
+        }
       }
-    }
-  });
-  return map;
+    });
+  }
+  return { map, score };
+}
+
+/** Merge two rows so split header cells such as "Nama" / "Jurnal" still match. */
+function mergeHeaderRows(upper: unknown[], lower: unknown[]): unknown[] {
+  const length = Math.max(upper.length, lower.length);
+  const merged: unknown[] = [];
+  for (let index = 0; index < length; index += 1) {
+    const a = cellText(upper[index]);
+    const b = cellText(lower[index]);
+    if (!a) merged.push(b);
+    else if (!b || normHeader(a) === normHeader(b)) merged.push(a);
+    else merged.push(`${a} ${b}`);
+  }
+  return merged;
 }
 
 function cellText(value: unknown): string {
@@ -118,7 +206,9 @@ export function normalizeSintaRank(value: unknown): SintaRank | null {
   }
   const text = cellText(value).toUpperCase();
   if (/^[1-6]$/.test(text)) return `S${text}` as SintaRank;
-  const match = text.match(/\bS\s*([1-6])\b/) ?? text.match(/(?:SINTA|PERINGKAT|AKREDITASI)\D{0,4}([1-6])\b/);
+  const target = text.match(/(?:KE|MENJADI)\s+PERINGKAT\s*([1-6])\b/);
+  if (target) return `S${target[1]}` as SintaRank;
+  const match = text.match(/\bS\s*([1-6])\b/) ?? text.match(/(?:SINTA|PERINGKAT|AKREDITASI)\D{0,6}([1-6])\b/);
   if (match) return `S${match[1]}` as SintaRank;
   return null;
 }
@@ -135,43 +225,96 @@ function readWorkbook(buffer: Buffer, filename: string): XLSX.WorkBook {
   return XLSX.read(buffer, { type: "buffer", cellDates: false });
 }
 
+interface SheetCandidate {
+  sheetName: string;
+  matrix: unknown[][];
+  headerRowIndex: number;
+  headerSpan: number;
+  headers: string[];
+  headerMap: Partial<Record<Field, number>>;
+  score: number;
+  complete: boolean;
+}
+
+const MAX_HEADER_SCAN_ROWS = 40;
+
+function describeHeaders(row: unknown[]): string {
+  const labels = row.map((cell) => cellText(cell)).filter(Boolean);
+  if (labels.length === 0) return "(kosong)";
+  return labels.slice(0, 10).join(", ") + (labels.length > 10 ? ", ..." : "");
+}
+
 export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParseResult {
   const workbook = readWorkbook(buffer, filename);
-  const sheetName = workbook.SheetNames[0];
-  if (!sheetName) throw new Error("Berkas tidak memiliki sheet.");
-  const sheet = workbook.Sheets[sheetName];
-  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-    header: 1,
-    defval: "",
-    raw: false,
-    blankrows: false,
-  });
-  if (matrix.length === 0) throw new Error("Berkas kosong.");
+  if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+    throw new Error("Berkas tidak memiliki sheet.");
+  }
 
-  let headerRowIndex = -1;
-  let headerMap: Partial<Record<Field, number>> = {};
-  let bestScore = 0;
-  const scanLimit = Math.min(matrix.length, 15);
-  for (let i = 0; i < scanLimit; i += 1) {
-    const map = buildHeaderMap(matrix[i] ?? []);
-    const hasJournal = map.journalName !== undefined;
-    const score = Object.keys(map).length + (hasJournal ? 1 : 0);
-    if (hasJournal && score > bestScore) {
-      bestScore = score;
-      headerRowIndex = i;
-      headerMap = map;
+  let best: SheetCandidate | null = null;
+  let bestPartial: SheetCandidate | null = null;
+  let firstNonEmpty: { sheetName: string; row: unknown[] } | null = null;
+
+  for (const candidateSheetName of workbook.SheetNames) {
+    const sheet = workbook.Sheets[candidateSheetName];
+    if (!sheet) continue;
+    const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+      header: 1,
+      defval: "",
+      raw: false,
+      blankrows: false,
+    });
+    if (matrix.length === 0) continue;
+    if (!firstNonEmpty) {
+      const firstRow = matrix.find((row) => row.some((cell) => cellText(cell) !== ""));
+      if (firstRow) firstNonEmpty = { sheetName: candidateSheetName, row: firstRow };
+    }
+    const scanLimit = Math.min(matrix.length, MAX_HEADER_SCAN_ROWS);
+    for (let i = 0; i < scanLimit; i += 1) {
+      const rowVariants: Array<{ cells: unknown[]; span: number }> = [
+        { cells: matrix[i] ?? [], span: 1 },
+      ];
+      if (i + 1 < matrix.length) {
+        rowVariants.push({ cells: mergeHeaderRows(matrix[i] ?? [], matrix[i + 1] ?? []), span: 2 });
+      }
+      for (const variant of rowVariants) {
+        const { map, score } = buildHeaderMap(variant.cells);
+        const hasJournal = map.journalName !== undefined;
+        if (!hasJournal) continue;
+        const complete = map.rank !== undefined;
+        const effectiveScore = score + (complete ? 10 : 0);
+        const headers = variant.cells.map((cell, index) => {
+          const text = cellText(cell);
+          return text || `Kolom ${index + 1}`;
+        });
+        const candidate: SheetCandidate = {
+          sheetName: candidateSheetName,
+          matrix,
+          headerRowIndex: i,
+          headerSpan: variant.span,
+          headers,
+          headerMap: map,
+          score: effectiveScore,
+          complete,
+        };
+        if (complete && (!best || effectiveScore > best.score)) best = candidate;
+        if (!bestPartial || score > bestPartial.score) bestPartial = candidate;
+      }
     }
   }
-  if (headerRowIndex < 0 || headerMap.journalName === undefined || headerMap.rank === undefined) {
+
+  if (!best) {
+    const detail = bestPartial
+      ? ` Header yang terbaca: ${bestPartial.headers.slice(0, 12).join(", ")}.`
+      : firstNonEmpty
+        ? ` Contoh isi baris pertama: ${describeHeaders(firstNonEmpty.row)}.`
+        : "";
     throw new Error(
-      "Kolom wajib tidak ditemukan. Pastikan ada header nama jurnal dan peringkat Sinta.",
+      `Kolom wajib tidak ditemukan. Pastikan ada header nama jurnal dan peringkat Sinta.${detail}`,
     );
   }
 
-  const headers = (matrix[headerRowIndex] ?? []).map((cell, index) => {
-    const text = cellText(cell);
-    return text || `Kolom ${index + 1}`;
-  });
+  const { sheetName, matrix, headerRowIndex, headerSpan, headers, headerMap } = best;
+  const dataStartIndex = headerRowIndex + headerSpan;
   const detectedColumns = Object.keys(headerMap);
   const valueAt = (row: unknown[], field: Field): unknown => {
     const index = headerMap[field];
@@ -184,7 +327,7 @@ export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParse
   let totalDataRows = 0;
   const MAX_ROWS = 20_000;
 
-  for (let i = headerRowIndex + 1; i < matrix.length; i += 1) {
+  for (let i = dataStartIndex; i < matrix.length; i += 1) {
     const row = matrix[i] ?? [];
     if (row.every((cell) => cellText(cell) === "")) continue;
     totalDataRows += 1;
