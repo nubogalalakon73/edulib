@@ -3,10 +3,12 @@ import { cache } from "react";
 import { authors as cachedAuthors, getWork, sources as cachedSources } from "@/lib/data";
 import {
   getAuthorSearch, getInstitutionSearch, getRepositorySearch, getSourceSearch,
-  getWorkSearch, paramOne, parseWorkFilters, PER_PAGE, toWorkCardData, workFilterCount,
-  type WorkCardData,
+  getWorkSearch, paramOne, parseWorkFilters, parseRepoFilters, repoFilterCount, PER_PAGE,
+  toWorkCardData, workFilterCount,
+  type EntityResult, type RepositorySearchResult, type WorkCardData,
 } from "@/lib/queries";
-import type { Author, Institution, SearchParams, Source, Work } from "@/lib/types";
+import { enrichRepository, enrichRepositoryInstitution } from "@/lib/repositories/metadata";
+import type { Author, FieldKey, Institution, Repository, SearchParams, Source, Work } from "@/lib/types";
 import type { DbWorkSearchResult, WorkDetailData, AuthorDetailData, SourceDetailData, InstitutionDetailData } from "@/lib/db/search";
 import { arxivProvider } from "./arxiv";
 import { provenance, slugify, toWork } from "./normalize";
@@ -273,6 +275,214 @@ export async function getLiveWorkDetail(id: string): Promise<WorkDetailData | nu
   } catch { return null; }
 }
 
+const FIELD_BY_OPENALEX: Array<[RegExp, FieldKey]> = [
+  [/education/i, "education"],
+  [/econom|business|accounting|finance/i, "economics"],
+  [/computer|mathematic|information systems/i, "computing"],
+  [/medicine|health|nursing|dentistry|pharmacolog/i, "health"],
+  [/engineer|energy|materials|chemical/i, "engineering"],
+  [/environment|earth|geograph/i, "environment"],
+  [/agricultur|biolog|veterinar|food/i, "agriculture"],
+  [/law|criminol/i, "law"],
+  [/library|museum/i, "library"],
+  [/ocean|marine|fisher/i, "marine"],
+  [/social|psycholog|arts|humanities|political|sociolog/i, "social"],
+];
+function sourceField(raw: Json): FieldKey {
+  const names = array(raw.topics).map(t => text(object(t.field).display_name)).filter(Boolean);
+  for (const name of names) {
+    for (const [pattern, key] of FIELD_BY_OPENALEX) if (pattern.test(name)) return key;
+  }
+  return "social";
+}
+function mapLiveSourceRecord(raw: Json): Source {
+  const sid = shortId(raw.id);
+  const issns = Array.isArray(raw.issn) ? raw.issn.map(text).filter(Boolean) : [];
+  const issnL = text(raw.issn_l);
+  const homepage = safeUrl(raw.homepage_url);
+  const isOa = Boolean(raw.is_oa);
+  return {
+    id: `source-${sid}`,
+    name: text(raw.display_name),
+    issn: issnL || issns[0] || "",
+    eissn: issns.find((issn) => issn !== issnL) ?? "",
+    publisher: text(raw.host_organization_name),
+    country: text(raw.country_code),
+    field: sourceField(raw),
+    openAccess: raw.is_in_doaj ? "full" : isOa ? "hybrid" : "unknown",
+    website: homepage ?? "",
+    description: {
+      en: "Journal metadata from OpenAlex. Counters are all-time OpenAlex index coverage, not a five-year count. Sinta accreditation is not shown unless imported.",
+      id: "Metadata jurnal dari OpenAlex. Hitungan adalah cakupan indeks OpenAlex sepanjang tahun, bukan hitungan lima tahun. Akreditasi Sinta tidak ditampilkan kecuali sudah diimpor.",
+    },
+    indexWorksCount: num(raw.works_count),
+    indexCitedByCount: num(raw.cited_by_count),
+    provenance: provenance("openalex", text(raw.id)),
+  };
+}
+
+/** Live OpenAlex journal search (Indonesian and international journals). Falls back to the bundled catalogue on failure. */
+export async function searchLiveSources(params: SearchParams): Promise<EntityResult<Source>> {
+  try {
+    const q = paramOne(params, "q").trim().slice(0, 300);
+    const alphabetical = paramOne(params, "sort") === "alphabetical";
+    const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
+    const qs = new URLSearchParams({
+      filter: "type:journal",
+      sort: alphabetical ? "display_name:asc" : "works_count:desc",
+      "per-page": String(PER_PAGE),
+      page: String(page),
+    });
+    if (q) qs.set("search", q);
+    const data = await readAcademicJson(`https://api.openalex.org/sources?${qs}`);
+    const items = array(data.results).map(mapLiveSourceRecord).filter((source) => source.name);
+    const total = num(object(data.meta).count);
+    return { items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))) };
+  } catch {
+    return getSourceSearch(params);
+  }
+}
+
+function mapLiveRepositoryRecord(raw: Json): Repository {
+  const sid = shortId(raw.id);
+  const hostId = shortId(raw.host_organization);
+  const hostName = text(raw.host_organization_name);
+  let repositoryName = text(raw.display_name) || hostName || "Repository";
+  if (hostName && repositoryName.endsWith(` (${hostName})`)) {
+    repositoryName = repositoryName.slice(0, -(hostName.length + 3)).trim();
+  }
+  return enrichRepository({
+    id: `openalex-${sid}`,
+    slug: `openalex-${sid}`,
+    institutionId: hostId ? `institution-${hostId}` : "",
+    institutionName: hostName || undefined,
+    repositoryName,
+    description: {
+      id: "Metadata repositori dari OpenAlex. Jumlah publikasi adalah cakupan indeks OpenAlex; endpoint OAI-PMH belum diverifikasi.",
+      en: "Repository metadata from OpenAlex. Publication count is OpenAlex index coverage; OAI-PMH has not been verified.",
+    },
+    city: "",
+    province: "",
+    country: text(raw.country_code) || "ID",
+    institutionType: "university",
+    subjects: [],
+    software: "Unknown",
+    publicationsCount: num(raw.works_count),
+    url: safeUrl(raw.homepage_url) ?? `https://openalex.org/${sid.toUpperCase()}`,
+    oaiPmh: { status: "unknown", endpoint: null, lastChecked: null },
+    collectionTypes: [],
+    lastHarvest: null,
+    updatedAt: text(raw.updated_date) || new Date().toISOString(),
+    provenance: provenance("openalex", text(raw.id)),
+  });
+}
+
+/** Live OpenAlex repository directory (Indonesia). Facet filters fall back to the bundled catalogue. */
+export async function searchLiveRepositories(params: SearchParams): Promise<RepositorySearchResult> {
+  const filters = parseRepoFilters(params);
+  if (repoFilterCount(filters) > 0) return getRepositorySearch(params);
+  try {
+    const q = paramOne(params, "q").trim().slice(0, 300);
+    const requested = paramOne(params, "sort");
+    const sort: RepositorySearchResult["sort"] = requested === "alphabetical" ? "alphabetical" : requested === "updated" ? "updated" : q ? "relevance" : "publications";
+    const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
+    const qs = new URLSearchParams({
+      filter: "type:repository,country_code:ID",
+      sort: sort === "alphabetical" ? "display_name:asc" : "works_count:desc",
+      "per-page": String(PER_PAGE),
+      page: String(page),
+    });
+    if (q) qs.set("search", q);
+    const data = await readAcademicJson(`https://api.openalex.org/sources?${qs}`);
+    const items = array(data.results).map(mapLiveRepositoryRecord).filter((repo) => repo.repositoryName);
+    const total = num(object(data.meta).count);
+    return {
+      q,
+      filters,
+      base: items,
+      items,
+      total,
+      page,
+      totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))),
+      perPage: PER_PAGE,
+      sort,
+      facets: { types: [], provinces: [], countries: [], subjects: [], software: [], sizes: [], oai: [] },
+      activeFilterCount: 0,
+    };
+  } catch {
+    return getRepositorySearch(params);
+  }
+}
+
+export async function getLiveRepositoryDetail(
+  slug: string,
+): Promise<{ repository: Repository; institution: Institution | null } | null> {
+  const match = slug.match(/^openalex-(s\d+)$/i);
+  if (!match) return null;
+  try {
+    const raw = await readAcademicJson(`https://api.openalex.org/sources/${match[1].toUpperCase()}`);
+    const repository = mapLiveRepositoryRecord(raw);
+    const hostName = text(raw.host_organization_name);
+    const institution: Institution | null = repository.institutionId
+      ? enrichRepositoryInstitution({
+          id: repository.institutionId,
+          name: hostName || repository.repositoryName,
+          shortName: hostName || repository.repositoryName,
+          type: "university",
+          country: "",
+          city: "",
+          province: "",
+          website: "",
+          fieldKeys: [],
+          description: { en: "", id: "" },
+          provenance: provenance("openalex", text(raw.host_organization)),
+        })
+      : null;
+    return { repository, institution };
+  } catch {
+    return null;
+  }
+}
+
+/** Live OpenAlex journal detail with recent (five-year) works. */
+export async function getLiveSourceDetail(id: string): Promise<SourceDetailData | null> {
+  const match = id.match(/^source-(s\d+)$/i);
+  if (!match) return null;
+  try {
+    const sid = match[1].toUpperCase();
+    const [raw, worksData] = await Promise.all([
+      readAcademicJson(`https://api.openalex.org/sources/${sid}`),
+      readAcademicJson(
+        `https://api.openalex.org/works?${new URLSearchParams({
+          filter: `locations.source.id:${sid},${openAlexYearFilter([])}`,
+          sort: "publication_date:desc",
+          per_page: "50",
+        })}`,
+      ),
+    ]);
+    const source = mapLiveSourceRecord(raw);
+    if (!source.name) return null;
+    const works = array(worksData.results).map(mapLiveOpenAlex).filter((work) => isRecentPublication(work.year));
+    const cards = works.map(liveWorkCard);
+    const years = works.map((work) => work.year).filter(Boolean);
+    const cited = works.reduce((sum, work) => sum + work.externalCitedBy, 0);
+    const open = works.filter((work) => work.oa === "open").length;
+    return {
+      source,
+      metrics: {
+        works,
+        citations: cited,
+        openAccess: open,
+        oaShare: works.length ? Math.round((open / works.length) * 100) : 0,
+        activePeriod: years.length ? `${Math.min(...years)}–${Math.max(...years)}` : "—",
+      },
+      cardsByWorkId: new Map(cards.map((card) => [card.id, card])),
+    };
+  } catch {
+    return null;
+  }
+}
+
 function wrap<T extends {provenance:{isDemo:boolean}}>(result: {items:T[];total:number;page:number;perPage:number;totalPages:number}): ProviderSearchResult<T> {
   return { ...result, provider:"catalog-snapshot", demo:result.items.some(i=>i.provenance.isDemo) };
 }
@@ -288,7 +498,7 @@ export const liveProvider: AcademicDataProvider = {
   },
   async getWork(id){return (await getLiveWorkDetail(id))?.work ?? getWork(id) ?? null;},
   async searchAuthors(input){return wrap(getAuthorSearch(toParams(input)));},
-  async searchSources(input){return wrap(getSourceSearch(toParams(input)));},
+  async searchSources(input){const result=await searchLiveSources(toParams(input));return {...result,provider:"OpenAlex",demo:false};},
   async searchInstitutions(input){return wrap(getInstitutionSearch(toParams(input)));},
-  async searchRepositories(input){return wrap(getRepositorySearch(toParams(input)));},
+  async searchRepositories(input){const result=await searchLiveRepositories(toParams(input));return {...result,provider:"OpenAlex",demo:false};},
 };

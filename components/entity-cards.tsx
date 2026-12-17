@@ -79,9 +79,11 @@ export function AuthorResultCard({ author, t }: { author: Author; t: Dictionary 
   );
 }
 
-export function SourceResultCard({ source, t }: { source: Source; t: Dictionary }) {
+export function SourceResultCard({ source, t, locale = "id" }: { source: Source; t: Dictionary; locale?: "en" | "id" }) {
   const worksCount = getSourceWorks(source.id).length;
   const citations = getSourceCitations(source.id);
+  const live = source.indexWorksCount !== undefined;
+  const numberLocale = locale === "id" ? "id-ID" : "en-US";
   return (
     <article className="border-b border-line py-6 first:pt-0 last:border-b-0">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -112,11 +114,27 @@ export function SourceResultCard({ source, t }: { source: Source; t: Dictionary 
               </span>
             </div>
             <p className="mt-3 text-xs text-muted">
-              <span className="font-semibold tabular-nums text-charcoal">{worksCount}</span>{" "}
-              {unitLabel(t, "works", worksCount)}
-              <span aria-hidden="true"> · </span>
-              <span className="font-semibold tabular-nums text-charcoal">{citations}</span>{" "}
-              {unitLabel(t, "citations", citations)}
+              {live ? (
+                <>
+                  <span className="font-semibold tabular-nums text-charcoal">
+                    {(source.indexWorksCount ?? 0).toLocaleString(numberLocale)}
+                  </span>{" "}
+                  {locale === "id" ? "publikasi" : "works"} · OpenAlex ({locale === "id" ? "semua tahun" : "all years"})
+                  <span aria-hidden="true"> · </span>
+                  <span className="font-semibold tabular-nums text-charcoal">
+                    {(source.indexCitedByCount ?? 0).toLocaleString(numberLocale)}
+                  </span>{" "}
+                  {locale === "id" ? "sitasi" : "citations"} · OpenAlex
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold tabular-nums text-charcoal">{worksCount}</span>{" "}
+                  {unitLabel(t, "works", worksCount)}
+                  <span aria-hidden="true"> · </span>
+                  <span className="font-semibold tabular-nums text-charcoal">{citations}</span>{" "}
+                  {unitLabel(t, "citations", citations)}
+                </>
+              )}
             </p>
           </div>
         </div>

@@ -115,6 +115,9 @@ export interface Source {
   openAccess: SourceOAStatus;
   website: string;
   description: LocalizedText;
+  /** OpenAlex all-time index counters for live source records (not five-year counts). */
+  indexWorksCount?: number;
+  indexCitedByCount?: number;
   provenance: Provenance;
 }
 
@@ -157,6 +160,8 @@ export interface Repository {
   id: string;
   slug: string;
   institutionId: string;
+  /** Host organisation name from the live provider, when not in the local catalogue. */
+  institutionName?: string;
   repositoryName: string;
   description: LocalizedText;
   city: string;

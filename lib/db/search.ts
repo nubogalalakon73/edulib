@@ -1,5 +1,5 @@
 import { isRecentPublication, referenceYearSql } from "@/lib/reference-policy";
-import { searchLiveWorks, getLiveWorkDetail } from "@/lib/providers/live";
+import { searchLiveWorks, getLiveWorkDetail, searchLiveSources, getLiveSourceDetail } from "@/lib/providers/live";
 import { getCatalogMode } from "@/lib/catalog-mode";
 import { getDb, type DbClient } from "@/lib/db";
 import {
@@ -375,7 +375,7 @@ export async function getSourceSearchFromDb(
   params: SearchParams,
 ): Promise<EntityResult<Source> | null> {
   const db = (await getCatalogMode()) === "database" ? await getDb() : null;
-  if (!db) return null;
+  if (!db) return searchLiveSources(params);
   const q = paramOne(params, "q").trim();
   const tokens = tokenize(q);
   const { alphabetical, page } = sortParams(params);
@@ -963,7 +963,7 @@ export interface SourceDetailData {
 
 export async function getSourceDetailFromDb(id: string): Promise<SourceDetailData | null> {
   const db = (await getCatalogMode()) === "database" ? await getDb() : null;
-  if (!db) return null;
+  if (!db) return getLiveSourceDetail(id);
 
   const sourceRow = (await db
     .prepare(

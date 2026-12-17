@@ -1,5 +1,6 @@
 import { enrichRepository, enrichRepositoryInstitution } from "@/lib/repositories/metadata";
 import { getRepositoryWorksFromOpenAlex } from "@/lib/repositories/publications";
+import { searchLiveRepositories, getLiveRepositoryDetail } from "@/lib/providers/live";
 import { getReferenceWindow } from "@/lib/reference-policy";
 import { isRecentPublication, referenceYearSql } from "@/lib/reference-policy";
 import { repositories as cachedRepositories, institutions as cachedInstitutions, getRepositoryBySlug } from "@/lib/data";
@@ -144,7 +145,7 @@ export async function getRepositorySearchFromDb(
   params: SearchParams,
 ): Promise<RepositorySearchResult> {
   const db = (await getCatalogMode()) === "database" ? await getDb() : null;
-  if (!db) return getRepositorySearch(params);
+  if (!db) return searchLiveRepositories(params);
 
   const q = paramOne(params, "q").trim();
   const filters = parseRepoFilters(params);
@@ -329,7 +330,8 @@ export async function getRepositoryDetailFromDb(
   const db = (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) {
     const repository = getRepositoryBySlug(slug);
-    return repository ? { repository, institution: cachedInstitutions.find((i) => i.id === repository.institutionId) ?? null } : null;
+    if (repository) return { repository, institution: cachedInstitutions.find((i) => i.id === repository.institutionId) ?? null };
+    return getLiveRepositoryDetail(slug);
   }
   const rrow = (await db
     .prepare(

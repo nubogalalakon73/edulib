@@ -105,6 +105,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const worksResult = dbWorksResult ?? (category === "works" ? getWorkSearch(params) : null);
   const liveInfo = dbWorksResult as LiveSearchResult | null;
   if (dbWorksResult) baseCounts.works = dbWorksResult.total;
+  if (dbSourcesResult) baseCounts.sources = dbSourcesResult.total;
   const authorsResult =
     dbAuthorsResult ?? (category === "authors" ? getAuthorSearch(params) : null);
   const sourcesResult =
@@ -290,7 +291,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   : null}
                 {sourcesResult
                   ? sourcesResult.items.map((source, index, items) => (
-                      <Fragment key={source.id}><SourceResultCard source={source} t={t} />{index === Math.min(3, items.length - 1) ? inlinePromotion : null}</Fragment>
+                      <Fragment key={source.id}><SourceResultCard source={source} t={t} locale={locale} />{index === Math.min(3, items.length - 1) ? inlinePromotion : null}</Fragment>
                     ))
                   : null}
                 {institutionsResult

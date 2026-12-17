@@ -129,6 +129,13 @@ export default async function SourceDetailPage({ params }: SourcePageProps) {
           <MetricCard label={t.sourceDetail.activePeriod} value={metrics.activePeriod} />
         </MetricGrid>
         <p className="mt-3 text-xs leading-5 text-muted">{t.sourceDetail.metricsNote}</p>
+        {source.provenance.provider === "openalex" ? (
+          <p className="mt-1 text-xs leading-5 text-muted">
+            {locale === "id"
+              ? "Diambil langsung dari OpenAlex untuk referensi lima tahun terakhir. Metrik hanya mencakup rekaman yang ditampilkan."
+              : "Fetched live from OpenAlex for the last five years. Metrics cover only the records shown."}
+          </p>
+        ) : null}
 
         <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-10">
           <section className="min-w-0 lg:col-span-8" aria-labelledby="source-records-title">
@@ -176,15 +183,19 @@ export default async function SourceDetailPage({ params }: SourcePageProps) {
                 )}
                 {fact(
                   t.sourceDetail.website,
-                  <a
-                    href={source.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 break-all text-xs font-medium text-orange-hover hover:text-orange"
-                  >
-                    {source.website.replace(/^https?:\/\//, "")}
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  </a>,
+                  source.website ? (
+                    <a
+                      href={source.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 break-all text-xs font-medium text-orange-hover hover:text-orange"
+                    >
+                      {source.website.replace(/^https?:\/\//, "")}
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <span>—</span>
+                  ),
                 )}
               </dl>
             </div>

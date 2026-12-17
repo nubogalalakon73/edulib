@@ -34,7 +34,7 @@ export function RepositoryItem({ repository, locale, t, institution: institution
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 items-start gap-4">
           <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-line bg-soft text-[11px] font-bold tracking-[0.02em] text-ink">
-            {monogram(institution?.name ?? repository.repositoryName)}
+            {monogram(institution?.name ?? repository.institutionName ?? repository.repositoryName)}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-muted">
@@ -45,7 +45,7 @@ export function RepositoryItem({ repository, locale, t, institution: institution
               <OaiBadge status={repository.oaiPmh.status} t={t} />
             </div>
             <h2 className="mt-2 text-[18px] font-bold leading-snug tracking-[-0.03em] text-ink font-heading">
-              <Link href={`/repositories/${repository.slug}`} className="transition-colors hover:text-orange-hover">{institution?.name ?? repository.repositoryName}</Link>
+              <Link href={`/repositories/${repository.slug}`} className="transition-colors hover:text-orange-hover">{institution?.name ?? repository.institutionName ?? repository.repositoryName}</Link>
             </h2>
             <p className="mt-1 font-heading text-sm font-bold tracking-[-0.02em] text-charcoal" data-heading-subtitle="repository">{repository.repositoryName}</p>
             {!genericDescription && description ? <p className="mt-2 max-w-3xl text-[13.5px] leading-6 text-muted">{description}</p> : null}
