@@ -553,31 +553,31 @@ export interface DatasetStats {
   works: number;
   authors: number;
   sources: number;
+  institutions: number;
   repositories: number;
+  worksInReferenceWindow: number;
+  scope: "all_non_demo_catalog_records";
 }
 
 export async function getDatasetStatsFromDb(): Promise<DatasetStats | null> {
   const db = (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
-  const count = async (table: string) => {
-    const row = (await db
-      .prepare(table === "works"
-        ? `SELECT COUNT(*) AS total FROM works WHERE ${referenceYearSql("year")}`
-        : table === "authors"
-          ? `SELECT COUNT(DISTINCT wa.author_id) AS total FROM work_authors wa JOIN works w ON w.id = wa.work_id WHERE ${referenceYearSql()}`
-          : table === "sources"
-            ? `SELECT COUNT(DISTINCT source_id) AS total FROM works WHERE ${referenceYearSql("year")}`
-            : `SELECT COUNT(*) AS total FROM ${table}`)
-      .first()) as { total?: number } | null;
+  const count = async (query: string) => {
+    const row = (await db.prepare(query).first()) as { total?: number } | null;
     return Number(row?.total ?? 0);
   };
-  const [works, authors, sources, repositories] = await Promise.all([
-    count("works"),
-    count("authors"),
-    count("sources"),
-    count("repositories"),
+  const [works, authors, sources, institutions, repositories, worksInReferenceWindow] = await Promise.all([
+    count("SELECT COUNT(*) AS total FROM works WHERE is_demo = 0"),
+    count("SELECT COUNT(*) AS total FROM authors WHERE is_demo = 0"),
+    count("SELECT COUNT(*) AS total FROM sources WHERE is_demo = 0"),
+    count("SELECT COUNT(*) AS total FROM institutions WHERE is_demo = 0"),
+    count("SELECT COUNT(*) AS total FROM repositories WHERE is_demo = 0"),
+    count(`SELECT COUNT(*) AS total FROM works WHERE is_demo = 0 AND ${referenceYearSql("year")}`),
   ]);
-  return { works, authors, sources, repositories };
+  return {
+    works, authors, sources, institutions, repositories, worksInReferenceWindow,
+    scope: "all_non_demo_catalog_records",
+  };
 }
 
 /**
