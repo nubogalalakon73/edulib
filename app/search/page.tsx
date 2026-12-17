@@ -116,6 +116,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const usingDb = Boolean(
     dbCounts || dbWorksResult || dbAuthorsResult || dbSourcesResult || dbInstitutionsResult,
   );
+  const entityInfo = (dbWorksResult ?? dbSourcesResult ?? dbAuthorsResult ?? dbInstitutionsResult) as
+    | { providerName?: string; sourceNotice?: string }
+    | null;
   const inlinePromotion = <div className="my-6"><SponsoredBanner t={t} placement="search-results" variant="inline" /></div>;
 
   const total =
@@ -241,7 +244,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   {summary}
                   <span className="text-muted"> · {t.categories[category]}</span>
                 </p>
-                <p className="mt-1.5 text-[11px] leading-4 text-muted" data-result-source={liveInfo?.providerName ?? (usingDb ? "database" : "real-snapshot")}>{liveInfo?.sourceNotice ?? (usingDb ? "Metadata dari Supabase." : "Snapshot metadata nyata; bukan data demonstrasi.")}</p>
+                <p className="mt-1.5 text-[11px] leading-4 text-muted" data-result-source={liveInfo?.providerName ?? entityInfo?.providerName ?? (usingDb ? "database" : "real-snapshot")}>{liveInfo?.sourceNotice ?? entityInfo?.sourceNotice ?? (usingDb ? "Metadata dari Supabase." : "Snapshot metadata nyata; bukan data demonstrasi.")}</p>
               </div>
               <SortSelect
                 basePath="/search"

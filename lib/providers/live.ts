@@ -337,7 +337,11 @@ export async function searchLiveSources(params: SearchParams): Promise<EntityRes
     const data = await readAcademicJson(`https://api.openalex.org/sources?${qs}`);
     const items = array(data.results).map(mapLiveSourceRecord).filter((source) => source.name);
     const total = num(object(data.meta).count);
-    return { items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))) };
+    return {
+      items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))),
+      providerName: "OpenAlex", dataMode: "live" as const,
+      sourceNotice: "Hasil API langsung OpenAlex untuk jurnal. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun, belum disimpan ke Supabase.",
+    };
   } catch {
     return getSourceSearch(params);
   }

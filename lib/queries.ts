@@ -751,6 +751,9 @@ export type EntitySort = "relevance" | "alphabetical";
 export type SearchCategory = "works" | "authors" | "sources" | "institutions" | "repositories";
 
 export interface EntityResult<T> {
+  providerName?: string;
+  sourceNotice?: string;
+  dataMode?: "live" | "database" | "real-snapshot";
   items: T[];
   total: number;
   page: number;
