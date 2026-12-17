@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { SponsoredBanner } from "@/components/sponsored-banner";
 import { getReferenceWindow } from "@/lib/reference-policy";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -92,7 +94,7 @@ export default async function RepositoriesPage({ searchParams }: RepositoriesPag
 
       <div className="container-edu py-8 lg:py-10">
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
-          <aside className="min-w-0 lg:col-span-3" aria-label={t.common.filters}>
+          <aside className="min-w-0 lg:col-span-3" aria-label={t.common.filters} data-result-filters="repositories">
             <RepoFilters params={params} result={result} t={t} locale={locale} />
           </aside>
 
@@ -120,6 +122,7 @@ export default async function RepositoriesPage({ searchParams }: RepositoriesPag
               />
             </div>
 
+            {result.total === 0 ? <div className="mt-6"><SponsoredBanner t={t} placement="repository-empty" variant="inline" /></div> : null}
             {result.total === 0 ? (
               <div className="mt-8 rounded-lg border border-dashed border-line bg-soft/50 px-6 py-14 text-center">
                 <SearchX className="mx-auto h-8 w-8 text-muted/60" aria-hidden="true" />
@@ -137,14 +140,16 @@ export default async function RepositoriesPage({ searchParams }: RepositoriesPag
               </div>
             ) : (
               <div className="mt-1">
-                {result.items.map((repository) => (
+                {result.items.map((repository, index, items) => (
+                  <Fragment key={repository.id}>
                   <RepositoryItem
-                    key={repository.id}
                     repository={repository}
                     locale={locale}
                     t={t}
                     institution={institutionById.get(repository.institutionId)}
                   />
+                  {index === Math.min(3, items.length - 1) ? <div className="my-6"><SponsoredBanner t={t} placement="repository-results" variant="inline" /></div> : null}
+                  </Fragment>
                 ))}
               </div>
             )}

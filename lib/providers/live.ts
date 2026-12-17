@@ -140,7 +140,7 @@ export async function searchLiveWorks(params: SearchParams): Promise<LiveSearchR
   };
   // Browse/filter the whole real snapshot when no query or unsupported facets are selected.
   if (filters.years.some(year => !isRecentPublication(year))) return { ...snapshot(), sourceNotice: `Tahun di luar rentang. Referensi dibatasi pada ${getReferenceWindow().label}.` };
-  if (!q || filters.fields.length || filters.institutions.length || filters.sources.length || filters.countries.length) return snapshot();
+  if (filters.fields.length || filters.institutions.length || filters.sources.length || filters.countries.length) return snapshot();
   const base = getWorkSearch(params);
   const finish = (upstreamItems: LiveWork[], total: number, providerName: string): LiveSearchResult => {
     const items = onlyRecentReferences(upstreamItems);
@@ -157,14 +157,15 @@ export async function searchLiveWorks(params: SearchParams): Promise<LiveSearchR
   });
   };
   try {
-    const query = new URLSearchParams({ search: q, "per-page":String(PER_PAGE), page:String(page) });
+    const query = new URLSearchParams({ "per-page":String(PER_PAGE), page:String(page) });
+    if (q) query.set("search", q);
     const clauses: string[] = [openAlexYearFilter(filters.years)];
     if (filters.types.length) clauses.push(`type:${filters.types.map(t=>t==="conference"?"proceedings-article":t==="chapter"?"book-chapter":t).join("|")}`);
     if (filters.languages.length) clauses.push(`language:${filters.languages.join("|")}`);
     if (filters.oaOnly) clauses.push("is_oa:true");
     if (clauses.length) query.set("filter",clauses.join(","));
     const sort=paramOne(params,"sort");
-    if (sort === "newest") query.set("sort","publication_date:desc");
+    if (sort === "newest" || (!q && !sort)) query.set("sort","publication_date:desc");
     if (sort === "oldest") query.set("sort","publication_date:asc");
     if (sort === "cited") query.set("sort","cited_by_count:desc");
     const data = await readAcademicJson(`https://api.openalex.org/works?${query}`);

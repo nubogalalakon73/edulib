@@ -1,3 +1,4 @@
+import { SponsoredBanner } from "@/components/sponsored-banner";
 import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "./globals.css";
@@ -20,13 +21,13 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t.meta.description,
     applicationName: SITE_NAME,
     alternates: {
-      canonical: "/",
+      canonical: `${SITE_URL}/`,
       languages: languageAlternates("/"),
     },
     openGraph: {
       title: t.meta.title,
       description: t.meta.description,
-      url: "/",
+      url: `${SITE_URL}/`,
       siteName: SITE_NAME,
       locale: locale === "id" ? "id_ID" : "en_US",
       type: "website",
@@ -41,9 +42,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { locale, t } = await getI18n();
-  // The demo banner is shown only while the app is not serving real
-  // (non-demo) records from the database.
-
 
   return (
     <html lang={locale}>
@@ -56,6 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         <DataSourceBar locale={locale} />
         <SiteHeader locale={locale} labels={t.nav} />
+        <SponsoredBanner t={t} placement="site-header" variant="strip" />
         <main id="main" className="flex-1">
           {children}
         </main>

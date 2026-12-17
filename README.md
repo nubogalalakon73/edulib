@@ -18,7 +18,9 @@ The site must work even before Supabase credentials have been configured:
 - **Real snapshot mode** uses `lib/data/real-catalog.json`: a read-only, dated cache of metadata imported from OpenAlex, Crossref, DOAJ, and DataCite OAI-PMH. It is NOT a second database and is NOT a fictional demonstration dataset.
 - **Live publication search** uses OpenAlex, then DOAJ if the first provider is unavailable or rate-limited. If both fail, filters and search operate on the real snapshot and the result explains that fallback explicitly.
 
-Home page figures describe records in the current catalogue, not global provider totals. The snapshot contains 133 publications, 355 author records, 81 sources, and 25 Indonesian repository records fetched from OpenAlex. These are bounded metadata samples of real publications, not invented demo publications. Metadata is not independently verified full text. Missing identifiers, licences, citation links, OAI endpoints and software versions must not be inferred.
+Homepage figures now describe **OpenAlex source-index coverage**, clearly separated from records stored by EDULIB. Publication coverage follows the active five-year window; author, journal and repository directory totals are explicitly global. `lib/data/discovery-coverage.json` is a dated genuine source-count snapshot, refreshed through `/api/discovery/coverage` with a one-hour server cache. Do not sum overlapping provider totals or replace unavailable counts with invented marketing numbers.
+
+The local raw metadata archive remains 133 publications, 355 author records, 81 sources and 25 Indonesian repository records; its active five-year view is exposed separately through `/api/data-status`. These are real imported metadata, not fictional demo records. Metadata is not independently verified full text. Missing identifiers, licences, citation links, OAI endpoints and software versions must not be inferred.
 
 `/api/data-status` exposes the actual release, current data mode, counts, snapshot dates, and source names (no credentials). The header, homepage, search page and API identify their source. Record-level demonstration badges depend on provenance, not the identity of a provider.
 
@@ -55,6 +57,7 @@ Sinta still requires confirmed, authorized access and a verified API contract; n
 
 `node --test tests/*.test.mjs` checks policy boundaries and snapshot integrity. The following integration entries test the real provider adapters and database query code:
 
+- `tests/integration/marketing-coverage.ts`: genuine source-count scope and fallback dates, ad labelling and privacy-preserving referrals, and planned-domain metadata.
 - `tests/integration/reference-providers.ts`: mocked upstream responses (including ignored year filters), OpenAlex/DOAJ fallback, Crossref deposit-date rejection, and OAI-PMH old-record handling.
 - `tests/integration/reference-database.ts`: isolated PostgreSQL schema with old/current/future fixtures; tests search totals, pagination facets, entity/repository publication lists, direct detail guards, ingestion bypass prevention, and warm-process New Year rollover. It refuses non-local database hosts and always removes its test schema.
 
@@ -78,3 +81,15 @@ Use the same command with `reference-database.ts` for the database check; `.env`
 - Repository detail publications are fetched using `locations.source.id`, never an institution-name search. The live list remains five-year bounded and paginated. An upstream failure is reported as unavailable, not zero publications.
 - `GET /api/repositories/[slug]/publications` exposes the same list and returns 503 with a nullable total if unavailable; out-of-range year requests return 400.
 - `tests/integration/repository-directory.ts` verifies bounded metrics, source/profile URL distinctions, localized metadata, sorting/facets and source-scoped retrieval. The PostgreSQL integration check also covers local directory counts.
+
+## Cumlaude conversion placements
+
+EDULIB is a discovery channel for **https://cumlaude.cc/**. `SponsoredBanner` is visibly labelled as an ad and appears in the shared page header and footer, on the homepage under the search/coverage area, and inline after four organic results (or the last item of a shorter list). Empty searches also have a labelled promotion. Search counts, pagination and ranking exclude advertisements.
+
+`lib/marketing.ts` generates fixed attribution: `utm_source=edulib`, `utm_medium=referral`, `utm_campaign=edulib_discovery`, and a placement-only `utm_content`. No search queries, publication titles, PDFs, personal data, auto-redirects or pop-ups are sent. Links use `rel="sponsored noopener noreferrer"` and keep the EDULIB session open.
+
+## Launch domain: edulib.cc
+
+Canonical URLs, Open Graph, hreflang, `robots.txt` and `sitemap.xml` use **https://edulib.cc**. Internal navigation stays relative; the existing Vercel URL is not redirected to a domain that may not yet resolve.
+
+Domain activation is separate from code: in the EDULIB Vercel project, open **Settings → Domains → Add Existing**, add `edulib.cc`, then copy the exact A/CNAME/TXT records Vercel supplies into the domain's DNS provider. Preserve existing mail/verification records. Verify DNS and TLS before marking the custom domain live or enabling a redirect from the Vercel alias. An optional `www.edulib.cc` alias should redirect to the agreed non-www canonical once configured.

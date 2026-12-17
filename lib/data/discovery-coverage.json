@@ -1,0 +1,46 @@
+{
+  "provider": "OpenAlex",
+  "note": "Source index coverage, not records stored by EDULIB; never sum duplicate provider totals.",
+  "metrics": [
+    {
+      "id": "works",
+      "count": 67043905,
+      "scope": "reference-window",
+      "fromYear": 2022,
+      "toYear": 2026,
+      "sourceUrl": "https://api.openalex.org/works?filter=publication_year:2022-2026&per_page=1&select=id",
+      "checkedAt": "2026-12-17T01:57:39.564Z",
+      "origin": "snapshot"
+    },
+    {
+      "id": "authors",
+      "count": 101024944,
+      "scope": "global",
+      "fromYear": null,
+      "toYear": null,
+      "sourceUrl": "https://api.openalex.org/authors?per_page=1&select=id",
+      "checkedAt": "2026-12-17T01:57:40.068Z",
+      "origin": "snapshot"
+    },
+    {
+      "id": "journals",
+      "count": 229781,
+      "scope": "global",
+      "fromYear": null,
+      "toYear": null,
+      "sourceUrl": "https://api.openalex.org/sources?filter=type:journal&per_page=1&select=id",
+      "checkedAt": "2026-12-17T01:57:40.538Z",
+      "origin": "snapshot"
+    },
+    {
+      "id": "repositories",
+      "count": 7525,
+      "scope": "global",
+      "fromYear": null,
+      "toYear": null,
+      "sourceUrl": "https://api.openalex.org/sources?filter=type:repository&per_page=1&select=id",
+      "checkedAt": "2026-12-17T01:57:40.999Z",
+      "origin": "snapshot"
+    }
+  ]
+}

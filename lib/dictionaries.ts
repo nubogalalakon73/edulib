@@ -201,11 +201,14 @@ export const en = {
     statRepositories: "repositories",
   },
   sponsored: {
-    label: "Sponsored",
-    partner: "Ecosystem partner",
-    copy: "Develop your research with Cumlaude Research OS.",
-    cta: "Explore Cumlaude",
-    note: "Sponsored placement. Organic search rankings are independent.",
+    label: "Ad",
+    partner: "Cumlaude · AI for Academic Research",
+    tagline: "From finding references to writing your manuscript.",
+    copy: "Found your references? Continue your research in Cumlaude.",
+    description: "Draft manuscripts, organize references and PDFs, and revise with AI assistance. You stay in control of every decision.",
+    footerHeading: "Your next step: turn references into a manuscript.",
+    cta: "Try Cumlaude",
+    note: "Partner promotion. Organic results and ranking remain independent.",
   },
   search: {
     eyebrow: "Search",
@@ -508,7 +511,7 @@ export const en = {
       },
       {
         title: "Sponsored content",
-        body: "The Cumlaude banner is a labelled sponsored placement. It does not receive your search queries, filters, or saved library items.",
+        body: "Cumlaude promotions are labelled and can appear on every page and within search results. Referral links contain fixed campaign/placement tags only; search queries, filters and saved library items are not sent.",
       },
       {
         title: "Your choices",
@@ -794,11 +797,14 @@ export const id: Dictionary = {
     statRepositories: "repositori",
   },
   sponsored: {
-    label: "Bersponsor",
-    partner: "Mitra ekosistem",
-    copy: "Kembangkan riset Anda dengan Cumlaude Research OS.",
-    cta: "Jelajahi Cumlaude",
-    note: "Penempatan berbayar. Peringkat pencarian organik tetap independen.",
+    label: "Iklan",
+    partner: "Cumlaude · AI untuk Riset Akademik",
+    tagline: "Dari mencari referensi, lanjut menyusun naskah.",
+    copy: "Referensi sudah ketemu? Lanjutkan riset Anda di Cumlaude.",
+    description: "Susun naskah, kelola referensi dan PDF, lalu revisi dengan bantuan AI. Setiap keputusan tetap di tangan Anda.",
+    footerHeading: "Langkah berikutnya: ubah referensi menjadi naskah.",
+    cta: "Coba Cumlaude",
+    note: "Promosi mitra. Tidak mengubah urutan maupun peringkat hasil organik.",
   },
   search: {
     eyebrow: "Pencarian",
@@ -1109,7 +1115,7 @@ export const id: Dictionary = {
       },
       {
         title: "Konten bersponsor",
-        body: "Banner Cumlaude adalah penempatan bersponsor berlabel. Banner ini tidak menerima kata kunci, filter, atau item perpustakaan Anda.",
+        body: "Promosi Cumlaude diberi label dan dapat tampil di setiap halaman serta hasil pencarian. Tautan referral hanya membawa tag kampanye/posisi tetap, bukan kata kunci, filter, atau item perpustakaan Anda.",
       },
       {
         title: "Pilihan Anda",

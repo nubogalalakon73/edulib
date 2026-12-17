@@ -1,4 +1,3 @@
-import { getCatalogMode } from "@/lib/catalog-mode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -12,10 +11,10 @@ import {
 import { SponsoredBanner } from "@/components/sponsored-banner";
 import { HomeSearchForm } from "@/components/search-form";
 import { Wordmark } from "@/components/logo";
-import { catalogMetadata, datasetStats } from "@/lib/data";
-import { getDatasetStatsFromDb } from "@/lib/db/search";
+import { catalogMetadata } from "@/lib/data";
+import { getCoverageSnapshot } from "@/lib/coverage";
+import { DiscoveryCoverageStats } from "@/components/discovery-coverage";
 import { getI18n } from "@/lib/i18n";
-import { compactNumber } from "@/lib/i18n";
 import { absoluteUrl, pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,23 +28,12 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-const INTEGRATION_NAMES = ["OpenAlex", "Crossref", "GARUDA", "OAI-PMH"];
+const INTEGRATION_NAMES = ["OpenAlex", "DOAJ", "Crossref", "OAI-PMH"];
 
 export default async function HomePage() {
   const { locale, t } = await getI18n();
 
-  // Prefer live database counts; the bundled dataset is the explicit
-  // fallback when DATABASE_URL is not configured.
-  const dbStats = await getDatasetStatsFromDb();
-  const statValues = dbStats ?? datasetStats;
-  const catalogMode = await getCatalogMode();
-
-  const stats = [
-    { value: statValues.works, label: t.home.statWorks, href: "/search?type=works" },
-    { value: statValues.authors, label: t.home.statAuthors, href: "/search?type=authors" },
-    { value: statValues.sources, label: t.home.statSources, href: "/search?type=sources" },
-    { value: statValues.repositories, label: t.home.statRepositories, href: "/repositories" },
-  ];
+  const coverage = getCoverageSnapshot();
 
   const cards = [
     {
@@ -112,30 +100,7 @@ export default async function HomePage() {
               <HomeSearchForm t={t} />
             </div>
 
-            <dl className="mx-auto mt-9 grid max-w-2xl grid-cols-2 gap-y-5 border-t border-line pt-6 sm:grid-cols-4 sm:gap-y-0">
-              {stats.map((stat, index) => (
-                <div
-                  key={stat.label}
-                  className={`flex flex-col-reverse items-center px-2 ${
-                    index > 0 ? "sm:border-l sm:border-line" : ""
-                  }`}
-                >
-                  <dt className="mt-1.5 text-[11px] font-medium leading-4 text-muted">
-                    {stat.label}
-                  </dt>
-                  <dd className="text-xl font-semibold leading-none tabular-nums tracking-[-0.02em] text-ink">
-                    <Link href={stat.href} className="transition-colors hover:text-orange-hover">
-                      {compactNumber(stat.value, locale)}
-                    </Link>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mx-auto mt-3 max-w-2xl text-[11px] leading-5 text-muted">
-              {catalogMode === "database"
-                ? (locale === "id" ? "Jumlah record dalam database Supabase." : "Records stored in Supabase.")
-                : (locale === "id" ? "Jumlah dalam snapshot metadata nyata, bukan total global penyedia. Pencarian langsung tersedia melalui OpenAlex / DOAJ." : "Records in the real metadata snapshot, not global provider totals. Live search is available via OpenAlex / DOAJ.")}
-            </p>
+            <DiscoveryCoverageStats initial={coverage} locale={locale} />
           </div>
         </div>
       </section>
@@ -143,7 +108,7 @@ export default async function HomePage() {
       <section className="border-b border-line bg-white py-5 sm:py-6">
         <div className="container-edu">
           <div className="mx-auto max-w-4xl">
-            <SponsoredBanner t={t} />
+            <SponsoredBanner t={t} placement="home-search" />
           </div>
         </div>
       </section>

@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { SponsoredBanner } from "@/components/sponsored-banner";
 import type { LiveSearchResult } from "@/lib/providers/live";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -113,6 +115,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const usingDb = Boolean(
     dbCounts || dbWorksResult || dbAuthorsResult || dbSourcesResult || dbInstitutionsResult,
   );
+  const inlinePromotion = <div className="my-6"><SponsoredBanner t={t} placement="search-results" variant="inline" /></div>;
 
   const total =
     worksResult?.total ??
@@ -225,7 +228,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       <div className="container-edu py-8 lg:py-10">
         <div className={worksResult ? "grid gap-8 lg:grid-cols-12 lg:gap-10" : ""}>
           {worksResult ? (
-            <aside className="min-w-0 lg:col-span-3" aria-label={t.common.filters}>
+            <aside className="min-w-0 lg:col-span-3" aria-label={t.common.filters} data-result-filters="works">
               <WorkFilters params={params} result={worksResult} t={t} />
             </aside>
           ) : null}
@@ -248,6 +251,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               />
             </div>
 
+            {total === 0 ? <div className="mt-6"><SponsoredBanner t={t} placement="search-empty" variant="inline" /></div> : null}
             {total === 0 ? (
               <div className="mt-8 rounded-lg border border-dashed border-line bg-soft/50 px-6 py-14 text-center">
                 <SearchX className="mx-auto h-8 w-8 text-muted/60" aria-hidden="true" />
@@ -272,27 +276,26 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   ? (dbWorksResult
                       ? dbWorksResult.cards
                       : worksResult.items.map((work) => toWorkCardData(work))
-                    ).map((card) => (
-                      <WorkCard key={card.id} work={card} locale={locale} t={t} />
+                    ).map((card, index, items) => (
+                      <Fragment key={card.id}>
+                        <WorkCard work={card} locale={locale} t={t} />
+                        {index === Math.min(3, items.length - 1) ? inlinePromotion : null}
+                      </Fragment>
                     ))
                   : null}
                 {authorsResult
-                  ? authorsResult.items.map((author) => (
-                      <AuthorResultCard key={author.id} author={author} t={t} />
+                  ? authorsResult.items.map((author, index, items) => (
+                      <Fragment key={author.id}><AuthorResultCard author={author} t={t} />{index === Math.min(3, items.length - 1) ? inlinePromotion : null}</Fragment>
                     ))
                   : null}
                 {sourcesResult
-                  ? sourcesResult.items.map((source) => (
-                      <SourceResultCard key={source.id} source={source} t={t} />
+                  ? sourcesResult.items.map((source, index, items) => (
+                      <Fragment key={source.id}><SourceResultCard source={source} t={t} />{index === Math.min(3, items.length - 1) ? inlinePromotion : null}</Fragment>
                     ))
                   : null}
                 {institutionsResult
-                  ? institutionsResult.items.map((institution) => (
-                      <InstitutionResultCard
-                        key={institution.id}
-                        institution={institution}
-                        t={t}
-                      />
+                  ? institutionsResult.items.map((institution, index, items) => (
+                      <Fragment key={institution.id}><InstitutionResultCard institution={institution} t={t} />{index === Math.min(3, items.length - 1) ? inlinePromotion : null}</Fragment>
                     ))
                   : null}
               </div>
