@@ -22,9 +22,10 @@ export function getDrizzle(): NodePgDatabase {
   if (ca) {
     for (const param of ["sslmode", "ssl", "sslrootcert"]) parsed.searchParams.delete(param);
   }
+  // Supabase transaction pooler on Vercel serverless: keep one client per instance.
   const pool = new Pool({
     connectionString: parsed.toString(),
-    max: 5,
+    max: 1,
     idleTimeoutMillis: 5000,
     connectionTimeoutMillis: 3000,
     allowExitOnIdle: true,
