@@ -41,7 +41,15 @@ export async function POST(request: NextRequest) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    console.error("EDULIB /api/admin/sinta/import failed", error instanceof Error ? error.message : "unknown_error");
-    return NextResponse.json({ ok: false, error: "import_failed" }, { status: 500 });
+    const message = error instanceof Error ? error.message : "unknown_error";
+    const dbCode =
+      error && typeof error === "object" && "code" in error && typeof error.code === "string"
+        ? error.code
+        : null;
+    console.error("EDULIB /api/admin/sinta/import failed", message);
+    return NextResponse.json(
+      { ok: false, error: "import_failed", detail: message.slice(0, 300), dbCode },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }

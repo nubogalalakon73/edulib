@@ -22,6 +22,7 @@ interface PreviewRow {
 interface PreviewResponse {
   ok: boolean;
   error?: string;
+  detail?: string;
   filename?: string;
   sheetName?: string;
   headers?: string[];
@@ -36,6 +37,8 @@ interface PreviewResponse {
 interface ImportResponse {
   ok: boolean;
   error?: string;
+  detail?: string;
+  dbCode?: string | null;
   filename?: string;
   totalRows?: number;
   inserted?: number;
@@ -67,6 +70,7 @@ interface SummaryRun {
 interface SummaryResponse {
   ok: boolean;
   error?: string;
+  detail?: string;
   note?: string;
   total?: number;
   byRank?: Array<{ rank: string; count: number }>;
@@ -81,7 +85,8 @@ async function fetchSummary(): Promise<
     const res = await fetch("/api/admin/sinta?limit=25", { cache: "no-store" });
     const data = (await res.json()) as SummaryResponse;
     if (!res.ok || !data.ok) {
-      return { ok: false, error: adminErrorMessage(data.error, res.status, data.note) };
+      const base = adminErrorMessage(data.error, res.status, data.note);
+      return { ok: false, error: data.detail ? `${base} (${data.detail})` : base };
     }
     return { ok: true, data };
   } catch {
@@ -177,7 +182,8 @@ export function AdminSintaDashboard() {
       });
       const data = (await res.json()) as ImportResponse;
       if (!res.ok || !data.ok) {
-        setUploadError(adminErrorMessage(data.error, res.status));
+        const base = adminErrorMessage(data.error, res.status);
+        setUploadError(data.detail ? `${base} (${data.detail})` : base);
         return;
       }
       setImportResult(data);

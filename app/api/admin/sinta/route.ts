@@ -23,7 +23,11 @@ export async function GET(request: NextRequest) {
     const summary = await getSintaAccreditationSummary(db, limit);
     return NextResponse.json({ ok: true, ...summary }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    console.error("EDULIB /api/admin/sinta failed", error instanceof Error ? error.message : "unknown_error");
-    return NextResponse.json({ ok: false, error: "query_failed" }, { status: 500 });
+    const message = error instanceof Error ? error.message : "unknown_error";
+    console.error("EDULIB /api/admin/sinta failed", message);
+    return NextResponse.json(
+      { ok: false, error: "query_failed", detail: message.slice(0, 300) },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }
