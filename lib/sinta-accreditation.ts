@@ -200,16 +200,28 @@ function normalizeIssn(value: string): string {
   return value.replace(/[^0-9Xx]/g, "").toUpperCase();
 }
 
+/** OCR from PDF conversion often reads digit 1 as L, l, or I. */
+function rankDigit(char: string | undefined): string | null {
+  if (!char) return null;
+  if (char === "L" || char === "l" || char === "I") return "1";
+  if (/^[1-6]$/.test(char)) return char;
+  return null;
+}
+
 export function normalizeSintaRank(value: unknown): SintaRank | null {
   if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 6) {
     return `S${value}` as SintaRank;
   }
   const text = cellText(value).toUpperCase();
-  if (/^[1-6]$/.test(text)) return `S${text}` as SintaRank;
-  const target = text.match(/(?:KE|MENJADI)\s+PERINGKAT\s*([1-6])\b/);
-  if (target) return `S${target[1]}` as SintaRank;
-  const match = text.match(/\bS\s*([1-6])\b/) ?? text.match(/(?:SINTA|PERINGKAT|AKREDITASI)\D{0,6}([1-6])\b/);
-  if (match) return `S${match[1]}` as SintaRank;
+  const standalone = rankDigit(text);
+  if (standalone) return `S${standalone}` as SintaRank;
+  const target = text.match(/(?:KE|MENJADI)\s+PERINGKAT\s*([1-6LI])\b/);
+  const targetDigit = rankDigit(target?.[1]);
+  if (targetDigit) return `S${targetDigit}` as SintaRank;
+  const match =
+    text.match(/\bS\s*([1-6LI])\b/) ?? text.match(/(?:SINTA|PERINGKAT|AKREDITASI)\D{0,6}([1-6LI])\b/);
+  const digit = rankDigit(match?.[1]);
+  if (digit) return `S${digit}` as SintaRank;
   return null;
 }
 
