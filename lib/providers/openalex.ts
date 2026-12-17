@@ -9,11 +9,12 @@ import type {
 
 /**
  * Live OpenAlex connector (https://docs.openalex.org).
- * No API key; OPENALEX_MAILTO joins the polite pool.
+ * Uses OPENALEX_API_KEY for authenticated requests; OPENALEX_MAILTO identifies the caller.
  */
 export const OPENALEX_BASE_URL =
   process.env.OPENALEX_API_BASE_URL ?? "https://api.openalex.org";
 export const OPENALEX_MAILTO_ENV = "OPENALEX_MAILTO";
+export const OPENALEX_API_KEY_ENV = "OPENALEX_API_KEY";
 
 const PER_PAGE = 10;
 
@@ -112,7 +113,10 @@ function mapWork(work: OpenAlexWork): Work {
 
 async function fetchJson(path: string): Promise<unknown> {
   const separator = path.includes("?") ? "&" : "?";
-  const url = `${OPENALEX_BASE_URL}${path}${separator}mailto=${encodeURIComponent(mailto())}`;
+  const params = new URLSearchParams({ mailto: mailto() });
+  const apiKey = process.env[OPENALEX_API_KEY_ENV]?.trim();
+  if (apiKey) params.set("api_key", apiKey);
+  const url = `${OPENALEX_BASE_URL}${path}${separator}${params.toString()}`;
   const res = await fetch(url, {
     headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(10_000),
