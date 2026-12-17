@@ -1,5 +1,3 @@
-import { DemoPill } from "@/components/badges";
-
 export interface LegalDoc {
   eyebrow: string;
   title: string;
@@ -8,15 +6,12 @@ export interface LegalDoc {
   sections: { title: string; body: string }[];
 }
 
-export function LegalDocument({ doc, demoLabel }: { doc: LegalDoc; demoLabel: string }) {
+export function LegalDocument({ doc }: { doc: LegalDoc }) {
   return (
     <>
       <section className="border-b border-line bg-soft/70">
         <div className="container-edu py-10 lg:py-12">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <p className="eyebrow">{doc.eyebrow}</p>
-            <DemoPill label={demoLabel} />
-          </div>
+          <p className="eyebrow">{doc.eyebrow}</p>
           <h1 className="mt-3 text-balance text-[32px] font-bold leading-[1.15] tracking-[-0.04em] text-ink sm:text-[40px] font-heading">
             {doc.title}
           </h1>

@@ -5,7 +5,7 @@ export const en = {
       "Discover scholarly publications, authors, journals, institutions, and Indonesian academic repositories with EDULIB.",
   },
   demoBar:
-    "Research preview — all records on this site are demonstration data, not live scholarly metadata.",
+    "Data sources — Academic metadata from OpenAlex, Crossref, DOAJ, and OAI-PMH repositories. Check the original source before citing.",
   nav: {
     works: "Works",
     authors: "Authors",
@@ -37,7 +37,6 @@ export const en = {
     next: "Next",
     results: "results",
     result: "result",
-    sampleData: "Sample data",
     demoTag: "Demo",
     openMenu: "Open menu",
     closeMenu: "Close menu",
@@ -451,51 +450,76 @@ export const en = {
     ],
     sourcesTitle: "Data sources and integration status",
     sourcesIntro:
-      "The interface reads through a provider layer. This preview uses one demonstration provider; no live external API is queried.",
+      "Search combines a structured PostgreSQL catalogue with live metadata from OpenAlex, Crossref, DOAJ, Semantic Scholar, PubMed, arXiv, and configured OAI-PMH repository endpoints. Each record keeps its source provenance.",
     sources: [
       {
         name: "OpenAlex",
-        status: "Prepared connector",
-        text: "Works, authors, sources, and institutions are modelled on OpenAlex-style entities. The connector is not active in this preview.",
+        status: "Connected",
+        text: "Live works, authors, journals, and institutions from api.openalex.org.",
       },
       {
         name: "Crossref",
-        status: "Prepared connector",
-        text: "A metadata adapter is defined for DOI registration records and citation matching. It is not active in this preview.",
+        status: "Connected",
+        text: "Live DOI registration metadata from api.crossref.org.",
       },
       {
-        name: "GARUDA",
-        status: "Prepared integration",
-        text: "The source model supports Indonesian journal and article records from GARUDA-style data. No live GARUDA endpoint is called.",
+        name: "DOAJ",
+        status: "Connected",
+        text: "Live open-access articles and journal records from doaj.org.",
+      },
+      {
+        name: "Semantic Scholar",
+        status: "Connected",
+        text: "Live paper search via api.semanticscholar.org. An API key is optional and only raises rate limits.",
+      },
+      {
+        name: "PubMed",
+        status: "Connected",
+        text: "Live biomedical records via NCBI E-utilities. An API key is optional.",
+      },
+      {
+        name: "arXiv",
+        status: "Connected",
+        text: "Live preprints via the public arXiv API; results follow the five-year publication window.",
       },
       {
         name: "OAI-PMH repositories",
-        status: "Prepared connector",
-        text: "Repository profiles carry OAI-PMH endpoint fields for harvesting. Endpoints shown here are demonstration values and are not harvested.",
+        status: "Connected",
+        text: "Harvests metadata from a configured repository endpoint. OAI-PMH availability is not verified for repositories without a configured endpoint.",
+      },
+      {
+        name: "Sinta",
+        status: "Side channel",
+        text: "Journal accreditation data from ministry decrees (SK Kementerian) is imported through the admin dashboard from Excel/CSV. The official Sinta API still needs a Kemdikbud account.",
+      },
+      {
+        name: "GARUDA",
+        status: "Prepared",
+        text: "Needs an approved GARUDA API endpoint and key before it can be enabled.",
       },
     ],
-    demoTitle: "Demonstration data",
+    demoTitle: "Data and provenance",
     demoText:
-      "Every record shown in this preview is sample data. Titles, abstracts, authors, ORCIDs, ISSNs, DOIs, citation links, publication counts, and harvest dates are illustrative. Do not treat them as real scholarly metadata or use them for research evaluation.",
+      "Publication metadata comes from OpenAlex, Crossref, DOAJ, or harvested repository records, and the source is shown on each record. EDULIB does not verify full-text access or citation accuracy. Check the original source before citing.",
     independenceTitle: "Independent from Cumlaude",
     independenceText:
       "EDULIB and Cumlaude Research OS are separate products in one ecosystem. Sponsored placements are labelled and never change organic search ranking, filtering, or sorting.",
     contactTitle: "Contact",
     contactText:
-      "Questions about the prototype, data corrections, or repository partnerships? Write to the EDULIB team.",
+      "Questions about data, metadata corrections, or repository partnerships? Write to the EDULIB team.",
     contactCta: "hello@edulib.id",
-    contactNote: "Demonstration contact address.",
+    contactNote: "For metadata corrections, include the record link or DOI.",
   },
   privacy: {
     eyebrow: "Legal",
     title: "Privacy Policy",
-    updated: "Last updated: 1 December 2026",
+    updated: "Last updated: 17 December 2026",
     intro:
-      "This policy describes how the EDULIB demonstration prototype handles information.",
+      "This policy describes how EDULIB handles information when you use the service.",
     sections: [
       {
         title: "Information we use",
-        body: "EDULIB processes the search terms, filters, and page requests you enter so it can render results. This preview does not create user accounts or connect to external analytics or advertising networks.",
+        body: "EDULIB processes the search terms, filters, and page requests you enter so it can render results. EDULIB does not create user accounts or connect to external analytics or advertising networks.",
       },
       {
         title: "Language preference",
@@ -506,8 +530,8 @@ export const en = {
         body: "When you save a publication, its identifier is stored only in your browser's local storage. Saved items are not sent to a server.",
       },
       {
-        title: "Demonstration data",
-        body: "All publication, author, journal, institution, and repository records in this preview are sample data. Do not submit confidential or personal information through search fields.",
+        title: "Data sources",
+        body: "Publication, author, journal, institution, and repository records come from OpenAlex, Crossref, DOAJ, and harvested OAI-PMH endpoints. Do not submit confidential or personal information through search fields.",
       },
       {
         title: "Sponsored content",
@@ -519,28 +543,28 @@ export const en = {
       },
       {
         title: "Contact",
-        body: "For privacy questions about this prototype, contact hello@edulib.id.",
+        body: "For privacy questions, contact hello@edulib.id.",
       },
     ],
   },
   terms: {
     eyebrow: "Legal",
     title: "Terms of Use",
-    updated: "Last updated: 1 December 2026",
+    updated: "Last updated: 17 December 2026",
     intro:
-      "These terms apply to your use of the EDULIB demonstration prototype.",
+      "These terms apply to your use of EDULIB.",
     sections: [
       {
-        title: "Demonstration service",
-        body: "EDULIB is provided as a product prototype. Features, records, and availability may change without notice, and the service is provided without warranties of any kind.",
+        title: "Service",
+        body: "EDULIB is provided as a scholarly discovery service. Features, records, and availability may change without notice, and the service is provided without warranties of any kind.",
       },
       {
         title: "No research evaluation",
-        body: "Sample records, citation links, and derived metrics are illustrative. Do not use them for academic evaluation, funding decisions, promotion, or bibliometric analysis.",
+        body: "Metadata comes from third-party sources and may contain errors or gaps. Citation links and derived metrics follow the source data. Verify against the original publication before using them for academic evaluation, funding decisions, promotion, or bibliometric analysis.",
       },
       {
         title: "Acceptable use",
-        body: "Do not attempt to disrupt the service, scrape it at scale, misrepresent sample records as verified scholarly metadata, or use it for unlawful purposes.",
+        body: "Do not attempt to disrupt the service, scrape it at scale, misrepresent catalogue records as verified scholarly metadata, or use it for unlawful purposes.",
       },
       {
         title: "External links",
@@ -552,16 +576,26 @@ export const en = {
       },
       {
         title: "Changes",
-        body: "These terms may be updated as the prototype develops. Continued use after an update means you accept the revised terms.",
+        body: "These terms may be updated as the service develops. Continued use after an update means you accept the revised terms.",
       },
     ],
   },
   signIn: {
-    eyebrow: "Account",
-    title: "Sign In",
-    text: "Accounts are not enabled in this demonstration edition of EDULIB. Search, filters, repository pages, and local library saving work without an account.",
+    eyebrow: "Admin",
+    title: "Admin Sign In",
+    text: "Sign in to open the EDULIB admin dashboard and upload Sinta journal accreditation data.",
     savedNote:
-      "Items you save to your library are stored in this browser only.",
+      "The admin token is checked on the server. Your session uses a secure cookie and lasts 7 days.",
+    tokenLabel: "Admin token",
+    tokenPlaceholder: "EDULIB_ADMIN_TOKEN",
+    submit: "Sign in",
+    submitting: "Checking...",
+    invalidToken: "The token is incorrect.",
+    notConfigured:
+      "Admin sign-in is not configured yet. Set EDULIB_ADMIN_TOKEN in the server environment.",
+    failed: "Sign-in failed. Try again.",
+    disabledNotice:
+      "Admin sign-in is not configured yet. Set EDULIB_ADMIN_TOKEN in Production, then redeploy.",
     cta: "Back to search",
     home: "Go to homepage",
   },
@@ -587,7 +621,7 @@ export const en = {
   },
   notFound: {
     title: "Page not found",
-    text: "The record or page you requested is not in the EDULIB demonstration index.",
+    text: "The record or page you requested is not in the EDULIB catalogue.",
     cta: "Back to EDULIB",
   },
 };
@@ -601,7 +635,7 @@ export const id: Dictionary = {
       "Temukan publikasi ilmiah, penulis, jurnal, institusi, dan repositori akademik Indonesia dengan EDULIB.",
   },
   demoBar:
-    "Pratinjau riset — semua catatan di situs ini adalah data demonstrasi, bukan metadata ilmiah langsung.",
+    "Sumber data — Metadata akademik dari OpenAlex, Crossref, DOAJ, dan repositori OAI-PMH. Periksa sumber asli sebelum mengutip.",
   nav: {
     works: "Publikasi",
     authors: "Penulis",
@@ -633,7 +667,6 @@ export const id: Dictionary = {
     next: "Berikutnya",
     results: "hasil",
     result: "hasil",
-    sampleData: "Data contoh",
     demoTag: "Demo",
     openMenu: "Buka menu",
     closeMenu: "Tutup menu",
@@ -1055,51 +1088,76 @@ export const id: Dictionary = {
     ],
     sourcesTitle: "Sumber data dan status integrasi",
     sourcesIntro:
-      "Antarmuka membaca data melalui lapisan penyedia. Pratinjau ini memakai satu penyedia demonstrasi; tidak ada API eksternal langsung yang dipanggil.",
+      "Pencarian menggabungkan katalog PostgreSQL terstruktur dengan metadata langsung dari OpenAlex, Crossref, DOAJ, Semantic Scholar, PubMed, arXiv, dan endpoint repositori OAI-PMH yang dikonfigurasi. Setiap record menyimpan provenance sumbernya.",
     sources: [
       {
         name: "OpenAlex",
-        status: "Konektor disiapkan",
-        text: "Publikasi, penulis, sumber, dan institusi dimodelkan mengikuti entitas gaya OpenAlex. Konektor belum aktif dalam pratinjau ini.",
+        status: "Terhubung",
+        text: "Publikasi, penulis, jurnal, dan institusi langsung dari api.openalex.org.",
       },
       {
         name: "Crossref",
-        status: "Konektor disiapkan",
-        text: "Adaptor metadata telah didefinisikan untuk catatan pendaftaran DOI dan pencocokan sitasi. Adaptor belum aktif dalam pratinjau ini.",
+        status: "Terhubung",
+        text: "Metadata pendaftaran DOI langsung dari api.crossref.org.",
       },
       {
-        name: "GARUDA",
-        status: "Integrasi disiapkan",
-        text: "Model sumber mendukung catatan jurnal dan artikel Indonesia bergaya GARUDA. Tidak ada endpoint GARUDA langsung yang dipanggil.",
+        name: "DOAJ",
+        status: "Terhubung",
+        text: "Artikel dan jurnal akses terbuka langsung dari doaj.org.",
+      },
+      {
+        name: "Semantic Scholar",
+        status: "Terhubung",
+        text: "Pencarian publikasi langsung lewat api.semanticscholar.org. Kunci API opsional dan hanya menaikkan batas laju.",
+      },
+      {
+        name: "PubMed",
+        status: "Terhubung",
+        text: "Catatan biomedis langsung lewat NCBI E-utilities. Kunci API opsional.",
+      },
+      {
+        name: "arXiv",
+        status: "Terhubung",
+        text: "Preprint langsung lewat API publik arXiv; hasil mengikuti batas lima tahun publikasi.",
       },
       {
         name: "Repositori OAI-PMH",
-        status: "Konektor disiapkan",
-        text: "Profil repositori memiliki kolom endpoint OAI-PMH untuk panen data. Endpoint di sini adalah nilai demonstrasi dan tidak dipanen.",
+        status: "Terhubung",
+        text: "Memanen metadata dari endpoint repositori yang dikonfigurasi. Ketersediaan OAI-PMH belum diverifikasi untuk repositori tanpa endpoint terkonfigurasi.",
+      },
+      {
+        name: "Sinta",
+        status: "Jalur samping",
+        text: "Data akreditasi jurnal dari keputusan menteri (SK Kementerian) diunggah lewat dasbor admin dari Excel/CSV. API resmi Sinta tetap memerlukan akun Kemdikbud.",
+      },
+      {
+        name: "GARUDA",
+        status: "Disiapkan",
+        text: "Memerlukan endpoint dan kunci API GARUDA yang disetujui sebelum diaktifkan.",
       },
     ],
-    demoTitle: "Data demonstrasi",
+    demoTitle: "Data dan provenance",
     demoText:
-      "Katalog ini memuat metadata publik dari sumber yang disebutkan dalam provenance. Judul, abstrak, penulis, ORCID, ISSN, DOI, tautan sitasi, jumlah publikasi, dan tanggal panen bersifat ilustratif. Jangan anggap sebagai metadata ilmiah nyata atau gunakan untuk evaluasi riset.",
+      "Metadata publikasi berasal dari OpenAlex, Crossref, DOAJ, atau hasil panen repositori, dan sumbernya ditampilkan pada setiap record. EDULIB tidak memverifikasi akses teks lengkap atau ketepatan sitasi. Periksa sumber asli sebelum mengutip.",
     independenceTitle: "Independen dari Cumlaude",
     independenceText:
       "EDULIB dan Cumlaude Research OS adalah dua produk terpisah dalam satu ekosistem. Penempatan bersponsor diberi label dan tidak pernah mengubah peringkat, filter, atau urutan pencarian organik.",
     contactTitle: "Kontak",
     contactText:
-      "Ada pertanyaan tentang prototipe, koreksi data, atau kerja sama repositori? Hubungi tim EDULIB.",
+      "Ada pertanyaan tentang data, koreksi metadata, atau kerja sama repositori? Hubungi tim EDULIB.",
     contactCta: "hello@edulib.id",
-    contactNote: "Alamat kontak demonstrasi.",
+    contactNote: "Untuk koreksi metadata, sertakan tautan record atau DOI.",
   },
   privacy: {
     eyebrow: "Legal",
     title: "Kebijakan Privasi",
-    updated: "Terakhir diperbarui: 1 Desember 2026",
+    updated: "Terakhir diperbarui: 17 Desember 2026",
     intro:
-      "Kebijakan ini menjelaskan bagaimana prototipe demonstrasi EDULIB menangani informasi.",
+      "Kebijakan ini menjelaskan bagaimana EDULIB menangani informasi saat Anda menggunakan layanan.",
     sections: [
       {
         title: "Informasi yang kami gunakan",
-        body: "EDULIB memproses kata kunci, filter, dan permintaan halaman yang Anda masukkan untuk menampilkan hasil. Pratinjau ini tidak membuat akun pengguna dan tidak terhubung ke analitik eksternal atau jaringan iklan.",
+        body: "EDULIB memproses kata kunci, filter, dan permintaan halaman yang Anda masukkan untuk menampilkan hasil. EDULIB tidak membuat akun pengguna dan tidak terhubung ke analitik eksternal atau jaringan iklan.",
       },
       {
         title: "Preferensi bahasa",
@@ -1110,8 +1168,8 @@ export const id: Dictionary = {
         body: "Saat Anda menyimpan publikasi, pengenalnya hanya disimpan di penyimpanan lokal browser. Item tersimpan tidak dikirim ke server.",
       },
       {
-        title: "Data demonstrasi",
-        body: "Semua catatan publikasi, penulis, jurnal, institusi, dan repositori dalam pratinjau ini adalah data contoh. Jangan mengirim informasi rahasia atau pribadi melalui kolom pencarian.",
+        title: "Sumber data",
+        body: "Catatan publikasi, penulis, jurnal, institusi, dan repositori berasal dari OpenAlex, Crossref, DOAJ, dan endpoint OAI-PMH yang dipanen. Jangan mengirim informasi rahasia atau pribadi melalui kolom pencarian.",
       },
       {
         title: "Konten bersponsor",
@@ -1123,24 +1181,24 @@ export const id: Dictionary = {
       },
       {
         title: "Kontak",
-        body: "Untuk pertanyaan privasi tentang prototipe ini, hubungi hello@edulib.id.",
+        body: "Untuk pertanyaan privasi, hubungi hello@edulib.id.",
       },
     ],
   },
   terms: {
     eyebrow: "Legal",
     title: "Ketentuan Penggunaan",
-    updated: "Terakhir diperbarui: 1 Desember 2026",
+    updated: "Terakhir diperbarui: 17 Desember 2026",
     intro:
-      "Ketentuan ini berlaku untuk penggunaan prototipe demonstrasi EDULIB.",
+      "Ketentuan ini berlaku untuk penggunaan EDULIB.",
     sections: [
       {
-        title: "Layanan demonstrasi",
-        body: "EDULIB disediakan sebagai prototipe produk. Fitur, catatan, dan ketersediaan dapat berubah tanpa pemberitahuan, dan layanan diberikan tanpa jaminan apa pun.",
+        title: "Layanan",
+        body: "EDULIB disediakan sebagai layanan penelusuran akademik. Fitur, catatan, dan ketersediaan dapat berubah tanpa pemberitahuan, dan layanan diberikan tanpa jaminan apa pun.",
       },
       {
         title: "Bukan untuk evaluasi riset",
-        body: "Catatan contoh, tautan sitasi, dan metrik turunan bersifat ilustratif. Jangan gunakan untuk evaluasi akademik, keputusan pendanaan, promosi, atau analisis bibliometrik.",
+        body: "Metadata berasal dari sumber pihak ketiga dan dapat berisi kesalahan atau celah. Tautan sitasi dan metrik turunan mengikuti data sumber. Verifikasi dengan publikasi asli sebelum dipakai untuk evaluasi akademik, keputusan pendanaan, promosi, atau analisis bibliometrik.",
       },
       {
         title: "Penggunaan yang wajar",
@@ -1156,16 +1214,26 @@ export const id: Dictionary = {
       },
       {
         title: "Perubahan",
-        body: "Ketentuan ini dapat diperbarui seiring perkembangan prototipe. Penggunaan berkelanjutan setelah pembaruan berarti Anda menerima ketentuan yang direvisi.",
+        body: "Ketentuan ini dapat diperbarui seiring perkembangan layanan. Penggunaan berkelanjutan setelah pembaruan berarti Anda menerima ketentuan yang direvisi.",
       },
     ],
   },
   signIn: {
-    eyebrow: "Akun",
-    title: "Masuk",
-    text: "Akun belum diaktifkan dalam edisi demonstrasi EDULIB ini. Pencarian, filter, halaman repositori, dan penyimpanan perpustakaan lokal berfungsi tanpa akun.",
+    eyebrow: "Admin",
+    title: "Masuk Admin",
+    text: "Masuk untuk membuka dashboard admin EDULIB dan mengunggah data akreditasi jurnal Sinta.",
     savedNote:
-      "Item yang Anda simpan ke perpustakaan hanya tersimpan di browser ini.",
+      "Token admin diperiksa di server. Sesi memakai cookie aman dan berlaku 7 hari.",
+    tokenLabel: "Token admin",
+    tokenPlaceholder: "EDULIB_ADMIN_TOKEN",
+    submit: "Masuk",
+    submitting: "Memeriksa...",
+    invalidToken: "Token salah.",
+    notConfigured:
+      "Login admin belum dikonfigurasi. Atur EDULIB_ADMIN_TOKEN di environment server.",
+    failed: "Gagal masuk. Coba lagi.",
+    disabledNotice:
+      "Login admin belum dikonfigurasi. Atur EDULIB_ADMIN_TOKEN di Production, lalu deploy ulang.",
     cta: "Kembali ke pencarian",
     home: "Ke beranda",
   },
@@ -1191,7 +1259,7 @@ export const id: Dictionary = {
   },
   notFound: {
     title: "Halaman tidak ditemukan",
-    text: "Catatan atau halaman yang Anda minta tidak ada dalam indeks demonstrasi EDULIB.",
+    text: "Catatan atau halaman yang Anda minta tidak ada dalam katalog EDULIB.",
     cta: "Kembali ke EDULIB",
   },
 };

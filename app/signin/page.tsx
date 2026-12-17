@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Bookmark, UserRound } from "lucide-react";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { Bookmark, ShieldCheck } from "lucide-react";
+import { AdminSigninForm } from "@/components/admin-signin-form";
+import {
+  ADMIN_SESSION_COOKIE,
+  isAdminTokenConfigured,
+  verifyAdminSessionValue,
+} from "@/lib/admin-auth";
 import { getI18n } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
 
@@ -17,13 +24,22 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SignInPage() {
   const { t } = await getI18n();
+  const configured = isAdminTokenConfigured();
+  const isProduction = process.env.NODE_ENV === "production";
+
+  if (configured) {
+    const store = await cookies();
+    if (verifyAdminSessionValue(store.get(ADMIN_SESSION_COOKIE)?.value)) {
+      redirect("/dashboard");
+    }
+  }
 
   return (
     <div className="container-edu py-12 lg:py-20">
       <div className="mx-auto max-w-xl">
         <div className="rounded-lg border border-line bg-white p-6 shadow-card sm:p-8">
           <span className="flex h-11 w-11 items-center justify-center rounded-md bg-orange-tint text-orange-hover">
-            <UserRound className="h-5 w-5" aria-hidden="true" />
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </span>
           <p className="eyebrow mt-5">{t.signIn.eyebrow}</p>
           <h1 className="mt-2.5 text-[28px] font-bold tracking-[-0.04em] text-ink font-heading">
@@ -36,14 +52,7 @@ export default async function SignInPage() {
             <p>{t.signIn.savedNote}</p>
           </div>
 
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Link href="/search?type=works" className="btn btn-primary btn-md">
-              {t.signIn.cta}
-            </Link>
-            <Link href="/" className="btn btn-outline btn-md">
-              {t.signIn.home}
-            </Link>
-          </div>
+          <AdminSigninForm labels={t.signIn} disabled={!configured && isProduction} />
         </div>
       </div>
     </div>

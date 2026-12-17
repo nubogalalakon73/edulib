@@ -35,6 +35,7 @@ Optional Supabase settings:
 - `DATABASE_URL` or `POSTGRES_URL`: runtime Postgres pooler connection string.
 - `DIRECT_URL`: connection used for maintenance outside the serverless runtime.
 - `DATABASE_SSL_CA`: optional root certificate PEM; TLS certificate verification is enabled.
+- `EDULIB_ADMIN_TOKEN`: admin sign-in token for `/signin`, `/dashboard` and the Sinta upload endpoints (`/api/admin/sinta/*`). In production a missing token disables admin access.
 - `EDULIB_MIGRATE_TOKEN`: protects the operator migration endpoint.
 - `EDULIB_INGEST_TOKEN`: protects controlled ingestion.
 

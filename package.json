@@ -18,7 +18,8 @@
     "next": "16.4.6",
     "pg": "^8.23.1",
     "react": "19.1.9",
-    "react-dom": "19.1.9"
+    "react-dom": "19.1.9",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

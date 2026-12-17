@@ -15,5 +15,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function TermsPage() {
   const { t } = await getI18n();
-  return <LegalDocument doc={t.terms} demoLabel={t.common.sampleData} />;
+  return <LegalDocument doc={t.terms} />;
 }

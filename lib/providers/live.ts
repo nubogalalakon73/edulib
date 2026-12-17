@@ -8,7 +8,10 @@ import {
 } from "@/lib/queries";
 import type { Author, Institution, SearchParams, Source, Work } from "@/lib/types";
 import type { DbWorkSearchResult, WorkDetailData, AuthorDetailData, SourceDetailData, InstitutionDetailData } from "@/lib/db/search";
-import { provenance, toWork } from "./normalize";
+import { arxivProvider } from "./arxiv";
+import { provenance, slugify, toWork } from "./normalize";
+import { pubmedProvider } from "./pubmed";
+import { semanticScholarProvider } from "./semanticscholar";
 import type { AcademicDataProvider, ProviderSearchResult, ProviderSearchQuery } from "./types";
 
 type Json = Record<string, unknown>;
@@ -125,6 +128,47 @@ export function liveWorkCard(work: LiveWork): WorkCardData {
   return { ...toWorkCardData(work), authors: work.liveAuthors, institutionIds: work.liveInstitutions.map(i=>i.id), institutionNames: work.liveInstitutions.map(i=>i.name), sourceName: work.liveSource?.name ?? "", citedByCount: work.externalCitedBy };
 }
 
+function fromProviderWork(work: Work): LiveWork {
+  const names = work.authorNames ?? [];
+  const liveAuthors: Author[] = names.map((name, index) => ({
+    id: work.authorIds[index] ?? `author-${slugify(name)}-${index}`,
+    name,
+    orcid: "",
+    affiliationIds: [],
+    topics: [],
+    provenance: provenance(work.provenance.provider, `${work.provenance.sourceRecordId}:author:${index}`),
+  }));
+  const sourceName = work.sourceId
+    .replace(/^source-/, "")
+    .split("-")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+  const liveSource: Source | null = work.sourceId
+    ? {
+        id: work.sourceId,
+        name: sourceName,
+        issn: "",
+        eissn: "",
+        publisher: "",
+        country: "",
+        field: work.field,
+        openAccess: work.oa === "open" ? "full" : "unknown",
+        website: work.originalUrl ?? "",
+        description: { en: "", id: "" },
+        provenance: provenance(work.provenance.provider, work.provenance.sourceRecordId),
+      }
+    : null;
+  return {
+    ...work,
+    authorIds: liveAuthors.map((author) => author.id),
+    liveAuthors,
+    liveInstitutions: [],
+    liveSource,
+    externalCitedBy: 0,
+  };
+}
+
 export interface LiveSearchResult extends DbWorkSearchResult {
   dataMode: "live" | "real-snapshot";
   providerName: string;
@@ -180,7 +224,21 @@ export async function searchLiveWorks(params: SearchParams): Promise<LiveSearchR
     if (paramOne(params,"sort")==="oldest") qs.set("sort","bibjson.year:asc");
     const data=await readAcademicJson(`https://doaj.org/api/v4/search/articles/${encodeURIComponent(expression)}?${qs}`);
     return finish(array(data.results).map(mapLiveDoaj),num(data.total),"DOAJ");
-  } catch { return snapshot(); }
+  } catch { /* The next source is explicit and retains its own provenance. */ }
+  if (filters.years.length) return snapshot();
+  const fallbackProviders = [
+    { name: "Semantic Scholar", run: () => semanticScholarProvider.searchWorks({ query: q, page }) },
+    { name: "PubMed", run: () => pubmedProvider.searchWorks({ query: q, page }) },
+    { name: "arXiv", run: () => arxivProvider.searchWorks({ query: q, page }) },
+  ];
+  for (const extra of fallbackProviders) {
+    try {
+      const result = await extra.run();
+      if (result.total > 0 && result.items.length === 0) throw new Error("provider_empty_page");
+      return finish(result.items.map(fromProviderWork), result.total, extra.name);
+    } catch { /* Try the next provider; never publish outside the reference window. */ }
+  }
+  return snapshot();
 }
 
 export async function getLiveWorkDetail(id: string): Promise<WorkDetailData | null> {
@@ -190,7 +248,19 @@ export async function getLiveWorkDetail(id: string): Promise<WorkDetailData | nu
     const oa=id.match(/^openalex-(w\d+)$/i), dj=id.match(/^doaj-([a-f0-9]{32})$/i);
     if (oa) work=mapLiveOpenAlex(await readAcademicJson(`https://api.openalex.org/works/${oa[1].toUpperCase()}`));
     else if(dj) work=mapLiveDoaj(await readAcademicJson(`https://doaj.org/api/v4/articles/${dj[1]}`));
-    else return null;
+    else {
+      const provider = id.startsWith("semanticscholar-")
+        ? semanticScholarProvider
+        : id.startsWith("pubmed-")
+          ? pubmedProvider
+          : id.startsWith("arxiv-")
+            ? arxivProvider
+            : null;
+      if (!provider) return null;
+      const found = await provider.getWork(id);
+      if (!found) return null;
+      work = fromProviderWork(found);
+    }
     if (!isRecentPublication(work.year)) return null;
     return {
       work, authors:work.liveAuthors, institutions:work.liveInstitutions, source:work.liveSource, repository:null,
@@ -210,7 +280,7 @@ function toParams(input: ProviderSearchQuery): SearchParams {
   return {...input.filters,q:input.query,page:String(input.page??1)};
 }
 export const liveProvider: AcademicDataProvider = {
-  id:"live-discovery", name:"OpenAlex / DOAJ / real metadata cache", status:"connected",
+  id:"live-discovery", name:"OpenAlex / DOAJ / Semantic Scholar / PubMed / arXiv / real metadata cache", status:"connected",
   capabilities:{works:true,authors:true,sources:true,institutions:true,repositories:true,citations:true,verifiedFullText:false},
   async searchWorks(input){
     const result=await searchLiveWorks(toParams(input));

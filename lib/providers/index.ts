@@ -2,7 +2,10 @@ import { liveProvider } from "./live";
 import { crossrefProvider } from "./crossref";
 import { dbProvider } from "./db";
 import { doajProvider } from "./doaj";
+import { arxivProvider } from "./arxiv";
 import { garudaProvider } from "./garuda";
+import { pubmedProvider } from "./pubmed";
+import { semanticScholarProvider } from "./semanticscholar";
 import { oaiPmhProvider } from "./oai-pmh";
 import { openAlexProvider } from "./openalex";
 import { sampleProvider } from "./sample";
@@ -15,6 +18,9 @@ export {
   openAlexProvider,
   crossrefProvider,
   doajProvider,
+  semanticScholarProvider,
+  pubmedProvider,
+  arxivProvider,
   sintaProvider,
   garudaProvider,
   oaiPmhProvider,
@@ -77,12 +83,36 @@ export const providerRegistry: ProviderDescriptor[] = [
     note: "Live open-access articles and journals via doaj.org/api/v4.",
   },
   {
+    id: semanticScholarProvider.id,
+    name: semanticScholarProvider.name,
+    status: "connected",
+    docsUrl: semanticScholarProvider.docsUrl,
+    env: ["SEMANTIC_SCHOLAR_API_KEY"],
+    note: "Live paper search via api.semanticscholar.org; API key is optional and raises rate limits.",
+  },
+  {
+    id: pubmedProvider.id,
+    name: pubmedProvider.name,
+    status: "connected",
+    docsUrl: pubmedProvider.docsUrl,
+    env: ["NCBI_API_KEY", "NCBI_EMAIL"],
+    note: "Live biomedical records via NCBI E-utilities (esearch + esummary); API key is optional.",
+  },
+  {
+    id: arxivProvider.id,
+    name: arxivProvider.name,
+    status: "connected",
+    docsUrl: arxivProvider.docsUrl,
+    env: [],
+    note: "Live preprints via the arXiv Atom API; results are filtered to the five-year window.",
+  },
+  {
     id: sintaProvider.id,
     name: sintaProvider.name,
     status: "prepared",
     docsUrl: sintaProvider.docsUrl,
     env: ["SINTA_API_USERNAME", "SINTA_API_PASSWORD"],
-    note: "Requires a Kemdikbud Sinta API account; returns 501 until credentials are set.",
+    note: "Official Sinta API needs a Kemdikbud account (501 until configured). Journal accreditation from ministry decrees is imported through /dashboard from Excel/CSV.",
   },
   {
     id: garudaProvider.id,
@@ -110,6 +140,9 @@ const PROVIDERS: Record<string, AcademicDataProvider> = {
   openalex: openAlexProvider,
   crossref: crossrefProvider,
   doaj: doajProvider,
+  semanticscholar: semanticScholarProvider,
+  pubmed: pubmedProvider,
+  arxiv: arxivProvider,
   sinta: sintaProvider,
   garuda: garudaProvider,
   "oai-pmh": oaiPmhProvider,
