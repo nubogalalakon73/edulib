@@ -27,9 +27,9 @@ const CATEGORIES = ["works", "authors", "sources", "institutions", "repositories
 type Category = (typeof CATEGORIES)[number];
 
 /**
- * JSON search endpoint over the active provider. In this preview the active
- * provider is the bundled sample dataset; prepared external connectors return
- * HTTP 501 until an operator configures them.
+ * JSON search endpoint over the active provider. Supabase PostgreSQL is the
+ * primary structured catalogue when it contains eligible imported records;
+ * the read-only real-metadata snapshot remains the fallback during outages.
  */
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -56,7 +56,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "year_outside_reference_window", message: `Referensi hanya tersedia untuk ${getReferenceWindow().label}.`, referenceWindow: getReferenceWindow() }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 
-  const provider = (await getCatalogMode()) === "database" ? getActiveProvider() : liveProvider;
+  const catalogMode = await getCatalogMode();
+  const provider = catalogMode === "database" ? getActiveProvider() : liveProvider;
 
   try {
     let result: ProviderSearchResult<unknown> | null = null;
@@ -90,7 +91,11 @@ export async function GET(request: NextRequest) {
         ok: true,
         demo: result.demo,
         provider: { id: result.provider, name: result.provider, status: provider.status },
-        mode: result.provider === "catalog-snapshot" ? "real-snapshot" : "live-or-database",
+        mode: result.provider === "catalog-snapshot"
+          ? "real-snapshot"
+          : provider.id === "db"
+            ? "supabase-postgres"
+            : "live-provider",
         query,
         referenceWindow: getReferenceWindow(),
         category,
