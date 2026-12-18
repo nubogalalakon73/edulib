@@ -402,10 +402,13 @@ export async function getSintaAccreditationsForIssns(
     .prepare(
       `SELECT journal_name, issn, eissn, rank, decree_number, decree_year
        FROM sinta_journal_accreditations
-       WHERE issn IN (${placeholders}) OR eissn IN (${placeholders})`,
+       WHERE issn IN (${placeholders}) OR eissn IN (${placeholders})
+       ORDER BY updated_at ASC, id ASC`,
     )
     .bind(...arr, ...arr)
     .all();
+  // Rows come oldest first, so the most recently imported decree overwrites
+  // older ones for the same ISSN, matching getSintaAccreditationForIssn.
   for (const r of (res.results ?? []) as Array<Record<string, unknown>>) {
     const info: SintaAccreditationInfo = {
       rank: String(r.rank ?? ""),
