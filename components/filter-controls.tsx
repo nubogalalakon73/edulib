@@ -34,7 +34,7 @@ export function FilterCheckbox({
         />
         <span className="break-words">{label}</span>
       </span>
-      {typeof count === "number" ? (
+      {typeof count === "number" && count > 0 ? (
         <span className="shrink-0 pt-px text-[11px] tabular-nums text-muted">{count}</span>
       ) : null}
     </label>

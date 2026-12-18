@@ -4,43 +4,43 @@
   "metrics": [
     {
       "id": "works",
-      "count": 67043905,
+      "count": 67099441,
       "scope": "reference-window",
       "fromYear": 2022,
       "toYear": 2026,
-      "sourceUrl": "https://api.openalex.org/works?filter=publication_year:2022-2026&per_page=1&select=id",
-      "checkedAt": "2026-12-17T01:57:39.564Z",
-      "origin": "snapshot"
+      "sourceUrl": "https://api.openalex.org/works?per_page=1&select=id&filter=publication_year%3A2022-2026",
+      "checkedAt": "2026-12-18T00:17:55.727Z",
+      "origin": "live"
     },
     {
       "id": "authors",
-      "count": 101024944,
+      "count": 101115868,
       "scope": "global",
       "fromYear": null,
       "toYear": null,
       "sourceUrl": "https://api.openalex.org/authors?per_page=1&select=id",
-      "checkedAt": "2026-12-17T01:57:40.068Z",
-      "origin": "snapshot"
+      "checkedAt": "2026-12-18T00:17:55.727Z",
+      "origin": "live"
     },
     {
       "id": "journals",
-      "count": 229781,
+      "count": 229819,
       "scope": "global",
       "fromYear": null,
       "toYear": null,
-      "sourceUrl": "https://api.openalex.org/sources?filter=type:journal&per_page=1&select=id",
-      "checkedAt": "2026-12-17T01:57:40.538Z",
-      "origin": "snapshot"
+      "sourceUrl": "https://api.openalex.org/sources?per_page=1&select=id&filter=type%3Ajournal",
+      "checkedAt": "2026-12-18T00:17:55.727Z",
+      "origin": "live"
     },
     {
       "id": "repositories",
-      "count": 7525,
+      "count": 7521,
       "scope": "global",
       "fromYear": null,
       "toYear": null,
-      "sourceUrl": "https://api.openalex.org/sources?filter=type:repository&per_page=1&select=id",
-      "checkedAt": "2026-12-17T01:57:40.999Z",
-      "origin": "snapshot"
+      "sourceUrl": "https://api.openalex.org/sources?per_page=1&select=id&filter=type%3Arepository",
+      "checkedAt": "2026-12-18T00:17:55.727Z",
+      "origin": "live"
     }
   ]
 }

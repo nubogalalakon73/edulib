@@ -36,7 +36,7 @@ export function RepoFilters({ params, result, t, locale = "id" }: {
     { name: "software", title: t.filters.repositorySoftware, selected: f.software, items: facets.software.filter(v => knownMetadata(v.value)).map(v => ({ ...v, label: v.value })) },
     { name: "size", title: `${t.filters.publicationCount} (${getReferenceWindow().label})`, selected: f.sizes, items: facets.sizes.map(v => ({ ...v, label: t.sizeBuckets[v.value as SizeBucket] ?? v.value })) },
   ];
-  const visible = groups.map(group => ({ ...group, items: group.items.filter(v => v.value.trim() && v.label.trim() && v.count > 0) })).filter(group => group.items.length);
+  const visible = groups.map(group => ({ ...group, items: group.items.filter(v => v.value.trim() && v.label.trim()) })).filter(group => group.items.length);
   return (
     <>
       <FiltersAutoOpen forceOpen={active > 0} />

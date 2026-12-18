@@ -12,7 +12,8 @@ import { SponsoredBanner } from "@/components/sponsored-banner";
 import { HomeSearchForm } from "@/components/search-form";
 import { Wordmark } from "@/components/logo";
 import { catalogMetadata } from "@/lib/data";
-import { getCoverageSnapshot } from "@/lib/coverage";
+import { readDiscoveryCoverage } from "@/lib/coverage-server";
+import { getReferenceWindow } from "@/lib/reference-policy";
 import { DiscoveryCoverageStats } from "@/components/discovery-coverage";
 import { getI18n } from "@/lib/i18n";
 import { absoluteUrl, pageMetadata } from "@/lib/seo";
@@ -33,7 +34,8 @@ const INTEGRATION_NAMES = ["OpenAlex", "DOAJ", "Crossref", "OAI-PMH"];
 export default async function HomePage() {
   const { locale, t } = await getI18n();
 
-  const coverage = getCoverageSnapshot();
+  const window = getReferenceWindow();
+  const coverage = await readDiscoveryCoverage(window.fromYear, window.toYear);
 
   const cards = [
     {

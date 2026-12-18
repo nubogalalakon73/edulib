@@ -3,8 +3,8 @@ import { cache } from "react";
 import { authors as cachedAuthors, getWork, institutions as cachedInstitutions, sources as cachedSources } from "@/lib/data";
 import {
   getAuthorSearch, getInstitutionSearch, getRepositorySearch, getSourceSearch,
-  getWorkSearch, paramOne, parseWorkFilters, parseRepoFilters, repoFilterCount, PER_PAGE,
-  toWorkCardData, workFilterCount,
+  getWorkSearch, paramOne, paramValues, parseWorkFilters, parseRepoFilters, repoFilterCount, PER_PAGE,
+  toWorkCardData, workFilterCount, FIELD_ORDER, WORK_TYPE_ORDER,
   type EntityResult, type RepositorySearchResult, type WorkCardData,
 } from "@/lib/queries";
 import { enrichRepository, enrichRepositoryInstitution } from "@/lib/repositories/metadata";
@@ -200,8 +200,18 @@ export async function searchLiveWorks(params: SearchParams): Promise<LiveSearchR
     return ({
     ...base, q, items, base: items, cards: items.map(liveWorkCard), total, page, perPage: PER_PAGE,
     totalPages: Math.max(1, Math.min(100, Math.ceil(total/PER_PAGE))), filters,
-    // Provider queries do not return global facets: do not reuse snapshot facet counts.
-    facets: { years: [], types: [], fields: [], countries: [], sources: [], institutions: [], languages: [], oaOpen: 0 },
+    // Provider queries do not return global facet counts. Show filter options
+    // without fabricated counts; real counts appear when a snapshot fallback is used.
+    facets: {
+      years: getReferenceWindow().years.map(year => ({ value: String(year), count: 0 })),
+      types: WORK_TYPE_ORDER.map(value => ({ value, count: 0 })),
+      fields: FIELD_ORDER.map(value => ({ value, count: 0 })),
+      countries: base.facets.countries.map(facet => ({ value: facet.value, count: 0 })),
+      sources: base.facets.sources.map(facet => ({ value: facet.value, count: 0 })),
+      institutions: base.facets.institutions.map(facet => ({ value: facet.value, count: 0 })),
+      languages: ["id", "en"].map(value => ({ value, count: 0 })),
+      oaOpen: 0,
+    },
     activeFilterCount: workFilterCount(filters), dataMode: "live", providerName,
     sourceNotice: `Hasil API langsung ${providerName} · referensi ${getReferenceWindow().label}. Belum disimpan ke Supabase; metadata dan sitasi mengikuti penyedia.`,
   });
@@ -331,8 +341,13 @@ export async function searchLiveSources(params: SearchParams): Promise<EntityRes
     const q = paramOne(params, "q").trim().slice(0, 300);
     const alphabetical = paramOne(params, "sort") === "alphabetical";
     const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
+    const filters = ["type:journal"];
+    if (paramOne(params, "oa") === "1") filters.push("is_oa:true");
+    if (paramOne(params, "doaj") === "1") filters.push("is_in_doaj:true");
+    const country = paramValues(params, "country").find((value) => /^[A-Za-z]{2}$/.test(value));
+    if (country) filters.push(`country_code:${country.toUpperCase()}`);
     const qs = new URLSearchParams({
-      filter: "type:journal",
+      filter: filters.join(","),
       sort: alphabetical ? "display_name:asc" : "works_count:desc",
       "per-page": String(PER_PAGE),
       page: String(page),
@@ -394,6 +409,8 @@ export async function searchLiveRepositories(params: SearchParams): Promise<Repo
     const requested = paramOne(params, "sort");
     const sort: RepositorySearchResult["sort"] = requested === "alphabetical" ? "alphabetical" : requested === "updated" ? "updated" : q ? "relevance" : "publications";
     const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
+    const snapshotFacets = getRepositorySearch({}).facets;
+    const zero = <T extends { value: string }>(list: T[]) => list.map((facet) => ({ value: facet.value, count: 0 }));
     const qs = new URLSearchParams({
       filter: "type:repository,country_code:ID",
       sort: sort === "alphabetical" ? "display_name:asc" : "works_count:desc",
@@ -414,7 +431,15 @@ export async function searchLiveRepositories(params: SearchParams): Promise<Repo
       totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))),
       perPage: PER_PAGE,
       sort,
-      facets: { types: [], provinces: [], countries: [], subjects: [], software: [], sizes: [], oai: [] },
+      facets: {
+        types: zero(snapshotFacets.types),
+        provinces: zero(snapshotFacets.provinces),
+        countries: zero(snapshotFacets.countries),
+        subjects: zero(snapshotFacets.subjects),
+        software: zero(snapshotFacets.software),
+        sizes: zero(snapshotFacets.sizes),
+        oai: zero(snapshotFacets.oai),
+      },
       activeFilterCount: 0,
     };
   } catch {
@@ -532,7 +557,12 @@ export async function searchLiveAuthors(params: SearchParams): Promise<EntityRes
     const q = paramOne(params, "q").trim().slice(0, 300);
     const alphabetical = paramOne(params, "sort") === "alphabetical";
     const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
+    const filters: string[] = [];
+    if (paramOne(params, "orcid") === "1") filters.push("has_orcid:true");
+    const country = paramValues(params, "country").find((value) => /^[A-Za-z]{2}$/.test(value));
+    if (country) filters.push(`last_known_institutions.country_code:${country.toUpperCase()}`);
     const qs = new URLSearchParams({
+      ...(filters.length ? { filter: filters.join(",") } : {}),
       sort: alphabetical ? "display_name:asc" : "works_count:desc",
       "per-page": String(PER_PAGE),
       page: String(page),
@@ -557,7 +587,12 @@ export async function searchLiveInstitutions(params: SearchParams): Promise<Enti
     const q = paramOne(params, "q").trim().slice(0, 300);
     const alphabetical = paramOne(params, "sort") === "alphabetical";
     const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
+    const filters: string[] = [];
+    if (paramValues(params, "itype").includes("education")) filters.push("type:education");
+    const country = paramValues(params, "country").find((value) => /^[A-Za-z]{2}$/.test(value));
+    if (country) filters.push(`country_code:${country.toUpperCase()}`);
     const qs = new URLSearchParams({
+      ...(filters.length ? { filter: filters.join(",") } : {}),
       sort: alphabetical ? "display_name:asc" : "works_count:desc",
       "per-page": String(PER_PAGE),
       page: String(page),

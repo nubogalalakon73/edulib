@@ -9,6 +9,7 @@ import { CompactSearchForm } from "@/components/search-form";
 import { SortSelect } from "@/components/sort-select";
 import { Pagination } from "@/components/pagination";
 import { WorkFilters } from "@/components/work-filters";
+import { EntityFilters, type EntityFilterGroup } from "@/components/entity-filters";
 import { WorkCard } from "@/components/work-card";
 import {
   AuthorResultCard,
@@ -23,6 +24,7 @@ import {
   getInstitutionSearch,
   getSourceSearch,
   getWorkSearch,
+  paramValues,
   searchAuthorsBase,
   searchInstitutionsBase,
   searchRepositoriesBase,
@@ -167,6 +169,54 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           label: t.sort[value],
         }));
 
+  const entityFilterGroups: EntityFilterGroup[] =
+    category === "sources"
+      ? [
+          {
+            name: "oa",
+            title: t.filters.openAccess,
+            items: [{ value: "1", label: locale === "id" ? "Akses terbuka" : "Open access" }],
+          },
+          {
+            name: "doaj",
+            title: locale === "id" ? "Indeks" : "Index",
+            items: [{ value: "1", label: "DOAJ" }],
+          },
+          {
+            name: "country",
+            title: t.filters.country,
+            items: [{ value: "ID", label: "Indonesia" }],
+          },
+        ]
+      : category === "authors"
+        ? [
+            {
+              name: "country",
+              title: t.filters.country,
+              items: [{ value: "ID", label: locale === "id" ? "Afiliasi: Indonesia" : "Affiliation: Indonesia" }],
+            },
+            {
+              name: "orcid",
+              title: locale === "id" ? "Profil" : "Profile",
+              items: [{ value: "1", label: locale === "id" ? "Punya ORCID" : "Has ORCID" }],
+            },
+          ]
+        : category === "institutions"
+          ? [
+              {
+                name: "itype",
+                title: t.filters.institutionType,
+                items: [{ value: "education", label: t.institutionTypes.university }],
+              },
+              {
+                name: "country",
+                title: t.filters.country,
+                items: [{ value: "ID", label: "Indonesia" }],
+              },
+            ]
+          : [];
+  const showFilters = Boolean(worksResult) || entityFilterGroups.length > 0;
+
   let emptyHref = `/search?type=${category}`;
   let emptyLabel: string = t.common.clearAll;
   if (category === "works") {
@@ -232,14 +282,33 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       </section>
 
       <div className="container-edu py-8 lg:py-10">
-        <div className={worksResult ? "grid gap-8 lg:grid-cols-12 lg:gap-10" : ""}>
+        <div className={showFilters ? "grid gap-8 lg:grid-cols-12 lg:gap-10" : ""}>
           {worksResult ? (
             <aside className="min-w-0 lg:col-span-3" aria-label={t.common.filters} data-result-filters="works">
               <WorkFilters params={params} result={worksResult} t={t} />
             </aside>
+          ) : entityFilterGroups.length > 0 ? (
+            <aside className="min-w-0 lg:col-span-3" aria-label={t.common.filters} data-result-filters={category}>
+              <EntityFilters
+                params={params}
+                action="/search"
+                hidden={{
+                  q: q || undefined,
+                  type: category,
+                  sort: paramValues(params, "sort")[0] || undefined,
+                }}
+                clearHref={compactHref("/search", {
+                  q: q || undefined,
+                  type: category,
+                  sort: paramValues(params, "sort")[0] || undefined,
+                })}
+                groups={entityFilterGroups}
+                t={t}
+              />
+            </aside>
           ) : null}
 
-          <div className={worksResult ? "min-w-0 lg:col-span-9" : "min-w-0 max-w-4xl"}>
+          <div className={showFilters ? "min-w-0 lg:col-span-9" : "min-w-0 max-w-4xl"}>
             <div className="flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <p className="text-sm text-charcoal" role="status" aria-live="polite">
