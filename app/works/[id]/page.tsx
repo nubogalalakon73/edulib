@@ -258,7 +258,7 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
               <Link href={relatedHref} className="btn btn-outline btn-md">
                 {t.workCard.relatedWorks}
               </Link>
-              <SaveButton workId={work.id} labels={t.workCard} size="md" title={work.title} authors={authors.map((a) => a.name).join(", ")} year={work.year} url={work.originalUrl ?? null} />
+              <SaveButton workId={work.id} labels={t.workCard} size="md" title={work.title} authors={authors.map((a) => a.name).join(", ")} year={work.year} url={work.originalUrl ?? null} abstract={work.abstract} doi={work.doi} sourceId={work.sourceId} sourceName={source?.name} />
             </div>
 
             <p className="mt-4 max-w-3xl text-xs leading-5 text-muted">

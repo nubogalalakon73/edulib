@@ -129,7 +129,18 @@ export function WorkCard({ work, locale, t }: WorkCardProps) {
             <Link href={relatedHref} className="btn btn-outline btn-sm">
               {t.workCard.relatedWorks}
             </Link>
-            <SaveButton workId={work.id} labels={t.workCard} />
+            <SaveButton
+              workId={work.id}
+              labels={t.workCard}
+              title={work.title}
+              authors={work.authors.map((author) => author.name).join(", ")}
+              year={work.year}
+              url={work.originalUrl ?? null}
+              abstract={work.abstract}
+              doi={work.doi}
+              sourceId={work.sourceId}
+              sourceName={work.sourceName}
+            />
           </div>
         </div>
 

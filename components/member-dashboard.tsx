@@ -5,6 +5,20 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Bookmark, FolderKanban, History, LogOut, Plus } from "lucide-react";
 
+interface SavedWorkMetadata {
+  abstract?: string;
+  doi?: string;
+  sourceId?: string;
+  sourceName?: string;
+  sourceUrl?: string;
+  journalUrl?: string;
+  publisher?: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+  workUrl?: string;
+}
+
 interface SavedWork {
   id: string;
   workKey: string;
@@ -12,6 +26,7 @@ interface SavedWork {
   authors: string;
   year: number | null;
   url: string | null;
+  metadata?: SavedWorkMetadata | null;
   notes: string | null;
 }
 
@@ -33,6 +48,7 @@ export function MemberDashboard({ memberName }: { memberName: string }) {
   const [saved, setSaved] = useState<SavedWork[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [moveTarget, setMoveTarget] = useState<Record<string, string>>({});
+  const [expandedAbstract, setExpandedAbstract] = useState<Record<string, boolean>>({});
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [newCollection, setNewCollection] = useState("");
@@ -69,6 +85,7 @@ export function MemberDashboard({ memberName }: { memberName: string }) {
         authors: work.authors,
         year: work.year,
         url: work.url,
+        metadata: work.metadata ?? {},
       }),
     });
     setLoading(true);
@@ -209,48 +226,93 @@ export function MemberDashboard({ memberName }: { memberName: string }) {
             <p className="mt-3 text-sm text-muted">Belum ada publikasi tersimpan. Simpan dari halaman detail publikasi.</p>
           ) : (
             <ul className="mt-4 space-y-3">
-              {saved.map((w) => (
-                <li key={w.id} className="rounded-lg border border-line bg-white p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[15px] font-semibold text-ink line-clamp-2">{w.title}</p>
-                      <p className="mt-1 text-xs text-muted">{w.authors}{w.year ? ` · ${w.year}` : ""}</p>
-                      {w.url ? (
-                        <a href={w.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-medium text-orange-hover underline">
-                          Buka sumber
-                        </a>
-                      ) : null}
-                      {w.notes ? <p className="mt-2 text-xs text-charcoal italic">{w.notes}</p> : null}
-                      {collections.length > 0 ? (
-                        <div className="mt-2 flex items-center gap-2">
-                          <select
-                            value={moveTarget[w.id] ?? ""}
-                            onChange={(e) => { const v = e.target.value; setMoveTarget((prev) => { const n = Object.assign({}, prev); n[w.id] = v; return n; }); }}
-                            className="rounded-md border border-line bg-white px-2 py-1 text-xs"
-                          >
-                            <option value="">Pindah ke koleksi...</option>
-                            {collections.map((c) => (
-                              <option key={c.id} value={c.id}>{c.name}</option>
-                            ))}
-                          </select>
-                          <button
-                            onClick={() => {
-                              const cid = moveTarget[w.id];
-                              if (cid) moveToCollection(w, cid);
-                            }}
-                            className="text-xs text-orange-hover hover:underline"
-                          >
-                            Pindah
-                          </button>
+              {saved.map((w) => {
+                const meta = w.metadata ?? {};
+                const abstract = typeof meta.abstract === "string" ? meta.abstract : "";
+                const sourceHref = meta.sourceUrl || (meta.sourceId ? `/sources/${meta.sourceId}` : null);
+                const workHref = meta.workUrl || `/works/${w.workKey}`;
+                const externalUrl = w.url || (meta.journalUrl ?? null);
+                const volumeIssue = [meta.volume ? `Vol. ${meta.volume}` : "", meta.issue ? `No. ${meta.issue}` : "", meta.pages].filter(Boolean).join(", ");
+                return (
+                  <li key={w.id} className="rounded-lg border border-line bg-white p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <Link href={workHref} className="text-[15px] font-semibold text-ink line-clamp-2 hover:text-orange-hover">
+                          {w.title}
+                        </Link>
+                        <p className="mt-1 text-xs text-muted">{w.authors}{w.year ? ` · ${w.year}` : ""}</p>
+                        {meta.sourceName || meta.publisher || meta.doi || volumeIssue ? (
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                            {meta.sourceName ? (
+                              sourceHref ? (
+                                <Link href={sourceHref} className="font-medium text-charcoal hover:text-orange-hover">{meta.sourceName}</Link>
+                              ) : (
+                                <span className="font-medium text-charcoal">{meta.sourceName}</span>
+                              )
+                            ) : null}
+                            {meta.publisher ? <span>{meta.publisher}</span> : null}
+                            {volumeIssue ? <span>{volumeIssue}</span> : null}
+                            {meta.doi ? (
+                              <a href={`https://doi.org/${meta.doi}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[11px] text-orange-hover hover:underline">DOI: {meta.doi}</a>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {abstract ? (
+                          <div className="mt-2 rounded-md bg-soft/70 p-2.5">
+                            <p className={`text-xs leading-5 text-charcoal ${expandedAbstract[w.id] ? "" : "line-clamp-3"}`}>{abstract}</p>
+                            {abstract.length > 220 ? (
+                              <button
+                                type="button"
+                                onClick={() => setExpandedAbstract((prev) => ({ ...prev, [w.id]: !prev[w.id] }))}
+                                className="mt-1 text-xs font-medium text-orange-hover hover:underline"
+                              >
+                                {expandedAbstract[w.id] ? "Tampilkan lebih sedikit" : "Baca abstrak lengkap"}
+                              </button>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
+                          <Link href={workHref} className="text-orange-hover hover:underline">Detail publikasi</Link>
+                          {sourceHref ? <Link href={sourceHref} className="text-orange-hover hover:underline">Halaman jurnal</Link> : null}
+                          {externalUrl ? (
+                            <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="text-orange-hover hover:underline">Buka sumber</a>
+                          ) : null}
+                          {meta.journalUrl && meta.journalUrl !== externalUrl ? (
+                            <a href={meta.journalUrl} target="_blank" rel="noopener noreferrer" className="text-orange-hover hover:underline">Situs jurnal</a>
+                          ) : null}
                         </div>
-                      ) : null}
+                        {w.notes ? <p className="mt-2 text-xs text-charcoal italic">{w.notes}</p> : null}
+                        {collections.length > 0 ? (
+                          <div className="mt-2 flex items-center gap-2">
+                            <select
+                              value={moveTarget[w.id] ?? ""}
+                              onChange={(e) => { const v = e.target.value; setMoveTarget((prev) => { const n = Object.assign({}, prev); n[w.id] = v; return n; }); }}
+                              className="rounded-md border border-line bg-white px-2 py-1 text-xs"
+                            >
+                              <option value="">Pindah ke koleksi...</option>
+                              {collections.map((c) => (
+                                <option key={c.id} value={c.id}>{c.name}</option>
+                              ))}
+                            </select>
+                            <button
+                              onClick={() => {
+                                const cid = moveTarget[w.id];
+                                if (cid) moveToCollection(w, cid);
+                              }}
+                              className="text-xs text-orange-hover hover:underline"
+                            >
+                              Pindah
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                      <button onClick={() => unsave(w.id)} className="shrink-0 text-xs text-muted hover:text-red-600">
+                        Hapus
+                      </button>
                     </div>
-                    <button onClick={() => unsave(w.id)} className="shrink-0 text-xs text-muted hover:text-red-600">
-                      Hapus
-                    </button>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

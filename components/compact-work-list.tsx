@@ -79,6 +79,10 @@ export function CompactWorkList({ works, t, locale, cards }: CompactWorkListProp
                   authors={authors.map((author) => author.name).join(", ")}
                   year={work.year}
                   url={work.originalUrl ?? null}
+                  abstract={work.abstract}
+                  doi={work.doi}
+                  sourceId={work.sourceId}
+                  sourceName={card?.sourceName ?? sourceById.get(work.sourceId)?.name}
                 />
               </div>
             </div>

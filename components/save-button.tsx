@@ -24,9 +24,13 @@ interface SaveButtonProps {
   authors?: string;
   year?: number | null;
   url?: string | null;
+  abstract?: string;
+  doi?: string | null;
+  sourceId?: string;
+  sourceName?: string;
 }
 
-export function SaveButton({ workId, labels, size = "sm", title, authors, year, url }: SaveButtonProps) {
+export function SaveButton({ workId, labels, size = "sm", title, authors, year, url, abstract, doi, sourceId, sourceName }: SaveButtonProps) {
   const [saved, setSaved] = useState(false);
   const [isMember, setIsMember] = useState(false);
   const [ready, setReady] = useState(false);
@@ -93,8 +97,13 @@ export function SaveButton({ workId, labels, size = "sm", title, authors, year, 
             title: title ?? workId,
             authors: authors ?? "",
             year: year ?? null,
-            url: url ?? null,
-            metadata: {},
+            url: url ?? (doi ? `https://doi.org/${doi}` : null),
+            metadata: {
+              abstract: abstract ?? undefined,
+              doi: doi ?? undefined,
+              sourceId: sourceId ?? undefined,
+              sourceName: sourceName ?? undefined,
+            },
           }),
         });
         setSaved(true);
