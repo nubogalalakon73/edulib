@@ -18,9 +18,22 @@ export function getDrizzle(): NodePgDatabase {
   if (!connectionString) throw new Error("DATABASE_URL is not configured.");
   const parsed = new URL(connectionString);
   const local = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(parsed.hostname);
+  const sslmode = (parsed.searchParams.get("sslmode") || "").toLowerCase();
   const ca = process.env.DATABASE_SSL_CA?.trim()?.replace(/\\n/g, "\n");
-  if (ca) {
-    for (const param of ["sslmode", "ssl", "sslrootcert"]) parsed.searchParams.delete(param);
+  for (const param of ["sslmode", "ssl", "sslrootcert"]) parsed.searchParams.delete(param);
+  let ssl: false | { ca?: string[]; rejectUnauthorized: boolean };
+  if (local) {
+    ssl = false;
+  } else if (ca) {
+    ssl = { ca: [...rootCertificates, ca], rejectUnauthorized: true };
+  } else if (sslmode === "disable") {
+    ssl = false;
+  } else if (sslmode === "verify-ca" || sslmode === "verify-full") {
+    ssl = { rejectUnauthorized: true };
+  } else {
+    // require / prefer / allow / (unspecified): encrypt without strict cert verification,
+    // matching libpq semantics for managed databases whose CA is not in the default store.
+    ssl = { rejectUnauthorized: false };
   }
   const pool = new Pool({
     connectionString: parsed.toString(),
@@ -28,7 +41,7 @@ export function getDrizzle(): NodePgDatabase {
     idleTimeoutMillis: 5000,
     connectionTimeoutMillis: 3000,
     allowExitOnIdle: true,
-    ssl: local ? false : ca ? { ca: [...rootCertificates, ca], rejectUnauthorized: true } : { rejectUnauthorized: true },
+    ssl,
   });
   pool.on("error", () => console.error("[db] idle connection closed"));
   attachDatabasePool(pool);
