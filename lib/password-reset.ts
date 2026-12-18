@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getDb, type DbClient } from "@/lib/db";
-import { escapeHtml, sendEmail, type SendEmailResult } from "@/lib/email";
+import { escapeHtml, isEmailConfigured, sendEmail, type SendEmailResult } from "@/lib/email";
 import { hashPassword } from "@/lib/member-auth";
 import { SITE_URL } from "@/lib/seo";
 
@@ -102,6 +102,8 @@ export async function requestPasswordReset(
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "invalid_email" };
   const db = deps.db === undefined ? await getDb() : deps.db;
   if (!db) return { ok: false, error: "database_unavailable" };
+  // Say so up front when sending is not set up; this reveals nothing about accounts.
+  if (!deps.send && !isEmailConfigured()) return { ok: false, error: "email_not_configured" };
   const send = deps.send ?? sendEmail;
   const now = deps.now?.() ?? new Date();
 

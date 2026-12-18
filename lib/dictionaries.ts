@@ -535,7 +535,7 @@ export const en = {
   privacy: {
     eyebrow: "Legal",
     title: "Privacy Policy",
-    updated: "Last updated: 18 December 2026 (draft, pending review)",
+    updated: "Last updated: 18 December 2026",
     intro: "This policy explains what information EDULIB (edulib.cc) processes, why, and the choices you have.",
     sections: [
       {
@@ -583,7 +583,7 @@ export const en = {
   terms: {
     eyebrow: "Legal",
     title: "Terms and Conditions",
-    updated: "Last updated: 18 December 2026 (draft, pending review)",
+    updated: "Last updated: 18 December 2026",
     intro: "These terms apply when you use EDULIB, including search, member accounts, and the research workspace.",
     sections: [
       {
@@ -1396,7 +1396,7 @@ export const id: Dictionary = {
   privacy: {
     eyebrow: "Legal",
     title: "Kebijakan Privasi",
-    updated: "Terakhir diperbarui: 18 Desember 2026 (draf, menunggu tinjauan)",
+    updated: "Terakhir diperbarui: 18 Desember 2026",
     intro: "Kebijakan ini menjelaskan informasi apa yang diproses EDULIB (edulib.cc), untuk apa, dan pilihan yang Anda miliki.",
     sections: [
       {
@@ -1444,7 +1444,7 @@ export const id: Dictionary = {
   terms: {
     eyebrow: "Legal",
     title: "Syarat dan Ketentuan",
-    updated: "Terakhir diperbarui: 18 Desember 2026 (draf, menunggu tinjauan)",
+    updated: "Terakhir diperbarui: 18 Desember 2026",
     intro: "Syarat ini berlaku saat Anda memakai EDULIB, termasuk pencarian, akun anggota, dan workspace riset.",
     sections: [
       {
