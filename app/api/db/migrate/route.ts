@@ -40,7 +40,17 @@ export async function POST(request: NextRequest) {
     const result = await ensureSchema();
     return NextResponse.json(result);
   } catch (error) {
-    console.error("EDULIB /api/db/migrate failed", error instanceof Error ? error.message : "unknown_error");
-    return NextResponse.json({ ok: false, error: "migration_failed" }, { status: 500 });
+    const message = error instanceof Error ? error.message : "unknown_error";
+    const cause =
+      error instanceof Error && (error as { cause?: unknown }).cause
+        ? String((error as { cause?: unknown }).cause instanceof Error
+            ? (error as { cause: Error }).cause.message
+            : (error as { cause?: unknown }).cause)
+        : "";
+    console.error("EDULIB /api/db/migrate failed", message, cause);
+    return NextResponse.json(
+      { ok: false, error: cause ? `migration_failed :: ${cause}` : "migration_failed", detail: message },
+      { status: 500 },
+    );
   }
 }
