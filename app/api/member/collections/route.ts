@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   try {
     const rows = await db
       .prepare(
-        "SELECT c.id, c.name, c.description, c.created_at, c.updated_at, COUNT(i.saved_work_id) AS item_count FROM member_collections c LEFT JOIN member_collection_items i ON i.collection_id = c.id WHERE c.member_id = ? GROUP BY c.id, c.name, c.description, c.created_at, c.updated_at ORDER BY c.updated_at DESC",
+        "SELECT c.id, c.name, c.description, c.created_at, c.updated_at, COUNT(i.id) AS item_count FROM member_collections c LEFT JOIN member_collection_items i ON i.collection_id = c.id WHERE c.member_id = ? GROUP BY c.id, c.name, c.description, c.created_at, c.updated_at ORDER BY c.updated_at DESC",
       )
       .bind(member.id)
       .all();
@@ -30,10 +30,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: true, items });
   } catch (error) {
     const message = error instanceof Error ? error.message : "list_failed";
-    const cause = error instanceof Error && (error as { cause?: unknown }).cause
-      ? String((error as { cause?: unknown }).cause instanceof Error ? (error as { cause: Error }).cause.message : (error as { cause?: unknown }).cause)
-      : "";
-    return NextResponse.json({ ok: false, error: cause ? `${message} :: ${cause}` : message }, { status: 500 });
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }
 

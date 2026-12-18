@@ -288,17 +288,23 @@ create table if not exists member_collections (
 );
 
 create table if not exists member_collection_items (
+  id text primary key default (gen_random_uuid()::text),
   collection_id text not null references member_collections (id) on delete cascade,
-  saved_work_id text not null references member_saved_works (id) on delete cascade,
+  work_key text not null,
+  title text not null,
+  authors text not null default '',
+  year integer,
+  url text,
+  metadata text not null default '{}',
   added_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
-  primary key (collection_id, saved_work_id)
+  unique (collection_id, work_key)
 );
 
 create table if not exists member_search_history (
   id text primary key default (gen_random_uuid()::text),
   member_id text not null references members (id) on delete cascade,
   query text not null default '',
-  filters text not null default '{}',
+  result_count integer not null default 0,
   searched_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
 );
 
