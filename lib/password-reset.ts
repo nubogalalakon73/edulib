@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { getDb, type DbClient } from "@/lib/db";
 import { escapeHtml, isEmailConfigured, sendEmail, type SendEmailResult } from "@/lib/email";
 import { hashPassword } from "@/lib/member-auth";
+import { ensureMemberTables } from "@/lib/member-schema";
 import { SITE_URL } from "@/lib/seo";
 
 /** A reset link is valid for one hour and can be used once. */
@@ -10,26 +11,9 @@ export const RESET_TOKEN_TTL_MINUTES = 60;
 export const RESET_REQUEST_COOLDOWN_MINUTES = 2;
 export const MIN_PASSWORD_LENGTH = 8;
 
-const RESET_TABLE_SQL = `
-create table if not exists member_password_resets (
-  token_hash text primary key,
-  member_id text not null references members (id) on delete cascade,
-  expires_at text not null,
-  used_at text,
-  created_at text not null default (to_char(now() at time zone 'utc', 'YYYY-MM-DD HH24:MI:SS'))
-);
-create index if not exists member_password_resets_member_idx on member_password_resets (member_id);
-`;
-
-let tableReady: Promise<void> | null = null;
-
-/** Additive, idempotent: creates the reset-token table on first use. */
+/** Additive, idempotent: creates member and reset-token tables on first use. */
 async function ensureResetTable(db: DbClient): Promise<void> {
-  tableReady ??= db.exec(RESET_TABLE_SQL).then(() => undefined, (error) => {
-    tableReady = null;
-    throw error;
-  });
-  return tableReady;
+  await ensureMemberTables(db);
 }
 
 export function hashResetToken(token: string): string {

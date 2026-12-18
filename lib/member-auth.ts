@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { getDb } from "@/lib/db";
+import { getDb, type DbClient } from "@/lib/db";
+import { ensureMemberTables } from "@/lib/member-schema";
 
 export const MEMBER_SESSION_COOKIE = "edulib_member_session";
 export const MEMBER_SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
@@ -42,13 +43,8 @@ export function verifyPassword(password: string, stored: string): boolean {
   return timingSafeEqual(storedBuf, computed);
 }
 
-async function ensureMemberColumns(db: any): Promise<void> {
-  if (!db) return;
-  try {
-    await db.prepare("ALTER TABLE members ADD COLUMN IF NOT EXISTS orcid text").run();
-  } catch {
-    // Column may already exist or DB may not support IF NOT EXISTS; ignore.
-  }
+async function ensureMemberColumns(db: DbClient): Promise<void> {
+  await ensureMemberTables(db);
 }
 
 export async function createMemberAccount(
@@ -131,6 +127,7 @@ function rowToMember(row: Record<string, unknown>): Member {
 export async function createMemberSession(memberId: string): Promise<string | null> {
   const db = await getDb();
   if (!db) return null;
+  await ensureMemberTables(db);
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + MEMBER_SESSION_MAX_AGE_SECONDS * 1000)
     .toISOString()

@@ -107,6 +107,8 @@ The site-wide top strip and footer (`components/page-sponsor.tsx`) follow the pa
 
 Members can reset a forgotten password at `/member/forgot-password`. `lib/password-reset.ts` stores only a SHA-256 hash of each one-time token in `member_password_resets` (created on first use and by `/api/db/migrate`), expires it after 60 minutes, allows one email per account every 2 minutes, and signs out every session after a reset. The request endpoint answers the same way whether or not an account exists.
 
+`lib/member-schema.ts` creates the member tables (`members`, `member_sessions`, `member_saved_works`, `member_collections`, `member_collection_items`, `member_search_history`, `member_password_resets`) and adds missing member columns additively on first member use. This keeps signup, login, profile and password reset working even when the full schema migration has not been run yet. No existing member data is dropped or reset.
+
 `lib/email.ts` sends through the Resend HTTP API with no extra package. Server-only environment variables:
 
 - `RESEND_API_KEY` (required to send; without it the forgot-password page says email is not active yet)
