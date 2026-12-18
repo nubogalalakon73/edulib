@@ -26,6 +26,10 @@ const safeUrl = (value: unknown): string | null => /^https?:\/\//i.test(text(val
 const cooldown = new Map<string, number>();
 let openAlexKeyCooldownUntil = 0;
 
+// OpenAlex basic paging allows at most 10,000 results (page * per_page <= 10,000).
+export const OPENALEX_MAX_RESULTS = 10_000;
+export const OPENALEX_MAX_PAGE = Math.max(1, Math.floor(OPENALEX_MAX_RESULTS / PER_PAGE));
+
 // Cache successes briefly; honor throttling without hammering the provider.
 export const readAcademicJson = cache(async (input: string): Promise<Json> => {
   const url = new URL(input);
@@ -197,7 +201,7 @@ export interface LiveSearchResult extends DbWorkSearchResult {
 
 export async function searchLiveWorks(params: SearchParams): Promise<LiveSearchResult> {
   const q = paramOne(params,"q").trim().slice(0,500), filters = parseWorkFilters(params);
-  const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params,"page","1"),10)||1));
+  const page = Math.min(OPENALEX_MAX_PAGE, Math.max(1, Number.parseInt(paramOne(params,"page","1"),10)||1));
   const snapshot = (): LiveSearchResult => {
     const result = getWorkSearch(params);
     return { ...result, cards: result.items.map(toWorkCardData), dataMode: "real-snapshot", providerName: "catalog-snapshot", sourceNotice: "Snapshot metadata nyata. API langsung tidak tersedia atau filter diterapkan pada katalog lokal; hasil bukan data demonstrasi." };
@@ -213,7 +217,7 @@ export async function searchLiveWorks(params: SearchParams): Promise<LiveSearchR
     if (items.length !== upstreamItems.length) throw new Error("provider_year_filter_not_honored");
     return ({
     ...base, q, items, base: items, cards: items.map(liveWorkCard), total, page, perPage: PER_PAGE,
-    totalPages: Math.max(1, Math.min(100, Math.ceil(total/PER_PAGE))), filters,
+    totalPages: Math.max(1, Math.min(OPENALEX_MAX_PAGE, Math.ceil(total/PER_PAGE))), filters,
     // Provider queries do not return global facet counts. Show filter options
     // without fabricated counts; real counts appear when a snapshot fallback is used.
     facets: {
@@ -394,7 +398,7 @@ export async function searchLiveSources(params: SearchParams): Promise<EntityRes
   try {
     const q = paramOne(params, "q").trim().slice(0, 300);
     const alphabetical = paramOne(params, "sort") === "alphabetical";
-    const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
+    const page = Math.min(OPENALEX_MAX_PAGE, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
     const oaSelected = paramOne(params, "oa") === "1";
     const doajSelected = paramOne(params, "doaj") === "1";
     const countries = [...new Set(
@@ -427,7 +431,7 @@ export async function searchLiveSources(params: SearchParams): Promise<EntityRes
     const oaCount = oaGroups.find((group) => group.key === "true")?.count;
     const doajCount = doajGroups.find((group) => group.key === "true")?.count;
     return {
-      items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))),
+      items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(OPENALEX_MAX_PAGE, Math.ceil(total / PER_PAGE))),
       providerName: "OpenAlex", dataMode: "live" as const,
       sourceNotice: "Hasil API langsung OpenAlex untuk jurnal. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun, belum disimpan ke Supabase.",
       facets: {
@@ -483,7 +487,7 @@ export async function searchLiveRepositories(params: SearchParams): Promise<Repo
     const q = paramOne(params, "q").trim().slice(0, 300);
     const requested = paramOne(params, "sort");
     const sort: RepositorySearchResult["sort"] = requested === "alphabetical" ? "alphabetical" : requested === "updated" ? "updated" : q ? "relevance" : "publications";
-    const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
+    const page = Math.min(OPENALEX_MAX_PAGE, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
     const snapshotFacets = getRepositorySearch({}).facets;
     const zero = <T extends { value: string }>(list: T[]) => list.map((facet) => ({ value: facet.value, count: 0 }));
     const qs = new URLSearchParams({
@@ -503,7 +507,7 @@ export async function searchLiveRepositories(params: SearchParams): Promise<Repo
       items,
       total,
       page,
-      totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))),
+      totalPages: Math.max(1, Math.min(OPENALEX_MAX_PAGE, Math.ceil(total / PER_PAGE))),
       perPage: PER_PAGE,
       sort,
       facets: {
@@ -633,7 +637,7 @@ export async function searchLiveAuthors(params: SearchParams): Promise<EntityRes
   try {
     const q = paramOne(params, "q").trim().slice(0, 300);
     const alphabetical = paramOne(params, "sort") === "alphabetical";
-    const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
+    const page = Math.min(OPENALEX_MAX_PAGE, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
     const filters: string[] = [];
     if (paramOne(params, "orcid") === "1") filters.push("has_orcid:true");
     const country = paramValues(params, "country").find((value) => /^[A-Za-z]{2}$/.test(value));
@@ -649,7 +653,7 @@ export async function searchLiveAuthors(params: SearchParams): Promise<EntityRes
     const items = array(data.results).map(mapAuthor).filter((author) => author.name);
     const total = num(object(data.meta).count);
     return {
-      items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))),
+      items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(OPENALEX_MAX_PAGE, Math.ceil(total / PER_PAGE))),
       providerName: "OpenAlex", dataMode: "live" as const,
       sourceNotice: "Hasil API langsung OpenAlex untuk penulis. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun, belum disimpan ke Supabase.",
     };
@@ -673,7 +677,7 @@ export async function searchLiveInstitutions(params: SearchParams): Promise<Enti
   try {
     const q = paramOne(params, "q").trim().slice(0, 300);
     const alphabetical = paramOne(params, "sort") === "alphabetical";
-    const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
+    const page = Math.min(OPENALEX_MAX_PAGE, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
     const types = [...new Set(
       paramValues(params, "itype").filter((value): value is typeof INSTITUTION_TYPE_VALUES[number] =>
         (INSTITUTION_TYPE_VALUES as readonly string[]).includes(value),
@@ -707,7 +711,7 @@ export async function searchLiveInstitutions(params: SearchParams): Promise<Enti
     const total = num(object(data.meta).count);
     const allowedTypes = new Set<string>(INSTITUTION_TYPE_VALUES);
     return {
-      items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))),
+      items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(OPENALEX_MAX_PAGE, Math.ceil(total / PER_PAGE))),
       providerName: "OpenAlex", dataMode: "live" as const,
       sourceNotice: "Hasil API langsung OpenAlex untuk institusi. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun, belum disimpan ke Supabase.",
       facets: {

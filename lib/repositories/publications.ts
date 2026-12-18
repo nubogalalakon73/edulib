@@ -1,6 +1,6 @@
 import { getReferenceWindow, isRecentPublication, openAlexYearFilter } from "@/lib/reference-policy";
 import { paramInt, paramOne, PER_PAGE } from "@/lib/queries";
-import { liveWorkCard, mapLiveOpenAlex, readAcademicJson } from "@/lib/providers/live";
+import { liveWorkCard, mapLiveOpenAlex, OPENALEX_MAX_PAGE, readAcademicJson } from "@/lib/providers/live";
 import type { RepositoryWorksBundle } from "@/lib/db/repositories";
 import type { SearchParams, WorkType } from "@/lib/types";
 
@@ -13,7 +13,7 @@ export async function getRepositoryWorksFromOpenAlex(repositoryId: string, param
   const q = paramOne(params, "q").trim().slice(0, 500);
   const year = paramOne(params, "year");
   const type = paramOne(params, "type");
-  const page = Math.min(100, Math.max(1, paramInt(params, "page", 1)));
+  const page = Math.min(OPENALEX_MAX_PAGE, Math.max(1, paramInt(params, "page", 1)));
   const sort = paramOne(params, "sort") === "newest" ? "newest" : "relevance";
   const window = getReferenceWindow();
   const base: RepositoryWorksBundle = {
@@ -41,7 +41,7 @@ export async function getRepositoryWorksFromOpenAlex(repositoryId: string, param
       ...base, totalAll: total, total,
       cards: works.map(liveWorkCard),
       types: base.types as WorkType[],
-      totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))),
+      totalPages: Math.max(1, Math.min(OPENALEX_MAX_PAGE, Math.ceil(total / PER_PAGE))),
     };
   } catch {
     return { ...base, unavailable: true, sourceNotice: `Daftar publikasi ${window.label} sedang tidak dapat diambil dari OpenAlex. Ini bukan berarti repositori tidak memiliki publikasi; gunakan tautan situs sumber.` };

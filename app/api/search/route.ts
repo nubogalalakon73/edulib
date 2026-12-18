@@ -2,7 +2,7 @@ import { repositoryApiRecord } from "@/lib/repositories/metadata";
 import type { Repository } from "@/lib/types";
 import { getReferenceWindow, isRecentPublication } from "@/lib/reference-policy";
 import { getCatalogMode } from "@/lib/catalog-mode";
-import { liveProvider } from "@/lib/providers/live";
+import { liveProvider, OPENALEX_MAX_PAGE } from "@/lib/providers/live";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   getActiveProvider,
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if (query.length > 500 || page > 100) return NextResponse.json({ ok: false, error: "invalid_search_bounds" }, { status: 400 });
+  if (query.length > 500 || page > OPENALEX_MAX_PAGE) return NextResponse.json({ ok: false, error: "invalid_search_bounds" }, { status: 400 });
   const filters: Record<string, string | string[]> = {};
   for (const key of FILTER_KEYS) {
     const values = searchParams.getAll(key);
