@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
-import { cumlaudeReferralUrl, type SponsorCreative } from "@/lib/marketing";
+import { creativeForPage, cumlaudeReferralUrl, type SponsorCreative } from "@/lib/marketing";
 import type { Dictionary } from "@/lib/dictionaries";
 
 /**
@@ -72,13 +72,8 @@ export function allowedToShow(state: NudgeState, session: SessionState, now: num
   return state.shown.filter((at) => now - at < 7 * DAY).length < 2;
 }
 
-export function creativeForPath(pathname: string): SponsorCreative {
-  if (pathname.startsWith("/sources/")) return "jurnal";
-  if (pathname.startsWith("/institutions/")) return "institusi";
-  if (pathname.startsWith("/authors/")) return "peneliti";
-  if (pathname.startsWith("/repositories")) return "naskah-lama";
-  if (pathname.startsWith("/works/")) return "kutip";
-  return "umum";
+export function creativeForPath(pathname: string, params: { type?: string | null; q?: string | null } = {}): SponsorCreative {
+  return creativeForPage(pathname, params);
 }
 
 function isTyping(): boolean {
@@ -142,7 +137,8 @@ export function SponsorNudge({ label, close, dialogLabel, creatives }: SponsorNu
     const tryShow = () => {
       if (done) return;
       if (isTyping()) return;
-      done = show(creativeForPath(pathname)) || done;
+      const search = new URLSearchParams(window.location.search);
+      done = show(creativeForPath(pathname, { type: search.get("type"), q: search.get("q") })) || done;
     };
 
     let timer = window.setTimeout(function attempt() {

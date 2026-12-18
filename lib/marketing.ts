@@ -126,6 +126,27 @@ export function pickCreative(
   return pool[Math.min(pool.length - 1, Math.max(0, index))];
 }
 
+/**
+ * The lead creative for the page being viewed, from its path and (on search
+ * pages) its type and query. Runs where the page renders; only the creative id
+ * ever reaches Cumlaude.
+ */
+export function creativeForPage(pathname: string, params: { type?: string | null; q?: string | null } = {}): SponsorCreative {
+  if (pathname === "/search") {
+    const type = params.type ?? "works";
+    if (type === "sources") return "jurnal";
+    if (type === "institutions") return "institusi";
+    if (type === "authors") return "peneliti";
+    return intentFromQuery(params.q) ?? (params.q ? "kutip" : "umum");
+  }
+  if (pathname.startsWith("/sources/")) return "jurnal";
+  if (pathname.startsWith("/institutions/")) return "institusi";
+  if (pathname.startsWith("/authors/")) return "peneliti";
+  if (pathname.startsWith("/repositories")) return intentFromQuery(params.q) ?? "naskah-lama";
+  if (pathname.startsWith("/works/")) return "kutip";
+  return "umum";
+}
+
 /** Fixed attribution only: never transmit search terms, titles, names or PDFs. */
 export function cumlaudeReferralUrl(placement: SponsorPlacement, creative?: SponsorCreative): string {
   const url = new URL(creative ? SPONSOR_CREATIVES[creative] : "/", CUMLAUDE_ORIGIN);

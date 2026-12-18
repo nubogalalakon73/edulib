@@ -1,6 +1,6 @@
-import { SponsoredBanner } from "@/components/sponsored-banner";
+import { Suspense } from "react";
+import { PageSponsor } from "@/components/page-sponsor";
 import { SponsorNudge } from "@/components/sponsor-nudge";
-import { pickCreative } from "@/lib/marketing";
 import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
@@ -57,7 +57,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         <DataSourceBar locale={locale} />
         <SiteHeader locale={locale} labels={t.nav} />
-        <SponsoredBanner t={t} placement="site-header" variant="strip" creative={pickCreative("strip")} />
+        <Suspense fallback={null}>
+          <PageSponsor
+            placement="site-header"
+            variant="strip"
+            label={t.sponsored.label}
+            partner={t.sponsored.partner}
+            note={t.sponsored.note}
+            creatives={t.sponsored.creatives}
+          />
+        </Suspense>
         <main id="main" className="flex-1">
           {children}
         </main>

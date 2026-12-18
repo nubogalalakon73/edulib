@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fetchDiscoveryCoverage, getCoverageSnapshot } from "@/lib/coverage";
-import { CONTEXT_ROTATION, CUMLAUDE_ORIGIN, SPONSOR_CREATIVES, SPONSOR_CREATIVE_IDS, SPONSOR_PLACEMENTS, cumlaudeReferralUrl, intentFromQuery, pickCreative, rotationFor, ROTATION_FOLLOW_UPS } from "@/lib/marketing";
+import { CONTEXT_ROTATION, CUMLAUDE_ORIGIN, SPONSOR_CREATIVES, SPONSOR_CREATIVE_IDS, SPONSOR_PLACEMENTS, cumlaudeReferralUrl, intentFromQuery, pickCreative, rotationFor, ROTATION_FOLLOW_UPS, creativeForPage } from "@/lib/marketing";
 import { allowedToShow, creativeForPath } from "@/components/sponsor-nudge";
 import { SponsoredBanner } from "@/components/sponsored-banner";
 import { getDictionary } from "@/lib/dictionaries";
@@ -133,6 +133,16 @@ async function main() {
     assert.ok(markup.includes('data-sponsor-creative="skripsi"'), "server render starts on the lead creative");
     assert.ok(markup.includes('tabindex="-1"'), "hidden slides are out of the tab order");
   }
+  assert.equal(creativeForPage("/search", { type: "sources" }), "jurnal");
+  assert.equal(creativeForPage("/search", { type: "institutions" }), "institusi");
+  assert.equal(creativeForPage("/search", { type: "authors" }), "peneliti");
+  assert.equal(creativeForPage("/search", { q: "skripsi tipografi" }), "skripsi");
+  assert.equal(creativeForPage("/search", { type: "works", q: "desain" }), "kutip");
+  assert.equal(creativeForPage("/search", {}), "umum");
+  assert.equal(creativeForPage("/works/W1"), "kutip");
+  assert.equal(creativeForPage("/repositories"), "naskah-lama");
+  assert.equal(creativeForPage("/about"), "umum");
+  assert.equal(creativeForPath("/search", { type: "sources" }), "jurnal");
   console.log("Dynamic promotions: topic matching, rotation, whitelisted landing pages, ID/EN copy and nudge frequency caps passed");
 
   assert.equal(SITE_URL, "https://edulib.cc");
