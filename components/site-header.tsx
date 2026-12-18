@@ -32,7 +32,28 @@ function HeaderInner({ locale, labels }: SiteHeaderProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
+  const [member, setMember] = useState<{ name: string } | null>(null);
   const category = searchParams.get("type") ?? "works";
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/member/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (data?.ok && data.member) {
+          setMember({ name: data.member.name || data.member.email });
+        } else {
+          setMember(null);
+        }
+      })
+      .catch(() => {
+        if (active) setMember(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setOpen(false), 0);
@@ -96,9 +117,18 @@ function HeaderInner({ locale, labels }: SiteHeaderProps) {
 
         <div className="flex items-center justify-end gap-3 justify-self-end sm:gap-4">
           <LanguageSwitcher locale={locale} />
-          <Link href="/signin" className="btn btn-outline btn-sm hidden lg:inline-flex">
-            {labels.signIn}
-          </Link>
+          {member ? (
+            <div className="hidden items-center gap-2 lg:flex">
+              <span className="text-xs text-muted">{member.name}</span>
+              <Link href="/member" className="btn btn-outline btn-sm">
+                Ruang Riset
+              </Link>
+            </div>
+          ) : (
+            <Link href="/signin" className="btn btn-outline btn-sm hidden lg:inline-flex">
+              {labels.signIn}
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
@@ -138,9 +168,15 @@ function HeaderInner({ locale, labels }: SiteHeaderProps) {
               })}
             </ul>
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4 lg:hidden">
-              <Link href="/signin" className="btn btn-dark btn-md flex-1">
-                {labels.signIn}
-              </Link>
+              {member ? (
+                <Link href="/member" className="btn btn-dark btn-md flex-1">
+                  Ruang Riset
+                </Link>
+              ) : (
+                <Link href="/signin" className="btn btn-dark btn-md flex-1">
+                  {labels.signIn}
+                </Link>
+              )}
               <LanguageSwitcher locale={locale} />
             </div>
           </nav>
