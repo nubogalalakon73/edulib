@@ -52,7 +52,17 @@ Run `node --test tests/*.test.mjs`, `npm exec eslint -- .`, `npx next typegen`, 
 - `/works/w-001` is 404, never a renamed fixture.
 - `/repositories` lists real institution/repository names and does not claim OAI verification.
 
-Sinta still requires confirmed, authorized access and a verified API contract; no Sinta connectivity is claimed by this release. Crossref/DOAJ/OpenAlex ingestion and read-only live search are separate operations.
+SINTA accreditation is imported from uploaded ministry-decree Excel/CSV files (`.xlsx`, `.xls`, `.csv`) through the admin dashboard. No live SINTA API connectivity is claimed. Journal accreditation rows are stored separately and are not added to the public article search. Crossref/DOAJ/OpenAlex ingestion and read-only live search are separate operations.
+
+## Admin backend dashboard (initial version)
+
+The protected `/dashboard` page has three tabs:
+
+1. **Status database & sumber** (`GET /api/admin/status`, optional `?probe=1`): database connectivity, schema migration status, catalog mode, active publication window, demo vs real counts, last sync status, per-source configuration/last-run status, metadata warnings, and freeze-time caveats. Every count includes its scope, source and update time. Source status without `probe=1` is based on configuration and stored run records, not a live check.
+2. **Impor Excel SINTA**: upload → preview → review warnings → check confirmation → import. Preview returns a 30-minute HMAC token bound to the file's SHA-256 and filename (`POST /api/admin/sinta/preview`). `POST /api/admin/sinta/import` requires that token and `confirm=1`; otherwise it returns 428/409/400. Rows with missing or suspicious fields are flagged for review, not silently dropped, and conflicting rows are never merged. Limits: 5 MB, 5,000 rows per import, 5 imports/minute per operator channel.
+3. **Laporan & provenance** (`GET /api/admin/sinta`): stored accreditations, recent import batches with inserted/updated/skipped/failed counts and failure reasons, batch ID, file hash/size, sheet, actor, duration, plus an audit trail.
+
+Import runs go to `sinta_import_runs`; preview and import actions go to `admin_audit_log` (no passwords, tokens or secrets are stored). `/api/admin/ingest` and `/api/db/migrate` remain authenticated and now also have in-memory rate limits. Member management, catalog correction, duplicate review and OAI-PMH configuration are planned for later phases.
 
 ### Optional policy integration checks
 

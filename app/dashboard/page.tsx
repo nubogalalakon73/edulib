@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     locale,
     title: "Dashboard Admin",
-    description: "Unggah data akreditasi jurnal Sinta dari SK Kementerian.",
+    description: "Status database dan sumber, impor Excel SINTA, laporan impor, dan provenance.",
     path: "/dashboard",
     noIndex: true,
   });

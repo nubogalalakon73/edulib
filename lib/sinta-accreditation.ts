@@ -17,6 +17,8 @@ export interface SintaAccreditationRecord {
   decreeNumber: string | null;
   decreeYear: number | null;
   sourceUrl: string | null;
+  warnings: string[];
+  needsReview: boolean;
   raw: string;
 }
 
@@ -27,7 +29,12 @@ export interface SintaParseResult {
   totalDataRows: number;
   rows: SintaAccreditationRecord[];
   errors: string[];
+  /** Duplicate rows inside the workbook that were not stored. */
   skipped: number;
+  /** Rows rejected because required values were missing or invalid. */
+  failed: number;
+  /** Valid rows that need a reviewer to check incomplete or ambiguous fields. */
+  reviewRows: number;
 }
 
 type Field =
@@ -198,6 +205,37 @@ function normalizeIssn(value: string): string {
   return value.replace(/[^0-9Xx]/g, "").toUpperCase();
 }
 
+/** A normalized ISSN has 8 characters; the last one is a digit or X. */
+function isValidIssn(value: string): boolean {
+  return /^\d{7}[\dX]$/.test(value);
+}
+
+function rowWarnings(input: {
+  journalName: string;
+  issn: string | null;
+  eissn: string | null;
+  decreeNumber: string | null;
+  decreeYear: number | null;
+  sourceUrl: string | null;
+  rawDecreeYear: string;
+  rawSourceUrl: string;
+}): string[] {
+  const warnings: string[] = [];
+  if (!input.issn && !input.eissn) warnings.push("ISSN dan e-ISSN kosong");
+  if (input.issn && !isValidIssn(input.issn)) warnings.push("Format ISSN tidak lazim");
+  if (input.eissn && !isValidIssn(input.eissn)) warnings.push("Format e-ISSN tidak lazim");
+  if (!input.decreeNumber) warnings.push("Nomor SK kosong");
+  if (!input.rawDecreeYear) warnings.push("Tahun SK kosong");
+  else if (input.decreeYear === null) warnings.push("Tahun SK tidak valid");
+  else if (input.decreeYear < 2000 || input.decreeYear > new Date().getUTCFullYear() + 1) {
+    warnings.push("Tahun SK di luar rentang wajar");
+  }
+  if (!input.rawSourceUrl) warnings.push("Sumber dokumen kosong");
+  else if (!input.sourceUrl) warnings.push("URL sumber dokumen tidak valid");
+  if (input.journalName.length < 3) warnings.push("Nama jurnal terlalu pendek");
+  return warnings;
+}
+
 function rankDigit(char: string | undefined): string | null {
   if (!char) return null;
   if (char === "L" || char === "l" || char === "I") return "1";
@@ -290,6 +328,7 @@ export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParse
   const allErrors: string[] = [];
   let totalDataRows = 0;
   let skipped = 0;
+  let failed = 0;
   let firstHeader: { sheetName: string; headers: string[]; detectedColumns: string[] } | null = null;
   let firstNonEmpty: { sheetName: string; row: unknown[] } | null = null;
 
@@ -345,19 +384,19 @@ export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParse
         if (row.every((cell) => cellText(cell) === "")) continue;
         totalDataRows += 1;
         if (allRows.length >= 20000) {
-          allErrors.push(`Baris ${r + 1}: melewati batas 20000 baris.`);
-          skipped += 1;
+          failed += 1;
+          if (allErrors.length < 50) allErrors.push(`Baris ${r + 1}: melewati batas 20000 baris.`);
           continue;
         }
         const journalName = cellText(valueAt(row, "journalName"));
         const rank = normalizeSintaRank(valueAt(row, "rank"));
         if (!journalName) {
-          skipped += 1;
+          failed += 1;
           if (allErrors.length < 50) allErrors.push(`Baris ${r + 1}: nama jurnal kosong.`);
           continue;
         }
         if (!rank) {
-          skipped += 1;
+          failed += 1;
           if (allErrors.length < 50) {
             allErrors.push(`Baris ${r + 1}: peringkat Sinta tidak dikenali (${cellText(valueAt(row, "rank")) || "kosong"}).`);
           }
@@ -383,6 +422,16 @@ export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParse
           continue;
         }
         seenIds.add(id);
+        const warnings = rowWarnings({
+          journalName,
+          issn: issnRaw || null,
+          eissn: eissnRaw || null,
+          decreeNumber,
+          decreeYear,
+          sourceUrl,
+          rawDecreeYear: yearRaw,
+          rawSourceUrl: sourceUrlRaw,
+        });
         const record: SintaAccreditationRecord = {
           id,
           journalName,
@@ -392,6 +441,8 @@ export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParse
           decreeNumber,
           decreeYear,
           sourceUrl,
+          warnings,
+          needsReview: warnings.length > 0,
           raw: JSON.stringify({
             row: r + 1,
             sheet: candidateSheetName,
@@ -402,6 +453,7 @@ export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParse
             decreeNumber,
             decreeYear,
             sourceUrl,
+            warnings,
           }),
         };
         allRows.push(record);
@@ -420,6 +472,35 @@ export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParse
     throw new Error(`Kolom wajib tidak ditemukan. Pastikan ada header nama jurnal dan peringkat Sinta.${detail}`);
   }
 
+  // Flag conflicting rows for the same journal and identifier. Never merge or
+  // discard them automatically: a reviewer decides which decree is correct.
+  const groups = new Map<string, SintaAccreditationRecord[]>();
+  for (const record of allRows) {
+    const key = `${record.journalName.toLowerCase()}|${record.eissn || record.issn || ""}`;
+    const list = groups.get(key) ?? [];
+    list.push(record);
+    groups.set(key, list);
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const signatures = new Set(
+      group.map((record) => `${record.rank}|${record.decreeNumber ?? ""}|${record.decreeYear ?? ""}`),
+    );
+    if (signatures.size < 2) continue;
+    for (const record of group) {
+      const message = "Ada baris lain dengan jurnal dan identitas sama tetapi peringkat/SK berbeda";
+      if (!record.warnings.includes(message)) record.warnings.push(message);
+      record.needsReview = true;
+      try {
+        const raw = JSON.parse(record.raw) as Record<string, unknown>;
+        raw.warnings = record.warnings;
+        record.raw = JSON.stringify(raw);
+      } catch {
+        // Keep the original raw JSON when it cannot be parsed.
+      }
+    }
+  }
+
   return {
     sheetName: firstHeader?.sheetName ?? workbook.SheetNames[0],
     headers: firstHeader?.headers ?? [],
@@ -428,5 +509,7 @@ export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParse
     rows: allRows,
     errors: allErrors,
     skipped,
+    failed,
+    reviewRows: allRows.filter((record) => record.needsReview).length,
   };
 }

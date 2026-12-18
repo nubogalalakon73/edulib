@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { DbClient } from "@/lib/db";
 import type { SintaAccreditationRecord } from "@/lib/sinta-accreditation";
 
@@ -26,94 +27,267 @@ const ENSURE_TABLES = [
     errors text not null default '[]',
     created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
   )`,
+  `ALTER TABLE sinta_import_runs ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'sinta_excel'`,
+  `ALTER TABLE sinta_import_runs ADD COLUMN IF NOT EXISTS batch_id text`,
+  `ALTER TABLE sinta_import_runs ADD COLUMN IF NOT EXISTS file_sha256 text`,
+  `ALTER TABLE sinta_import_runs ADD COLUMN IF NOT EXISTS file_size integer NOT NULL DEFAULT 0`,
+  `ALTER TABLE sinta_import_runs ADD COLUMN IF NOT EXISTS sheet_name text`,
+  `ALTER TABLE sinta_import_runs ADD COLUMN IF NOT EXISTS headers text NOT NULL DEFAULT '[]'`,
+  `ALTER TABLE sinta_import_runs ADD COLUMN IF NOT EXISTS actor text NOT NULL DEFAULT 'admin'`,
+  `ALTER TABLE sinta_import_runs ADD COLUMN IF NOT EXISTS failed integer NOT NULL DEFAULT 0`,
+  `ALTER TABLE sinta_import_runs ADD COLUMN IF NOT EXISTS duration_ms integer NOT NULL DEFAULT 0`,
+  `ALTER TABLE sinta_import_runs ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'completed'`,
 ];
 
 async function ensureSintaTables(db: DbClient): Promise<void> {
-  for (const sql of ENSURE_TABLES) await db.exec(sql);
+  for (const statement of ENSURE_TABLES) await db.exec(statement);
 }
 
 export interface SintaImportStats {
+  runId: number | null;
+  batchId: string;
+  source: "sinta_excel";
+  filename: string;
+  sheetName: string | null;
+  totalRows: number;
+  inserted: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  errors: string[];
+  status: "completed" | "failed";
+  durationMs: number;
+  fileSha256: string | null;
+  fileSize: number;
+  headers: string[];
+  actor: string;
+  createdAt: string | null;
+}
+
+export interface SintaImportMeta {
+  filename: string;
+  sheetName: string | null;
+  headers: string[];
+  skipped: number;
+  failed: number;
+  errors: string[];
+  fileSha256: string;
+  fileSize: number;
+  actor: string;
+}
+
+function safeErrorMessage(error: unknown): string {
+  const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  return raw
+    .replace(/postgres(?:ql)?:\/\/\S+/gi, "[redacted-url]")
+    .slice(0, 300);
+}
+
+/**
+ * Import reviewed SINTA accreditation rows. A running row is stored before the
+ * upserts and updated afterwards, so failed batches keep their provenance too.
+ */
+export async function importSintaAccreditations(
+  db: DbClient,
+  rows: SintaAccreditationRecord[],
+  meta: SintaImportMeta,
+): Promise<SintaImportStats> {
+  await ensureSintaTables(db);
+  const startedAt = Date.now();
+  const batchId = `sinta-${startedAt}-${randomBytes(4).toString("hex")}`;
+  const totalRows = rows.length + meta.skipped + meta.failed;
+  const errors = meta.errors.slice(0, 50);
+  const insertedRun = (await db
+    .prepare(
+      `INSERT INTO sinta_import_runs
+         (filename, total_rows, inserted, updated, skipped, failed, errors, source, batch_id,
+          file_sha256, file_size, sheet_name, headers, actor, duration_ms, status)
+       VALUES (?, ?, 0, 0, ?, ?, ?, 'sinta_excel', ?, ?, ?, ?, ?, ?, 0, 'running')
+       RETURNING id, created_at`,
+    )
+    .bind(
+      meta.filename,
+      totalRows,
+      meta.skipped,
+      meta.failed,
+      JSON.stringify(errors),
+      batchId,
+      meta.fileSha256,
+      meta.fileSize,
+      meta.sheetName,
+      JSON.stringify(meta.headers.slice(0, 60)),
+      meta.actor,
+    )
+    .first()) as { id?: number | string; created_at?: string } | null;
+  const runId = insertedRun?.id === undefined ? null : Number(insertedRun.id);
+
+  let inserted = 0;
+  let updated = 0;
+  let processed = 0;
+  try {
+    for (const row of rows) {
+      const result = (await db
+        .prepare(
+          `INSERT INTO sinta_journal_accreditations
+             (id, journal_name, issn, eissn, rank, decree_number, decree_year, source_url, raw, imported_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, to_char(now(), 'YYYY-MM-DD HH24:MI:SS'), to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
+           ON CONFLICT(id) DO UPDATE SET
+             journal_name = excluded.journal_name,
+             issn = excluded.issn,
+             eissn = excluded.eissn,
+             rank = excluded.rank,
+             decree_number = excluded.decree_number,
+             decree_year = excluded.decree_year,
+             source_url = excluded.source_url,
+             raw = excluded.raw,
+             imported_at = excluded.imported_at,
+             updated_at = excluded.updated_at
+           RETURNING (xmax = 0) AS inserted`,
+        )
+        .bind(
+          row.id,
+          row.journalName,
+          row.issn,
+          row.eissn,
+          row.rank,
+          row.decreeNumber,
+          row.decreeYear,
+          row.sourceUrl,
+          row.raw,
+        )
+        .first()) as { inserted?: boolean } | null;
+      processed += 1;
+      if (result?.inserted) inserted += 1;
+      else updated += 1;
+    }
+  } catch (error) {
+    const failure = safeErrorMessage(error);
+    const failedCount = meta.failed + (rows.length - processed);
+    const failedErrors = [...errors.slice(0, 49), `Impor berhenti: ${failure}`];
+    const durationMs = Date.now() - startedAt;
+    if (runId !== null) {
+      try {
+        await db
+          .prepare(
+            `UPDATE sinta_import_runs
+             SET inserted = ?, updated = ?, failed = ?, errors = ?, duration_ms = ?, status = 'failed'
+             WHERE id = ?`,
+          )
+          .bind(inserted, updated, failedCount, JSON.stringify(failedErrors), durationMs, runId)
+          .run();
+      } catch {
+        console.error("[sinta] failed to update failed import run", batchId);
+      }
+    }
+    throw new Error(`SINTA import failed (${batchId}): ${failure}`);
+  }
+
+  const durationMs = Date.now() - startedAt;
+  if (runId !== null) {
+    await db
+      .prepare(
+        `UPDATE sinta_import_runs
+         SET inserted = ?, updated = ?, duration_ms = ?, status = 'completed'
+         WHERE id = ?`,
+      )
+      .bind(inserted, updated, durationMs, runId)
+      .run();
+  }
+
+  return {
+    runId,
+    batchId,
+    source: "sinta_excel",
+    filename: meta.filename,
+    sheetName: meta.sheetName,
+    totalRows,
+    inserted,
+    updated,
+    skipped: meta.skipped,
+    failed: meta.failed,
+    errors,
+    status: "completed",
+    durationMs,
+    fileSha256: meta.fileSha256,
+    fileSize: meta.fileSize,
+    headers: meta.headers.slice(0, 60),
+    actor: meta.actor,
+    createdAt: insertedRun?.created_at ? String(insertedRun.created_at) : null,
+  };
+}
+
+export interface SintaImportRun {
+  id: number;
+  batchId: string | null;
+  source: string;
   filename: string;
   totalRows: number;
   inserted: number;
   updated: number;
   skipped: number;
+  failed: number;
   errors: string[];
+  status: string;
+  durationMs: number;
+  fileSha256: string | null;
+  fileSize: number;
+  sheetName: string | null;
+  headers: string[];
+  actor: string;
+  createdAt: string;
 }
 
-export async function importSintaAccreditations(
-  db: DbClient,
-  rows: SintaAccreditationRecord[],
-  meta: { filename: string; skipped: number; errors: string[] },
-): Promise<SintaImportStats> {
-  await ensureSintaTables(db);
-  let inserted = 0;
-  let updated = 0;
-  for (const row of rows) {
-    const result = (await db
-      .prepare(
-        `INSERT INTO sinta_journal_accreditations
-           (id, journal_name, issn, eissn, rank, decree_number, decree_year, source_url, raw, imported_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, to_char(now(), 'YYYY-MM-DD HH24:MI:SS'), to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
-         ON CONFLICT(id) DO UPDATE SET
-           journal_name = excluded.journal_name,
-           issn = excluded.issn,
-           eissn = excluded.eissn,
-           rank = excluded.rank,
-           decree_number = excluded.decree_number,
-           decree_year = excluded.decree_year,
-           source_url = excluded.source_url,
-           raw = excluded.raw,
-           imported_at = excluded.imported_at,
-           updated_at = excluded.updated_at
-         RETURNING (xmax = 0) AS inserted`,
-      )
-      .bind(
-        row.id,
-        row.journalName,
-        row.issn,
-        row.eissn,
-        row.rank,
-        row.decreeNumber,
-        row.decreeYear,
-        row.sourceUrl,
-        row.raw,
-      )
-      .first()) as { inserted?: boolean } | null;
-    if (result?.inserted) inserted += 1;
-    else updated += 1;
+function parseJsonArray(value: unknown): string[] {
+  try {
+    const parsed = JSON.parse(String(value ?? "[]"));
+    return Array.isArray(parsed) ? parsed.map((item) => String(item)) : [];
+  } catch {
+    return [];
   }
+}
 
-  const errors = meta.errors.slice(0, 50);
-  const stats: SintaImportStats = {
-    filename: meta.filename,
-    totalRows: rows.length + meta.skipped,
-    inserted,
-    updated,
-    skipped: meta.skipped,
-    errors,
+function rowToRun(row: Record<string, unknown>): SintaImportRun {
+  return {
+    id: Number(row.id ?? 0),
+    batchId: row.batch_id ? String(row.batch_id) : null,
+    source: String(row.source ?? "sinta_excel"),
+    filename: String(row.filename ?? ""),
+    totalRows: Number(row.total_rows ?? 0),
+    inserted: Number(row.inserted ?? 0),
+    updated: Number(row.updated ?? 0),
+    skipped: Number(row.skipped ?? 0),
+    failed: Number(row.failed ?? 0),
+    errors: parseJsonArray(row.errors),
+    status: String(row.status ?? "completed"),
+    durationMs: Number(row.duration_ms ?? 0),
+    fileSha256: row.file_sha256 ? String(row.file_sha256) : null,
+    fileSize: Number(row.file_size ?? 0),
+    sheetName: row.sheet_name ? String(row.sheet_name) : null,
+    headers: parseJsonArray(row.headers),
+    actor: String(row.actor ?? "admin"),
+    createdAt: String(row.created_at ?? ""),
   };
-  await db
+}
+
+export async function getSintaImportRuns(db: DbClient, limit = 25): Promise<SintaImportRun[]> {
+  await ensureSintaTables(db);
+  const safeLimit = Math.min(Math.max(Math.trunc(limit) || 25, 1), 100);
+  const result = await db
     .prepare(
-      `INSERT INTO sinta_import_runs (filename, total_rows, inserted, updated, skipped, errors)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `SELECT id, filename, total_rows, inserted, updated, skipped, failed, errors, source, batch_id,
+              file_sha256, file_size, sheet_name, headers, actor, duration_ms, status, created_at
+       FROM sinta_import_runs ORDER BY id DESC LIMIT ?`,
     )
-    .bind(
-      meta.filename,
-      stats.totalRows,
-      stats.inserted,
-      stats.updated,
-      stats.skipped,
-      JSON.stringify(errors),
-    )
-    .run();
-  return stats;
+    .bind(safeLimit)
+    .all();
+  return ((result.results ?? []) as Array<Record<string, unknown>>).map(rowToRun);
 }
 
 export interface SintaAccreditationSummary {
   total: number;
+  lastImportedAt: string | null;
   byRank: Array<{ rank: string; count: number }>;
-  recentRuns: Array<Record<string, unknown>>;
+  recentRuns: SintaImportRun[];
   recentRows: Array<{
     journalName: string;
     issn: string | null;
@@ -121,6 +295,7 @@ export interface SintaAccreditationSummary {
     rank: string;
     decreeNumber: string | null;
     decreeYear: number | null;
+    sourceUrl: string | null;
     updatedAt: string | null;
   }>;
 }
@@ -132,20 +307,15 @@ export async function getSintaAccreditationSummary(
   await ensureSintaTables(db);
   const safeLimit = Math.min(Math.max(Math.trunc(limit) || 25, 1), 100);
   const totalRow = (await db
-    .prepare("SELECT COUNT(*) AS total FROM sinta_journal_accreditations")
-    .first()) as { total?: number | string } | null;
+    .prepare("SELECT COUNT(*) AS total, MAX(updated_at) AS last_imported_at FROM sinta_journal_accreditations")
+    .first()) as { total?: number | string; last_imported_at?: string | null } | null;
   const rankRes = await db
     .prepare("SELECT rank, COUNT(*) AS count FROM sinta_journal_accreditations GROUP BY rank ORDER BY rank ASC")
     .all();
-  const runsRes = await db
-    .prepare(
-      `SELECT id, filename, total_rows, inserted, updated, skipped, created_at
-       FROM sinta_import_runs ORDER BY id DESC LIMIT 10`,
-    )
-    .all();
+  const recentRuns = await getSintaImportRuns(db, 10);
   const rowsRes = await db
     .prepare(
-      `SELECT journal_name, issn, eissn, rank, decree_number, decree_year, updated_at
+      `SELECT journal_name, issn, eissn, rank, decree_number, decree_year, source_url, updated_at
        FROM sinta_journal_accreditations
        ORDER BY updated_at DESC, journal_name ASC LIMIT ?`,
     )
@@ -153,11 +323,12 @@ export async function getSintaAccreditationSummary(
     .all();
   return {
     total: Number(totalRow?.total ?? 0),
+    lastImportedAt: totalRow?.last_imported_at ? String(totalRow.last_imported_at) : null,
     byRank: ((rankRes.results ?? []) as Array<Record<string, unknown>>).map((row) => ({
       rank: String(row.rank ?? ""),
       count: Number(row.count ?? 0),
     })),
-    recentRuns: (runsRes.results ?? []) as Array<Record<string, unknown>>,
+    recentRuns,
     recentRows: ((rowsRes.results ?? []) as Array<Record<string, unknown>>).map((row) => ({
       journalName: String(row.journal_name ?? ""),
       issn: row.issn ? String(row.issn) : null,
@@ -165,6 +336,7 @@ export async function getSintaAccreditationSummary(
       rank: String(row.rank ?? ""),
       decreeNumber: row.decree_number ? String(row.decree_number) : null,
       decreeYear: row.decree_year === null || row.decree_year === undefined ? null : Number(row.decree_year),
+      sourceUrl: row.source_url ? String(row.source_url) : null,
       updatedAt: row.updated_at ? String(row.updated_at) : null,
     })),
   };

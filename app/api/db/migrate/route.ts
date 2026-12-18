@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ensureSchema, getDb } from "@/lib/db";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,14 @@ export async function POST(request: NextRequest) {
     if (authorization !== `Bearer ${token}`) {
       return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
     }
+  }
+
+  const rate = checkRateLimit("db-migrate", 10, 60_000);
+  if (!rate.ok) {
+    return NextResponse.json(
+      { ok: false, error: "rate_limited", retryAfterSeconds: rate.retryAfterSeconds },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
+    );
   }
 
   try {

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ingestWorks, type IngestProviderId } from "@/lib/ingest";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,13 @@ export async function POST(request: NextRequest) {
   }
   if (token && request.headers.get("authorization") !== `Bearer ${token}`) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
+  }
+  const rate = checkRateLimit("admin-ingest", 20, 60_000);
+  if (!rate.ok) {
+    return NextResponse.json(
+      { ok: false, error: "rate_limited", retryAfterSeconds: rate.retryAfterSeconds },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
+    );
   }
 
   const ALLOWED_PROVIDERS = ["openalex", "crossref", "doaj", "oai-pmh"];

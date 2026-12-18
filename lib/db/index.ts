@@ -90,7 +90,7 @@ export async function ensureSchema(): Promise<{ ok: boolean; applied: boolean }>
   if (!isDatabaseConfigured()) throw new Error("DATABASE_URL is not configured.");
   await db.transaction(async (tx) => {
     await tx.execute(sql.raw(schemaSql));
-    for (const id of ["0001_initial", "0002_data_sources_kinds", "0003_ingestion_reliability", "0004_provider_kinds_sinta_accreditations"]) {
+    for (const id of ["0001_initial", "0002_data_sources_kinds", "0003_ingestion_reliability", "0004_provider_kinds_sinta_accreditations", "0005_admin_dashboard_provenance"]) {
       await tx.execute(sql`INSERT INTO schema_migrations (id) VALUES (${id}) ON CONFLICT DO NOTHING`);
     }
   });

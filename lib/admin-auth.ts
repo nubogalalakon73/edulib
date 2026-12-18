@@ -1,12 +1,14 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { parseSintaWorkbook, type SintaParseResult } from "@/lib/sinta-accreditation";
 
 export const ADMIN_SESSION_COOKIE = "edulib_admin_session";
 export const ADMIN_SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 export type AdminAuthResult =
-  | { ok: true }
+  | { ok: true; via: "bearer" | "session" | "local" }
   | { ok: false; status: number; error: string };
+
+export const SINTA_PREVIEW_TOKEN_TTL_SECONDS = 30 * 60;
 
 function safeEqual(left: string, right: string): boolean {
   const a = Buffer.from(left);
@@ -71,23 +73,72 @@ export function checkAdminAuth(request: Request): AdminAuthResult {
     if (process.env.NODE_ENV === "production") {
       return { ok: false, status: 503, error: "admin_disabled" };
     }
-    return { ok: true };
+    return { ok: true, via: "local" };
   }
   const header = request.headers.get("authorization") ?? "";
   if (header.startsWith("Bearer ") && verifyAdminToken(header.slice(7).trim())) {
-    return { ok: true };
+    return { ok: true, via: "bearer" };
   }
   const session = readCookieValue(request.headers.get("cookie"), ADMIN_SESSION_COOKIE);
   if (verifyAdminSessionValue(session)) {
-    return { ok: true };
+    return { ok: true, via: "session" };
   }
   return { ok: false, status: 401, error: "unauthorized" };
+}
+
+function previewSigningSecret(): string | null {
+  const token = process.env.EDULIB_ADMIN_TOKEN?.trim();
+  if (token) return token;
+  if (process.env.NODE_ENV !== "production") return "edulib-local-preview-signing";
+  return null;
+}
+
+/** A preview token binds the confirmed import to the exact file that was reviewed. */
+export function createSintaPreviewToken(input: { sha256: string; filename: string }, now = Date.now()): string | null {
+  const secret = previewSigningSecret();
+  if (!secret) return null;
+  const expiresAt = Math.floor(now / 1000) + SINTA_PREVIEW_TOKEN_TTL_SECONDS;
+  const payload = Buffer.from(JSON.stringify({ sha256: input.sha256, filename: input.filename, exp: expiresAt })).toString("base64url");
+  const signature = createHmac("sha256", secret).update(`sinta-preview:${payload}`).digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+export function verifySintaPreviewToken(
+  value: string | null | undefined,
+  expected: { sha256: string; filename: string },
+  now = Date.now(),
+): boolean {
+  const secret = previewSigningSecret();
+  if (!secret || !value) return false;
+  const [payload, signature] = value.split(".");
+  if (!payload || !signature) return false;
+  const expectedSignature = createHmac("sha256", secret).update(`sinta-preview:${payload}`).digest("base64url");
+  if (!safeEqual(signature, expectedSignature)) return false;
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
+      sha256?: unknown;
+      filename?: unknown;
+      exp?: unknown;
+    };
+    if (typeof decoded.exp !== "number" || decoded.exp * 1000 <= now) return false;
+    return decoded.sha256 === expected.sha256 && decoded.filename === expected.filename;
+  } catch {
+    return false;
+  }
 }
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 export type UploadParseResult =
-  | { ok: true; filename: string; bytes: number; parsed: SintaParseResult }
+  | {
+      ok: true;
+      filename: string;
+      bytes: number;
+      sha256: string;
+      parsed: SintaParseResult;
+      previewToken: string | null;
+      confirm: string | null;
+    }
   | { ok: false; status: number; error: string };
 
 export async function parseSintaUpload(request: Request): Promise<UploadParseResult> {
@@ -113,6 +164,7 @@ export async function parseSintaUpload(request: Request): Promise<UploadParseRes
   }
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
+    const sha256 = createHash("sha256").update(buffer).digest("hex");
     const parsed = parseSintaWorkbook(buffer, filename);
     if (parsed.rows.length === 0) {
       return {
@@ -121,7 +173,17 @@ export async function parseSintaUpload(request: Request): Promise<UploadParseRes
         error: "no_valid_rows",
       };
     }
-    return { ok: true, filename, bytes: file.size, parsed };
+    const previewToken = form.get("previewToken");
+    const confirm = form.get("confirm");
+    return {
+      ok: true,
+      filename,
+      bytes: file.size,
+      sha256,
+      parsed,
+      previewToken: typeof previewToken === "string" ? previewToken : null,
+      confirm: typeof confirm === "string" ? confirm : null,
+    };
   } catch (error) {
     return {
       ok: false,
