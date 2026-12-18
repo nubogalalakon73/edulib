@@ -62,6 +62,36 @@ export const CONTEXT_ROTATION: Record<SponsorContext, readonly SponsorCreative[]
   empty: ["cari-lagi", "ide"],
 };
 
+/**
+ * Creatives that take turns in the same slot after the context-matched one,
+ * so every ad on the page visibly changes while the visitor reads.
+ */
+export const ROTATION_FOLLOW_UPS: Record<SponsorCreative, readonly SponsorCreative[]> = {
+  umum: ["ide", "audit"],
+  ide: ["umum", "audit"],
+  kutip: ["audit", "umum"],
+  audit: ["umum", "ide"],
+  skripsi: ["audit", "naskah-lama"],
+  tesis: ["tinjauan", "audit"],
+  disertasi: ["kutip", "audit"],
+  jurnal: ["audit", "kutip"],
+  hibah: ["peneliti", "ide"],
+  tinjauan: ["kutip", "audit"],
+  peneliti: ["jurnal", "hibah"],
+  institusi: ["audit", "peneliti"],
+  "naskah-lama": ["skripsi", "audit"],
+  "cari-lagi": ["ide", "umum"],
+  tersimpan: [],
+};
+
+/** The lead creative first, then its follow-ups, without repeats. */
+export function rotationFor(creative: SponsorCreative): SponsorCreative[] {
+  return [...new Set<SponsorCreative>([creative, ...ROTATION_FOLLOW_UPS[creative]])];
+}
+
+/** Milliseconds each creative stays on screen before the next fades in. */
+export const ROTATION_INTERVAL_MS = 7000;
+
 /** Checked top to bottom; first match wins. Matching runs on the EDULIB server only. */
 const QUERY_INTENTS: readonly { creative: SponsorCreative; pattern: RegExp }[] = [
   { creative: "hibah", pattern: /\b(hibah|pendanaan|bima|pkm|grants?|funding|research proposal)\b/i },
