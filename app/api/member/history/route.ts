@@ -45,3 +45,22 @@ export async function POST(request: NextRequest) {
     .run();
   return NextResponse.json({ ok: true, id });
 }
+
+export async function DELETE(request: NextRequest) {
+  const member = await getMemberFromRequest(request);
+  if (!member) return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
+  const db = await getDb();
+  if (!db) return NextResponse.json({ ok: false, error: "database_unavailable" }, { status: 503 });
+  let body: { id?: string; all?: boolean };
+  try { body = await request.json(); } catch {
+    return NextResponse.json({ ok: false, error: "invalid_json" }, { status: 400 });
+  }
+  if (body.all) {
+    await db.prepare("DELETE FROM member_search_history WHERE member_id = ?").bind(member.id).run();
+  } else if (body.id) {
+    await db.prepare("DELETE FROM member_search_history WHERE id = ? AND member_id = ?").bind(body.id, member.id).run();
+  } else {
+    return NextResponse.json({ ok: false, error: "missing_fields" }, { status: 400 });
+  }
+  return NextResponse.json({ ok: true });
+}

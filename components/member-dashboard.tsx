@@ -12,6 +12,7 @@ interface SavedWork {
   authors: string;
   year: number | null;
   url: string | null;
+  notes: string | null;
 }
 
 interface Collection {
@@ -31,6 +32,7 @@ export function MemberDashboard({ memberName }: { memberName: string }) {
   const router = useRouter();
   const [saved, setSaved] = useState<SavedWork[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
+  const [moveTarget, setMoveTarget] = useState<Record<string, string>>({});
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [newCollection, setNewCollection] = useState("");
@@ -54,6 +56,45 @@ export function MemberDashboard({ memberName }: { memberName: string }) {
   useEffect(() => {
     void load().finally(() => setLoading(false));
   }, []);
+
+  async function moveToCollection(work: SavedWork, collectionId: string) {
+    if (!collectionId) return;
+    await fetch("/api/member/collections/items", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        collectionId,
+        workKey: work.workKey,
+        title: work.title,
+        authors: work.authors,
+        year: work.year,
+        url: work.url,
+      }),
+    });
+    setLoading(true);
+    void load().finally(() => setLoading(false));
+  }
+
+  async function deleteCollection(id: string) {
+    if (!confirm("Hapus koleksi ini?")) return;
+    await fetch("/api/member/collections", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    setLoading(true);
+    void load().finally(() => setLoading(false));
+  }
+
+  async function deleteHistory(id: string) {
+    await fetch("/api/member/history", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    setLoading(true);
+    void load().finally(() => setLoading(false));
+  }
 
   async function unsave(id: string) {
     await fetch("/api/member/saved", {
@@ -128,9 +169,12 @@ export function MemberDashboard({ memberName }: { memberName: string }) {
           <h1 className="mt-2 text-[28px] font-bold tracking-[-0.03em] text-ink font-heading">Ruang Riset Anda</h1>
           <p className="mt-1 text-sm text-muted">Halo, {memberName}. Kelola simpanan, koleksi, dan riwayat riset Anda di sini.</p>
         </div>
-        <button onClick={logout} className="btn btn-outline btn-sm inline-flex items-center gap-2">
-          <LogOut className="h-4 w-4" aria-hidden="true" /> Keluar
-        </button>
+        <div className="flex items-center gap-2">
+          <Link href="/member/profile" className="btn btn-outline btn-sm">Profil</Link>
+          <button onClick={logout} className="btn btn-outline btn-sm inline-flex items-center gap-2">
+            <LogOut className="h-4 w-4" aria-hidden="true" /> Keluar
+          </button>
+        </div>
       </div>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
@@ -176,6 +220,30 @@ export function MemberDashboard({ memberName }: { memberName: string }) {
                           Buka sumber
                         </a>
                       ) : null}
+                      {w.notes ? <p className="mt-2 text-xs text-charcoal italic">{w.notes}</p> : null}
+                      {collections.length > 0 ? (
+                        <div className="mt-2 flex items-center gap-2">
+                          <select
+                            value={moveTarget[w.id] ?? ""}
+                            onChange={(e) => { const v = e.target.value; setMoveTarget((prev) => { const n = Object.assign({}, prev); n[w.id] = v; return n; }); }}
+                            className="rounded-md border border-line bg-white px-2 py-1 text-xs"
+                          >
+                            <option value="">Pindah ke koleksi...</option>
+                            {collections.map((c) => (
+                              <option key={c.id} value={c.id}>{c.name}</option>
+                            ))}
+                          </select>
+                          <button
+                            onClick={() => {
+                              const cid = moveTarget[w.id];
+                              if (cid) moveToCollection(w, cid);
+                            }}
+                            className="text-xs text-orange-hover hover:underline"
+                          >
+                            Pindah
+                          </button>
+                        </div>
+                      ) : null}
                     </div>
                     <button onClick={() => unsave(w.id)} className="shrink-0 text-xs text-muted hover:text-red-600">
                       Hapus
@@ -209,6 +277,7 @@ export function MemberDashboard({ memberName }: { memberName: string }) {
                   <li key={c.id} className="rounded-md border border-line bg-white px-4 py-3">
                     <p className="text-sm font-semibold text-ink">{c.name}</p>
                     <p className="text-xs text-muted">{c.itemCount} publikasi</p>
+                    <button onClick={() => deleteCollection(c.id)} className="mt-1 text-xs text-muted hover:text-red-600">Hapus</button>
                   </li>
                 ))}
               </ul>
@@ -232,6 +301,7 @@ export function MemberDashboard({ memberName }: { memberName: string }) {
                       {h.query}
                     </Link>
                     <span className="ml-2 text-xs text-muted">{new Date(h.searchedAt.replace(" ", "T") + "Z").toLocaleDateString("id-ID")}</span>
+                    <button onClick={() => deleteHistory(h.id)} className="ml-2 text-xs text-muted hover:text-red-600">Hapus</button>
                   </li>
                 ))}
               </ul>

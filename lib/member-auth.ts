@@ -11,6 +11,7 @@ export interface Member {
   affiliation: string | null;
   interests: string[];
   bio: string | null;
+  orcid: string | null;
   publicProfile: boolean;
   createdAt: string;
 }
@@ -68,7 +69,7 @@ export async function createMemberAccount(
     .run();
   const row = (await db
     .prepare(
-      "SELECT id, email, name, affiliation, interests, bio, public_profile, created_at FROM members WHERE id = ?",
+      "SELECT id, email, name, affiliation, interests, bio, orcid, public_profile, created_at FROM members WHERE id = ?",
     )
     .bind(id)
     .first()) as Record<string, unknown> | null;
@@ -85,7 +86,7 @@ export async function authenticateMember(
   const normalized = normalizeEmail(email);
   const row = (await db
     .prepare(
-      "SELECT id, email, password_hash, name, affiliation, interests, bio, public_profile, created_at FROM members WHERE email = ?",
+      "SELECT id, email, password_hash, name, affiliation, interests, bio, orcid, public_profile, created_at FROM members WHERE email = ?",
     )
     .bind(normalized)
     .first()) as Record<string, unknown> | null;
@@ -110,6 +111,7 @@ function rowToMember(row: Record<string, unknown>): Member {
     affiliation: row.affiliation ? String(row.affiliation) : null,
     interests,
     bio: row.bio ? String(row.bio) : null,
+    orcid: row.orcid ? String(row.orcid) : null,
     publicProfile: Number(row.public_profile ?? 0) === 1,
     createdAt: String(row.created_at ?? ""),
   };
@@ -138,7 +140,7 @@ export async function verifyMemberSession(
   if (!db) return null;
   const row = (await db
     .prepare(
-      "SELECT m.id, m.email, m.name, m.affiliation, m.interests, m.bio, m.public_profile, m.created_at, s.expires_at FROM members m JOIN member_sessions s ON s.member_id = m.id WHERE s.token = ?",
+      "SELECT m.id, m.email, m.name, m.affiliation, m.interests, m.bio, m.orcid, m.public_profile, m.created_at, s.expires_at FROM members m JOIN member_sessions s ON s.member_id = m.id WHERE s.token = ?",
     )
     .bind(token)
     .first()) as Record<string, unknown> | null;

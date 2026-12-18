@@ -252,10 +252,12 @@ create table if not exists members (
   affiliation text,
   interests text not null default '[]',
   bio text,
+  orcid text,
   public_profile integer not null default 0,
   created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
   updated_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
 );
+alter table members add column if not exists orcid text;
 
 create table if not exists member_sessions (
   token text primary key,
