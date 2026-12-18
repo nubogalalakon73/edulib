@@ -1,6 +1,6 @@
 import { doajYearQuery, getReferenceWindow, isRecentPublication, onlyRecentReferences, openAlexYearFilter } from "@/lib/reference-policy";
 import { cache } from "react";
-import { authors as cachedAuthors, getWork, sources as cachedSources } from "@/lib/data";
+import { authors as cachedAuthors, getWork, institutions as cachedInstitutions, sources as cachedSources } from "@/lib/data";
 import {
   getAuthorSearch, getInstitutionSearch, getRepositorySearch, getSourceSearch,
   getWorkSearch, paramOne, parseWorkFilters, parseRepoFilters, repoFilterCount, PER_PAGE,
@@ -54,11 +54,15 @@ export interface LiveWork extends Work {
 
 function mapAuthor(raw: Json): Author {
   const name = text(raw.display_name);
+  const institutions = array(raw.last_known_institutions);
   return {
     id: `author-${shortId(raw.id)}`, name,
     orcid: text(raw.orcid).replace("https://orcid.org/", ""),
-    affiliationIds: array(raw.last_known_institutions).map(i => `institution-${shortId(i.id)}`),
+    affiliationIds: institutions.map(i => `institution-${shortId(i.id)}`).filter(id => id !== "institution-"),
+    affiliationNames: institutions.map(i => text(i.display_name)),
     topics: array(raw.topics).map(t => text(t.display_name)).filter(Boolean).slice(0, 6),
+    indexWorksCount: raw.works_count === undefined ? undefined : num(raw.works_count),
+    indexCitedByCount: raw.cited_by_count === undefined ? undefined : num(raw.cited_by_count),
     provenance: provenance("openalex", text(raw.id)),
   };
 }
@@ -487,6 +491,205 @@ export async function getLiveSourceDetail(id: string): Promise<SourceDetailData 
   }
 }
 
+function mapLiveInstitutionRecord(raw: Json): Institution {
+  const sid = shortId(raw.id);
+  const geo = object(raw.geo);
+  const names = array(raw.topics).map(t => text(object(t.field).display_name)).filter(Boolean);
+  const fields: FieldKey[] = [];
+  for (const name of names) {
+    for (const [pattern, key] of FIELD_BY_OPENALEX) {
+      if (pattern.test(name) && !fields.includes(key)) { fields.push(key); break; }
+    }
+  }
+  const rawType = text(raw.type);
+  const type: Institution["type"] = rawType === "education" ? "university" : rawType === "government" ? "government" : rawType === "facility" || rawType === "healthcare" ? "research" : "other";
+  const name = text(raw.display_name);
+  const acronyms = Array.isArray(raw.display_name_acronyms) ? raw.display_name_acronyms : [];
+  return {
+    id: `institution-${sid}`,
+    name,
+    shortName: text(acronyms[0]) || name,
+    type,
+    country: text(raw.country_code),
+    city: text(geo.city),
+    province: text(geo.region) || undefined,
+    website: safeUrl(raw.homepage_url) ?? "",
+    fieldKeys: fields.slice(0, 6),
+    foundingYear: num(raw.founding_year) || undefined,
+    description: {
+      en: "Institution metadata from OpenAlex. Counters are all-time OpenAlex index coverage, not a five-year count.",
+      id: "Metadata institusi dari OpenAlex. Hitungan adalah cakupan indeks OpenAlex sepanjang tahun, bukan hitungan lima tahun.",
+    },
+    indexWorksCount: num(raw.works_count),
+    indexCitedByCount: num(raw.cited_by_count),
+    provenance: provenance("openalex", text(raw.id)),
+  };
+}
+
+/** Live OpenAlex author search. Falls back to the bundled catalogue on failure. */
+export async function searchLiveAuthors(params: SearchParams): Promise<EntityResult<Author>> {
+  try {
+    const q = paramOne(params, "q").trim().slice(0, 300);
+    const alphabetical = paramOne(params, "sort") === "alphabetical";
+    const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
+    const qs = new URLSearchParams({
+      sort: alphabetical ? "display_name:asc" : "works_count:desc",
+      "per-page": String(PER_PAGE),
+      page: String(page),
+    });
+    if (q) qs.set("search", q);
+    const data = await readAcademicJson(`https://api.openalex.org/authors?${qs}`);
+    const items = array(data.results).map(mapAuthor).filter((author) => author.name);
+    const total = num(object(data.meta).count);
+    return {
+      items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))),
+      providerName: "OpenAlex", dataMode: "live" as const,
+      sourceNotice: "Hasil API langsung OpenAlex untuk penulis. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun, belum disimpan ke Supabase.",
+    };
+  } catch {
+    return getAuthorSearch(params);
+  }
+}
+
+/** Live OpenAlex institution search. Falls back to the bundled catalogue on failure. */
+export async function searchLiveInstitutions(params: SearchParams): Promise<EntityResult<Institution>> {
+  try {
+    const q = paramOne(params, "q").trim().slice(0, 300);
+    const alphabetical = paramOne(params, "sort") === "alphabetical";
+    const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
+    const qs = new URLSearchParams({
+      sort: alphabetical ? "display_name:asc" : "works_count:desc",
+      "per-page": String(PER_PAGE),
+      page: String(page),
+    });
+    if (q) qs.set("search", q);
+    const data = await readAcademicJson(`https://api.openalex.org/institutions?${qs}`);
+    const items = array(data.results).map(mapLiveInstitutionRecord).filter((institution) => institution.name);
+    const total = num(object(data.meta).count);
+    return {
+      items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))),
+      providerName: "OpenAlex", dataMode: "live" as const,
+      sourceNotice: "Hasil API langsung OpenAlex untuk institusi. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun, belum disimpan ke Supabase.",
+    };
+  } catch {
+    return getInstitutionSearch(params);
+  }
+}
+
+/** Live OpenAlex author detail with recent (five-year) works. */
+export async function getLiveAuthorDetail(id: string): Promise<AuthorDetailData | null> {
+  const match = id.match(/^author-([a-z]\d+)$/i);
+  if (!match || cachedAuthors.some((author) => author.id === id)) return null;
+  try {
+    const sid = match[1].toUpperCase();
+    const yearFilter = openAlexYearFilter([]);
+    const [raw, worksData, oaData] = await Promise.all([
+      readAcademicJson(`https://api.openalex.org/authors/${sid}`),
+      readAcademicJson(
+        `https://api.openalex.org/works?${new URLSearchParams({
+          filter: `author.id:${sid},${yearFilter}`,
+          sort: "publication_date:desc",
+          "per-page": "25",
+        })}`,
+      ),
+      readAcademicJson(
+        `https://api.openalex.org/works?${new URLSearchParams({
+          filter: `author.id:${sid},${yearFilter},is_oa:true`,
+          "per-page": "1",
+        })}`,
+      ),
+    ]);
+    const author = mapAuthor(raw);
+    if (!author.name) return null;
+    const works = array(worksData.results).map(mapLiveOpenAlex).filter((work) => isRecentPublication(work.year));
+    const cards = new Map(works.map((work) => {
+      const card = liveWorkCard(work);
+      return [card.id, card] as const;
+    }));
+    const institutionNameById = new Map<string, string>();
+    author.affiliationIds.forEach((affiliationId, index) => {
+      const name = author.affiliationNames?.[index];
+      if (name) institutionNameById.set(affiliationId, name);
+    });
+    for (const work of works) {
+      for (const institution of work.liveInstitutions) institutionNameById.set(institution.id, institution.name);
+    }
+    const coAuthorMap = new Map<string, Author>();
+    for (const work of works) {
+      for (const coAuthor of work.liveAuthors) {
+        if (coAuthor.id === author.id || !coAuthor.name || coAuthorMap.has(coAuthor.id)) continue;
+        coAuthorMap.set(coAuthor.id, coAuthor);
+      }
+    }
+    const window = getReferenceWindow();
+    return {
+      author,
+      works,
+      citations: num(raw.cited_by_count),
+      openAccessCount: num(object(oaData.meta).count),
+      coAuthors: [...coAuthorMap.values()].slice(0, 12),
+      institutionNameById,
+      cardsByWorkId: cards,
+      dataNotice: `Data profil dari OpenAlex. Angka sitasi adalah total sepanjang tahun; daftar publikasi dibatasi ${window.label}.`,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Live OpenAlex institution detail with recent (five-year) works and authors. */
+export async function getLiveInstitutionDetail(id: string): Promise<InstitutionDetailData | null> {
+  const match = id.match(/^institution-([a-z]\d+)$/i);
+  if (!match || cachedInstitutions.some((institution) => institution.id === id)) return null;
+  try {
+    const sid = match[1].toUpperCase();
+    const yearFilter = openAlexYearFilter([]);
+    const [raw, worksData] = await Promise.all([
+      readAcademicJson(`https://api.openalex.org/institutions/${sid}`),
+      readAcademicJson(
+        `https://api.openalex.org/works?${new URLSearchParams({
+          filter: `institutions.id:${sid},${yearFilter}`,
+          sort: "publication_date:desc",
+          "per-page": "25",
+        })}`,
+      ),
+    ]);
+    const institution = mapLiveInstitutionRecord(raw);
+    if (!institution.name) return null;
+    const works = array(worksData.results).map(mapLiveOpenAlex).filter((work) => isRecentPublication(work.year));
+    const cards = new Map(works.map((work) => {
+      const card = liveWorkCard(work);
+      return [card.id, card] as const;
+    }));
+    const authorMap = new Map<string, Author>();
+    const authorWorksCountById = new Map<string, number>();
+    for (const work of works) {
+      for (const author of work.liveAuthors) {
+        if (!author.name) continue;
+        if (!authorMap.has(author.id)) authorMap.set(author.id, author);
+        authorWorksCountById.set(author.id, (authorWorksCountById.get(author.id) ?? 0) + 1);
+      }
+    }
+    const window = getReferenceWindow();
+    return {
+      institution,
+      metrics: {
+        works,
+        authors: [...authorMap.values()].slice(0, 12),
+        citations: num(raw.cited_by_count),
+        fields: Array.from(new Set(works.map((work) => work.field))),
+      },
+      repository: null,
+      repositoryWorksCount: 0,
+      authorWorksCountById,
+      cardsByWorkId: cards,
+      dataNotice: `Data institusi dari OpenAlex. Angka sitasi adalah total sepanjang tahun; daftar publikasi dibatasi ${window.label}.`,
+    };
+  } catch {
+    return null;
+  }
+}
+
 function wrap<T extends {provenance:{isDemo:boolean}}>(result: {items:T[];total:number;page:number;perPage:number;totalPages:number}): ProviderSearchResult<T> {
   return { ...result, provider:"catalog-snapshot", demo:result.items.some(i=>i.provenance.isDemo) };
 }
@@ -501,8 +704,8 @@ export const liveProvider: AcademicDataProvider = {
     return {...result,provider:result.providerName,demo:false};
   },
   async getWork(id){return (await getLiveWorkDetail(id))?.work ?? getWork(id) ?? null;},
-  async searchAuthors(input){return wrap(getAuthorSearch(toParams(input)));},
+  async searchAuthors(input){const result=await searchLiveAuthors(toParams(input));return {...result,provider:result.providerName ?? "catalog-snapshot",demo:result.items.some(i=>i.provenance.isDemo)};},
   async searchSources(input){const result=await searchLiveSources(toParams(input));return {...result,provider:"OpenAlex",demo:false};},
-  async searchInstitutions(input){return wrap(getInstitutionSearch(toParams(input)));},
+  async searchInstitutions(input){const result=await searchLiveInstitutions(toParams(input));return {...result,provider:result.providerName ?? "catalog-snapshot",demo:result.items.some(i=>i.provenance.isDemo)};},
   async searchRepositories(input){const result=await searchLiveRepositories(toParams(input));return {...result,provider:"OpenAlex",demo:false};},
 };

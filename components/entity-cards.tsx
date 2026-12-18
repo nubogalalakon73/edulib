@@ -28,9 +28,11 @@ function Monogram({ text, tone = "light" }: { text: string; tone?: "light" | "da
   );
 }
 
-export function AuthorResultCard({ author, t }: { author: Author; t: Dictionary }) {
+export function AuthorResultCard({ author, t, locale = "id" }: { author: Author; t: Dictionary; locale?: "en" | "id" }) {
   const worksCount = getAuthorWorks(author.id).length;
   const citations = getAuthorCitations(author.id);
+  const live = author.indexWorksCount !== undefined;
+  const numberLocale = locale === "id" ? "id-ID" : "en-US";
   return (
     <article className="border-b border-line py-6 first:pt-0 last:border-b-0">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -43,12 +45,16 @@ export function AuthorResultCard({ author, t }: { author: Author; t: Dictionary 
               </Link>
             </h3>
             <p className="mt-1 text-xs leading-5 text-muted">
-              <span className="font-medium text-charcoal">ORCID</span> {author.orcid}
-              <span aria-hidden="true"> · </span>
+              {author.orcid ? (
+                <>
+                  <span className="font-medium text-charcoal">ORCID</span> {author.orcid}
+                </>
+              ) : null}
+              {author.orcid && author.affiliationIds.length > 0 ? <span aria-hidden="true"> · </span> : null}
               {author.affiliationIds.map((id, index) => (
                 <span key={id}>
                   <Link href={`/institutions/${id}`} className="transition-colors hover:text-orange-hover">
-                    {institutionById.get(id)?.name}
+                    {author.affiliationNames?.[index] ?? institutionById.get(id)?.name ?? id}
                   </Link>
                   {index < author.affiliationIds.length - 1 ? "; " : ""}
                 </span>
@@ -62,11 +68,27 @@ export function AuthorResultCard({ author, t }: { author: Author; t: Dictionary 
               ))}
             </div>
             <p className="mt-3 text-xs text-muted">
-              <span className="font-semibold tabular-nums text-charcoal">{worksCount}</span>{" "}
-              {unitLabel(t, "works", worksCount)}
-              <span aria-hidden="true"> · </span>
-              <span className="font-semibold tabular-nums text-charcoal">{citations}</span>{" "}
-              {unitLabel(t, "citations", citations)}
+              {live ? (
+                <>
+                  <span className="font-semibold tabular-nums text-charcoal">
+                    {(author.indexWorksCount ?? 0).toLocaleString(numberLocale)}
+                  </span>{" "}
+                  {locale === "id" ? "publikasi" : "works"} · OpenAlex ({locale === "id" ? "semua tahun" : "all years"})
+                  <span aria-hidden="true"> · </span>
+                  <span className="font-semibold tabular-nums text-charcoal">
+                    {(author.indexCitedByCount ?? 0).toLocaleString(numberLocale)}
+                  </span>{" "}
+                  {locale === "id" ? "sitasi" : "citations"} · OpenAlex
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold tabular-nums text-charcoal">{worksCount}</span>{" "}
+                  {unitLabel(t, "works", worksCount)}
+                  <span aria-hidden="true"> · </span>
+                  <span className="font-semibold tabular-nums text-charcoal">{citations}</span>{" "}
+                  {unitLabel(t, "citations", citations)}
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -147,9 +169,11 @@ export function SourceResultCard({ source, t, locale = "id" }: { source: Source;
   );
 }
 
-export function InstitutionResultCard({ institution, t }: { institution: Institution; t: Dictionary }) {
+export function InstitutionResultCard({ institution, t, locale = "id" }: { institution: Institution; t: Dictionary; locale?: "en" | "id" }) {
   const worksCount = getInstitutionWorks(institution.id).length;
   const authorsCount = getInstitutionAuthors(institution.id).length;
+  const live = institution.indexWorksCount !== undefined;
+  const numberLocale = locale === "id" ? "id-ID" : "en-US";
   return (
     <article className="border-b border-line py-6 first:pt-0 last:border-b-0">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -163,11 +187,19 @@ export function InstitutionResultCard({ institution, t }: { institution: Institu
             </h3>
             <p className="mt-1 text-xs leading-5 text-muted">
               {t.institutionTypes[institution.type]}
-              <span aria-hidden="true"> · </span>
-              {institution.city}
-              {institution.province ? `, ${institution.province}` : ""}
-              <span aria-hidden="true"> · </span>
-              {institution.country}
+              {institution.city || institution.province ? (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  {institution.city}
+                  {institution.province ? `, ${institution.province}` : ""}
+                </>
+              ) : null}
+              {institution.country ? (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  {institution.country}
+                </>
+              ) : null}
             </p>
             <p className="mt-2 line-clamp-2 max-w-2xl text-[13.5px] leading-6 text-muted">
               {institution.description.en}
@@ -180,11 +212,27 @@ export function InstitutionResultCard({ institution, t }: { institution: Institu
               ))}
             </div>
             <p className="mt-3 text-xs text-muted">
-              <span className="font-semibold tabular-nums text-charcoal">{worksCount}</span>{" "}
-              {unitLabel(t, "works", worksCount)}
-              <span aria-hidden="true"> · </span>
-              <span className="font-semibold tabular-nums text-charcoal">{authorsCount}</span>{" "}
-              {unitLabel(t, "authors", authorsCount)}
+              {live ? (
+                <>
+                  <span className="font-semibold tabular-nums text-charcoal">
+                    {(institution.indexWorksCount ?? 0).toLocaleString(numberLocale)}
+                  </span>{" "}
+                  {locale === "id" ? "publikasi" : "works"} · OpenAlex ({locale === "id" ? "semua tahun" : "all years"})
+                  <span aria-hidden="true"> · </span>
+                  <span className="font-semibold tabular-nums text-charcoal">
+                    {(institution.indexCitedByCount ?? 0).toLocaleString(numberLocale)}
+                  </span>{" "}
+                  {locale === "id" ? "sitasi" : "citations"} · OpenAlex
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold tabular-nums text-charcoal">{worksCount}</span>{" "}
+                  {unitLabel(t, "works", worksCount)}
+                  <span aria-hidden="true"> · </span>
+                  <span className="font-semibold tabular-nums text-charcoal">{authorsCount}</span>{" "}
+                  {unitLabel(t, "authors", authorsCount)}
+                </>
+              )}
             </p>
           </div>
         </div>

@@ -92,6 +92,9 @@ export interface Institution {
   fieldKeys: FieldKey[];
   foundingYear?: number;
   description: LocalizedText;
+  /** OpenAlex all-time counters for live records (not five-year counts). */
+  indexWorksCount?: number;
+  indexCitedByCount?: number;
   provenance: Provenance;
 }
 
@@ -100,7 +103,12 @@ export interface Author {
   name: string;
   orcid: string;
   affiliationIds: string[];
+  /** Display names parallel to affiliationIds for live records. */
+  affiliationNames?: string[];
   topics: string[];
+  /** OpenAlex all-time counters for live records (not five-year counts). */
+  indexWorksCount?: number;
+  indexCitedByCount?: number;
   provenance: Provenance;
 }
 

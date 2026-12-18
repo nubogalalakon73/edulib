@@ -1,5 +1,14 @@
 import { isRecentPublication, referenceYearSql } from "@/lib/reference-policy";
-import { searchLiveWorks, getLiveWorkDetail, searchLiveSources, getLiveSourceDetail } from "@/lib/providers/live";
+import {
+  searchLiveWorks,
+  getLiveWorkDetail,
+  searchLiveSources,
+  getLiveSourceDetail,
+  searchLiveAuthors,
+  searchLiveInstitutions,
+  getLiveAuthorDetail,
+  getLiveInstitutionDetail,
+} from "@/lib/providers/live";
 import { getCatalogMode } from "@/lib/catalog-mode";
 import { getDb, type DbClient } from "@/lib/db";
 import {
@@ -312,7 +321,7 @@ export async function getAuthorSearchFromDb(
   params: SearchParams,
 ): Promise<EntityResult<Author> | null> {
   const db = (await getCatalogMode()) === "database" ? await getDb() : null;
-  if (!db) return null;
+  if (!db) return searchLiveAuthors(params);
   const q = paramOne(params, "q").trim();
   const tokens = tokenize(q);
   const { alphabetical, page } = sortParams(params);
@@ -439,7 +448,7 @@ export async function getInstitutionSearchFromDb(
   params: SearchParams,
 ): Promise<EntityResult<Institution> | null> {
   const db = (await getCatalogMode()) === "database" ? await getDb() : null;
-  if (!db) return null;
+  if (!db) return searchLiveInstitutions(params);
   const q = paramOne(params, "q").trim();
   const tokens = tokenize(q);
   const { alphabetical, page } = sortParams(params);
@@ -852,11 +861,12 @@ export interface AuthorDetailData {
   coAuthors: Author[];
   institutionNameById: Map<string, string>;
   cardsByWorkId: Map<string, WorkCardData>;
+  dataNotice?: string;
 }
 
 export async function getAuthorDetailFromDb(id: string): Promise<AuthorDetailData | null> {
   const db = (await getCatalogMode()) === "database" ? await getDb() : null;
-  if (!db) return null;
+  if (!db) return getLiveAuthorDetail(id);
 
   const authorRow = (await db
     .prepare(
@@ -1015,13 +1025,14 @@ export interface InstitutionDetailData {
   repositoryWorksCount: number;
   authorWorksCountById: Map<string, number>;
   cardsByWorkId: Map<string, WorkCardData>;
+  dataNotice?: string;
 }
 
 export async function getInstitutionDetailFromDb(
   id: string,
 ): Promise<InstitutionDetailData | null> {
   const db = (await getCatalogMode()) === "database" ? await getDb() : null;
-  if (!db) return null;
+  if (!db) return getLiveInstitutionDetail(id);
 
   const institutionRow = (await db
     .prepare(

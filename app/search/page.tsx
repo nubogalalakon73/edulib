@@ -106,6 +106,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const liveInfo = dbWorksResult as LiveSearchResult | null;
   if (dbWorksResult) baseCounts.works = dbWorksResult.total;
   if (dbSourcesResult) baseCounts.sources = dbSourcesResult.total;
+  if (dbAuthorsResult) baseCounts.authors = dbAuthorsResult.total;
+  if (dbInstitutionsResult) baseCounts.institutions = dbInstitutionsResult.total;
   const authorsResult =
     dbAuthorsResult ?? (category === "authors" ? getAuthorSearch(params) : null);
   const sourcesResult =
@@ -289,7 +291,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   : null}
                 {authorsResult
                   ? authorsResult.items.map((author, index, items) => (
-                      <Fragment key={author.id}><AuthorResultCard author={author} t={t} />{index === Math.min(3, items.length - 1) ? inlinePromotion : null}</Fragment>
+                      <Fragment key={author.id}><AuthorResultCard author={author} t={t} locale={locale} />{index === Math.min(3, items.length - 1) ? inlinePromotion : null}</Fragment>
                     ))
                   : null}
                 {sourcesResult
@@ -299,7 +301,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   : null}
                 {institutionsResult
                   ? institutionsResult.items.map((institution, index, items) => (
-                      <Fragment key={institution.id}><InstitutionResultCard institution={institution} t={t} />{index === Math.min(3, items.length - 1) ? inlinePromotion : null}</Fragment>
+                      <Fragment key={institution.id}><InstitutionResultCard institution={institution} t={t} locale={locale} />{index === Math.min(3, items.length - 1) ? inlinePromotion : null}</Fragment>
                     ))
                   : null}
               </div>

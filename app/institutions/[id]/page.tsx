@@ -114,21 +114,27 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
                   {institution.city}
                   {institution.province ? `, ${institution.province}` : ""} · {institution.country}
                 </span>
-                <span aria-hidden="true">·</span>
-                <a
-                  href={institution.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-medium text-orange-hover transition-colors hover:text-orange"
-                >
-                  {institution.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
+                {institution.website ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <a
+                      href={institution.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 font-medium text-orange-hover transition-colors hover:text-orange"
+                    >
+                      {institution.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </>
+                ) : null}
               </div>
 
-              <p className="mt-4 max-w-3xl text-pretty text-[15px] leading-7 text-charcoal">
-                {institution.description[locale]}
-              </p>
+              {institution.description[locale] ? (
+                <p className="mt-4 max-w-3xl text-pretty text-[15px] leading-7 text-charcoal">
+                  {institution.description[locale]}
+                </p>
+              ) : null}
 
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {institution.fieldKeys.map((field) => (
@@ -159,7 +165,9 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
           <MetricCard label={t.institutionDetail.citationCount} value={metrics.citations} />
           <MetricCard label={t.institutionDetail.fieldsCount} value={metrics.fields.length} />
         </MetricGrid>
-        <p className="mt-3 text-xs leading-5 text-muted">{t.institutionDetail.metricsNote}</p>
+        <p className="mt-3 text-xs leading-5 text-muted">
+          {dbDetail?.dataNotice ?? t.institutionDetail.metricsNote}
+        </p>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="min-w-0 space-y-12 lg:col-span-8">
@@ -255,15 +263,19 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
                   : null}
                 {fact(
                   t.institutionDetail.website,
-                  <a
-                    href={institution.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 break-all text-xs font-medium text-orange-hover hover:text-orange"
-                  >
-                    {institution.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  </a>,
+                  institution.website ? (
+                    <a
+                      href={institution.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 break-all text-xs font-medium text-orange-hover hover:text-orange"
+                    >
+                      {institution.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    "—"
+                  ),
                 )}
                 {fact(
                   t.institutionDetail.researchFields,

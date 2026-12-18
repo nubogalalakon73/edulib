@@ -106,29 +106,35 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted">
-                <a
-                  href={`https://orcid.org/${author.orcid}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-mono text-xs text-orange-hover transition-colors hover:text-orange"
-                >
-                  ORCID {author.orcid}
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                </a>
-                <span className="hidden h-3 w-px bg-line sm:block" aria-hidden="true" />
+                {author.orcid ? (
+                  <>
+                    <a
+                      href={`https://orcid.org/${author.orcid}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 font-mono text-xs text-orange-hover transition-colors hover:text-orange"
+                    >
+                      ORCID {author.orcid}
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                    <span className="hidden h-3 w-px bg-line sm:block" aria-hidden="true" />
+                  </>
+                ) : null}
                 <span>
                   {t.authorDetail.affiliation}:{" "}
-                  {author.affiliationIds.map((affiliationId, index) => (
-                    <span key={affiliationId}>
-                      <Link
-                        href={`/institutions/${affiliationId}`}
-                        className="font-medium text-charcoal transition-colors hover:text-orange-hover"
-                      >
-                        {institutionNameById?.get(affiliationId) ?? institutionById.get(affiliationId)?.name ?? affiliationId}
-                      </Link>
-                      {index < author.affiliationIds.length - 1 ? "; " : ""}
-                    </span>
-                  ))}
+                  {author.affiliationIds.length > 0
+                    ? author.affiliationIds.map((affiliationId, index) => (
+                        <span key={affiliationId}>
+                          <Link
+                            href={`/institutions/${affiliationId}`}
+                            className="font-medium text-charcoal transition-colors hover:text-orange-hover"
+                          >
+                            {institutionNameById?.get(affiliationId) ?? institutionById.get(affiliationId)?.name ?? affiliationId}
+                          </Link>
+                          {index < author.affiliationIds.length - 1 ? "; " : ""}
+                        </span>
+                      ))
+                    : "—"}
                 </span>
               </div>
 
@@ -161,9 +167,11 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
           <MetricCard label={t.authorDetail.openAccessWorks} value={openAccessCount} />
           <MetricCard label={t.authorDetail.coAuthors} value={coAuthors.length} />
         </MetricGrid>
-        {!author.provenance.isDemo ? null : (
-                <p className="mt-3 text-xs leading-5 text-muted">{t.authorDetail.metricsNote}</p>
-              )}
+        {dbDetail?.dataNotice ? (
+          <p className="mt-3 text-xs leading-5 text-muted">{dbDetail.dataNotice}</p>
+        ) : !author.provenance.isDemo ? null : (
+          <p className="mt-3 text-xs leading-5 text-muted">{t.authorDetail.metricsNote}</p>
+        )}
 
         <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-10">
           <section className="min-w-0 lg:col-span-8" aria-labelledby="author-publications-title">
@@ -197,29 +205,35 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
               <dl className="divide-y divide-line">
                 {fact(
                   t.authorDetail.orcid,
-                  <a
-                    href={`https://orcid.org/${author.orcid}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 font-mono text-xs text-orange-hover hover:text-orange"
-                  >
-                    {author.orcid}
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  </a>,
+                  author.orcid ? (
+                    <a
+                      href={`https://orcid.org/${author.orcid}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 font-mono text-xs text-orange-hover hover:text-orange"
+                    >
+                      {author.orcid}
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    "—"
+                  ),
                 )}
                 {fact(
                   t.authorDetail.affiliation,
-                  author.affiliationIds.map((affiliationId, index) => (
-                    <span key={affiliationId}>
-                      <Link
-                        href={`/institutions/${affiliationId}`}
-                        className="font-medium text-orange-hover hover:text-orange"
-                      >
-                        {institutionNameById?.get(affiliationId) ?? institutionById.get(affiliationId)?.name ?? affiliationId}
-                      </Link>
-                      {index < author.affiliationIds.length - 1 ? "; " : ""}
-                    </span>
-                  )),
+                  author.affiliationIds.length > 0
+                    ? author.affiliationIds.map((affiliationId, index) => (
+                        <span key={affiliationId}>
+                          <Link
+                            href={`/institutions/${affiliationId}`}
+                            className="font-medium text-orange-hover hover:text-orange"
+                          >
+                            {institutionNameById?.get(affiliationId) ?? institutionById.get(affiliationId)?.name ?? affiliationId}
+                          </Link>
+                          {index < author.affiliationIds.length - 1 ? "; " : ""}
+                        </span>
+                      ))
+                    : "—",
                 )}
                 {fact(
                   t.authorDetail.researchTopics,
