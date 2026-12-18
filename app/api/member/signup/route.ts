@@ -18,9 +18,8 @@ export async function POST(request: NextRequest) {
       String(body.name ?? ""),
     );
   } catch (error) {
-    const cause = error instanceof Error && (error as { cause?: unknown }).cause;
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : "signup_failed", cause: cause ? String(cause) : null },
+      { ok: false, error: error instanceof Error ? error.message : "signup_failed" },
       { status: 500 },
     );
   }
