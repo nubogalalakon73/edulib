@@ -42,6 +42,15 @@ export function verifyPassword(password: string, stored: string): boolean {
   return timingSafeEqual(storedBuf, computed);
 }
 
+async function ensureMemberColumns(db: any): Promise<void> {
+  if (!db) return;
+  try {
+    await db.prepare("ALTER TABLE members ADD COLUMN IF NOT EXISTS orcid text").run();
+  } catch {
+    // Column may already exist or DB may not support IF NOT EXISTS; ignore.
+  }
+}
+
 export async function createMemberAccount(
   email: string,
   password: string,
@@ -49,6 +58,7 @@ export async function createMemberAccount(
 ): Promise<{ ok: true; member: Member } | { ok: false; error: string }> {
   const db = await getDb();
   if (!db) return { ok: false, error: "database_unavailable" };
+  await ensureMemberColumns(db);
   const normalized = normalizeEmail(email);
   if (!normalized || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
     return { ok: false, error: "invalid_email" };
@@ -83,6 +93,7 @@ export async function authenticateMember(
 ): Promise<{ ok: true; member: Member } | { ok: false; error: string }> {
   const db = await getDb();
   if (!db) return { ok: false, error: "database_unavailable" };
+  await ensureMemberColumns(db);
   const normalized = normalizeEmail(email);
   const row = (await db
     .prepare(
@@ -138,6 +149,7 @@ export async function verifyMemberSession(
   if (!token) return null;
   const db = await getDb();
   if (!db) return null;
+  await ensureMemberColumns(db);
   const row = (await db
     .prepare(
       "SELECT m.id, m.email, m.name, m.affiliation, m.interests, m.bio, m.orcid, m.public_profile, m.created_at, s.expires_at FROM members m JOIN member_sessions s ON s.member_id = m.id WHERE s.token = ?",
