@@ -54,6 +54,12 @@ function like(value: string): string {
   return `%${value.toLowerCase()}%`;
 }
 
+/** EDULIB_DATA_PROVIDER=openalex makes live OpenAlex primary on the search pages too. */
+function liveOnlyRequested(): boolean {
+  const value = (process.env.EDULIB_DATA_PROVIDER ?? "").toLowerCase();
+  return value === "openalex" || value === "live" || value === "live-discovery";
+}
+
 async function fillWorkRelations(db: DbClient, works: Work[]): Promise<Work[]> {
   if (works.length === 0) return works;
   const ids = works.map((w) => w.id);
@@ -114,7 +120,7 @@ export interface DbWorkSearchResult extends WorkSearchResult {
 export async function getWorkSearchFromDb(
   params: SearchParams,
 ): Promise<DbWorkSearchResult | null> {
-  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return searchLiveWorks(params);
 
   const q = paramOne(params, "q").trim();
@@ -251,6 +257,10 @@ export async function getWorkSearchFromDb(
     .bind(...allValues)
     .first()) as { total?: number } | null;
   const total = Number(totalRow?.total ?? 0);
+  // Keep the database as the primary source, but use live OpenAlex when a
+  // query has no local matches. Without this, a small database hides the
+  // configured live provider completely.
+  if (total === 0 && q) return searchLiveWorks(params);
   const totalPages = pageCount(total);
   const page = clampPage(paramInt(params, "page", 1), total);
   const offset = (page - 1) * PER_PAGE;
@@ -320,7 +330,7 @@ function sortParams(params: SearchParams): { alphabetical: boolean; page: number
 export async function getAuthorSearchFromDb(
   params: SearchParams,
 ): Promise<EntityResult<Author> | null> {
-  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return searchLiveAuthors(params);
   const q = paramOne(params, "q").trim();
   const tokens = tokenize(q);
@@ -345,6 +355,7 @@ export async function getAuthorSearchFromDb(
     .bind(...values)
     .first()) as { total?: number } | null;
   const total = Number(totalRow?.total ?? 0);
+  if (total === 0 && q) return searchLiveAuthors(params);
   const safePage = clampPage(page, total);
 
   const rowsRes = await db
@@ -383,7 +394,7 @@ export async function getAuthorSearchFromDb(
 export async function getSourceSearchFromDb(
   params: SearchParams,
 ): Promise<EntityResult<Source> | null> {
-  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return searchLiveSources(params);
   const q = paramOne(params, "q").trim();
   const tokens = tokenize(q);
@@ -410,6 +421,7 @@ export async function getSourceSearchFromDb(
     .bind(...values)
     .first()) as { total?: number } | null;
   const total = Number(totalRow?.total ?? 0);
+  if (total === 0 && q) return searchLiveSources(params);
   const safePage = clampPage(page, total);
 
   const rowsRes = await db
@@ -447,7 +459,7 @@ export async function getSourceSearchFromDb(
 export async function getInstitutionSearchFromDb(
   params: SearchParams,
 ): Promise<EntityResult<Institution> | null> {
-  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return searchLiveInstitutions(params);
   const q = paramOne(params, "q").trim();
   const tokens = tokenize(q);
@@ -474,6 +486,7 @@ export async function getInstitutionSearchFromDb(
     .bind(...values)
     .first()) as { total?: number } | null;
   const total = Number(totalRow?.total ?? 0);
+  if (total === 0 && q) return searchLiveInstitutions(params);
   const safePage = clampPage(page, total);
 
   const rowsRes = await db
@@ -506,7 +519,7 @@ export interface SearchCounts {
 }
 
 export async function getSearchCountsFromDb(q: string): Promise<SearchCounts | null> {
-  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
   const tokens = tokenize(q);
 
@@ -566,7 +579,7 @@ export interface DatasetStats {
 }
 
 export async function getDatasetStatsFromDb(): Promise<DatasetStats | null> {
-  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
   const count = async (table: string) => {
     const row = (await db
@@ -595,7 +608,7 @@ export async function getDatasetStatsFromDb(): Promise<DatasetStats | null> {
  * database is configured.
  */
 export async function hasRealWorksFromDb(): Promise<boolean | null> {
-  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return null;
   try {
     const row = (await db
@@ -686,14 +699,14 @@ export interface WorkDetailData {
 }
 
 export async function getWorkDetailFromDb(id: string): Promise<WorkDetailData | null> {
-  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return getLiveWorkDetail(id);
 
   const workRow = (await db
     .prepare(`${workSelect()} WHERE w.id = ?`)
     .bind(id)
     .first()) as Record<string, unknown> | null;
-  if (!workRow) return null;
+  if (!workRow) return getLiveWorkDetail(id);
 
   const [work] = await fillWorkRelations(db, [mapWorkRow(workRow)]);
 
@@ -865,7 +878,7 @@ export interface AuthorDetailData {
 }
 
 export async function getAuthorDetailFromDb(id: string): Promise<AuthorDetailData | null> {
-  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return getLiveAuthorDetail(id);
 
   const authorRow = (await db
@@ -878,7 +891,7 @@ export async function getAuthorDetailFromDb(id: string): Promise<AuthorDetailDat
     )
     .bind(id)
     .first()) as Record<string, unknown> | null;
-  if (!authorRow) return null;
+  if (!authorRow) return getLiveAuthorDetail(id);
 
   const affRes = await db
     .prepare(
@@ -972,7 +985,7 @@ export interface SourceDetailData {
 }
 
 export async function getSourceDetailFromDb(id: string): Promise<SourceDetailData | null> {
-  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return getLiveSourceDetail(id);
 
   const sourceRow = (await db
@@ -985,7 +998,7 @@ export async function getSourceDetailFromDb(id: string): Promise<SourceDetailDat
     )
     .bind(id)
     .first()) as Record<string, unknown> | null;
-  if (!sourceRow) return null;
+  if (!sourceRow) return getLiveSourceDetail(id);
 
   const workRowsRes = await db
     .prepare(`${workSelect()} WHERE w.source_id = ? ORDER BY w.publication_date DESC`)
@@ -1031,7 +1044,7 @@ export interface InstitutionDetailData {
 export async function getInstitutionDetailFromDb(
   id: string,
 ): Promise<InstitutionDetailData | null> {
-  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return getLiveInstitutionDetail(id);
 
   const institutionRow = (await db
@@ -1044,7 +1057,7 @@ export async function getInstitutionDetailFromDb(
     )
     .bind(id)
     .first()) as Record<string, unknown> | null;
-  if (!institutionRow) return null;
+  if (!institutionRow) return getLiveInstitutionDetail(id);
   const institution = mapInstitution(institutionRow);
 
   const workRowsRes = await db

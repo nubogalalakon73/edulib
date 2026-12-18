@@ -29,12 +29,20 @@ const cooldown = new Map<string, number>();
 export const readAcademicJson = cache(async (input: string): Promise<Json> => {
   const url = new URL(input);
   if ((cooldown.get(url.host) ?? 0) > Date.now()) throw new Error("provider_rate_limited");
-  if (url.host === "api.openalex.org" && process.env.OPENALEX_API_KEY) url.searchParams.set("api_key", process.env.OPENALEX_API_KEY);
-  const response = await fetch(url, {
+  const key = process.env.OPENALEX_API_KEY?.trim();
+  if (url.host === "api.openalex.org" && key) url.searchParams.set("api_key", key);
+  const init: RequestInit = {
     headers: { Accept: "application/json" },
     next: { revalidate: 300 },
     signal: AbortSignal.timeout(5000),
-  });
+  };
+  let response = await fetch(url, init);
+  // If the configured key is not active yet or is rejected, still try OpenAlex anonymously.
+  if (!response.ok && response.status === 403 && url.host === "api.openalex.org" && url.searchParams.has("api_key")) {
+    const retryUrl = new URL(url);
+    retryUrl.searchParams.delete("api_key");
+    response = await fetch(retryUrl, init);
+  }
   if (!response.ok) {
     if (response.status === 429) {
       const seconds = Math.min(3600, Math.max(60, Number(response.headers.get("retry-after")) || 60));

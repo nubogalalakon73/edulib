@@ -63,7 +63,7 @@ export const providerRegistry: ProviderDescriptor[] = [
     name: openAlexProvider.name,
     status: "connected",
     docsUrl: openAlexProvider.docsUrl,
-    env: ["OPENALEX_MAILTO"],
+    env: ["OPENALEX_API_KEY", "OPENALEX_MAILTO"],
     note: "Live works, authors, sources, and institutions search via api.openalex.org.",
   },
   {

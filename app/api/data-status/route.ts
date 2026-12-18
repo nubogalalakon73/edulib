@@ -13,6 +13,8 @@ export async function GET() {
     commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
     mode,
     demo: false,
+    provider: (process.env.EDULIB_DATA_PROVIDER ?? "db").toLowerCase(),
+    openAlexKeyConfigured: Boolean(process.env.OPENALEX_API_KEY?.trim()),
     referenceWindow: getReferenceWindow(),
     counts,
     snapshot: catalogMetadata,

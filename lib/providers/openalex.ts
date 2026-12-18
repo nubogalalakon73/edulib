@@ -9,16 +9,21 @@ import type {
 
 /**
  * Live OpenAlex connector (https://docs.openalex.org).
- * No API key; OPENALEX_MAILTO joins the polite pool.
+ * Uses server-only OPENALEX_API_KEY when configured; OPENALEX_MAILTO is optional.
  */
 export const OPENALEX_BASE_URL =
-  process.env.OPENALEX_API_BASE_URL ?? "https://api.openalex.org";
+  (process.env.OPENALEX_API_BASE_URL ?? "https://api.openalex.org").replace(/\/+$/, "");
 export const OPENALEX_MAILTO_ENV = "OPENALEX_MAILTO";
 
 const PER_PAGE = 10;
 
-function mailto(): string {
-  return process.env[OPENALEX_MAILTO_ENV]?.trim() || "research@example.com";
+function buildFetchUrl(path: string): URL {
+  const url = new URL(`${OPENALEX_BASE_URL}${path}`);
+  const mail = process.env[OPENALEX_MAILTO_ENV]?.trim();
+  if (mail) url.searchParams.set("mailto", mail);
+  const key = process.env.OPENALEX_API_KEY?.trim();
+  if (key) url.searchParams.set("api_key", key);
+  return url;
 }
 
 interface OpenAlexWork {
@@ -111,12 +116,18 @@ function mapWork(work: OpenAlexWork): Work {
 }
 
 async function fetchJson(path: string): Promise<unknown> {
-  const separator = path.includes("?") ? "&" : "?";
-  const url = `${OPENALEX_BASE_URL}${path}${separator}mailto=${encodeURIComponent(mailto())}`;
-  const res = await fetch(url, {
+  const url = buildFetchUrl(path);
+  const init: RequestInit = {
     headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(10_000),
-  });
+  };
+  let res = await fetch(url, init);
+  // OpenAlex returns 403 for an inactive or invalid key; retry anonymously.
+  if (!res.ok && res.status === 403 && url.searchParams.has("api_key")) {
+    const retryUrl = new URL(url);
+    retryUrl.searchParams.delete("api_key");
+    res = await fetch(retryUrl, init);
+  }
   if (!res.ok) throw new Error(`OpenAlex HTTP ${res.status}`);
   return res.json();
 }

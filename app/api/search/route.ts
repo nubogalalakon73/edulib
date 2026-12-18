@@ -74,6 +74,22 @@ export async function GET(request: NextRequest) {
       result = await provider.searchRepositories(providerQuery);
     }
 
+    // When the local database has no match, use live OpenAlex (or the next
+    // configured live provider) so the API key is actually exercised.
+    if (provider.id === "db" && query && result && result.total === 0) {
+      try {
+        let liveResult: ProviderSearchResult<unknown> | null = null;
+        if (category === "works") liveResult = await liveProvider.searchWorks(providerQuery);
+        else if (category === "authors" && liveProvider.searchAuthors) liveResult = await liveProvider.searchAuthors(providerQuery);
+        else if (category === "sources" && liveProvider.searchSources) liveResult = await liveProvider.searchSources(providerQuery);
+        else if (category === "institutions" && liveProvider.searchInstitutions) liveResult = await liveProvider.searchInstitutions(providerQuery);
+        else if (category === "repositories" && liveProvider.searchRepositories) liveResult = await liveProvider.searchRepositories(providerQuery);
+        if (liveResult && liveResult.total > 0) result = liveResult;
+      } catch {
+        // Keep the database response when live fallback fails.
+      }
+    }
+
     if (!result) {
       return NextResponse.json(
         {
