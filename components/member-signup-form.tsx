@@ -3,6 +3,21 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+const signupErrors: Record<string, string> = {
+  email_taken: "Email sudah terdaftar. Silakan masuk.",
+  invalid_email: "Format email belum benar.",
+  weak_password: "Password minimal 8 karakter.",
+  invalid_name: "Nama maksimal 100 karakter.",
+  missing_fields: "Email dan password wajib diisi.",
+  database_unavailable: "Layanan akun sedang tidak tersedia. Coba lagi nanti.",
+  session_failed: "Sesi masuk gagal dibuat. Coba lagi.",
+  create_failed: "Akun gagal dibuat. Coba lagi.",
+  invalid_json: "Permintaan belum valid. Muat ulang halaman lalu coba lagi.",
+  signup_failed: "Pendaftaran gagal. Coba lagi sebentar lagi.",
+};
+
+const fallbackError = "Pendaftaran gagal. Coba lagi sebentar lagi.";
+
 export function MemberSignupForm() {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -21,15 +36,15 @@ export function MemberSignupForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) {
-        setError(data.error ?? "signup_failed");
+        setError(signupErrors[data.error as string] ?? fallbackError);
         return;
       }
       router.push("/member");
       router.refresh();
     } catch {
-      setError("network_error");
+      setError("Koneksi bermasalah. Coba lagi.");
     } finally {
       setLoading(false);
     }
@@ -42,6 +57,8 @@ export function MemberSignupForm() {
         <input
           id="signup-name"
           type="text"
+          autoComplete="name"
+          maxLength={100}
           value={name}
           onChange={(e) => setName(e.target.value)}
           className="mt-1.5 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink focus:border-orange focus:outline-none"
@@ -53,6 +70,7 @@ export function MemberSignupForm() {
           id="signup-email"
           type="email"
           required
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="mt-1.5 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink focus:border-orange focus:outline-none"
@@ -65,12 +83,14 @@ export function MemberSignupForm() {
           type="password"
           required
           minLength={8}
+          maxLength={200}
+          autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="mt-1.5 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink focus:border-orange focus:outline-none"
         />
       </div>
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
       <button
         type="submit"
         disabled={loading}

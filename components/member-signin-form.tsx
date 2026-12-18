@@ -3,6 +3,18 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+const loginErrors: Record<string, string> = {
+  invalid_credentials: "Email atau password belum benar.",
+  invalid_email: "Format email belum benar.",
+  missing_fields: "Email dan password wajib diisi.",
+  database_unavailable: "Layanan akun sedang tidak tersedia. Coba lagi nanti.",
+  session_failed: "Sesi masuk gagal dibuat. Coba lagi.",
+  invalid_json: "Permintaan belum valid. Muat ulang halaman lalu coba lagi.",
+  login_failed: "Gagal masuk. Coba lagi sebentar lagi.",
+};
+
+const fallbackError = "Gagal masuk. Coba lagi sebentar lagi.";
+
 export function MemberSigninForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -20,15 +32,15 @@ export function MemberSigninForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) {
-        setError(data.error ?? "login_failed");
+        setError(loginErrors[data.error as string] ?? fallbackError);
         return;
       }
       router.push("/member");
       router.refresh();
     } catch {
-      setError("network_error");
+      setError("Koneksi bermasalah. Coba lagi.");
     } finally {
       setLoading(false);
     }
@@ -42,6 +54,7 @@ export function MemberSigninForm() {
           id="member-email"
           type="email"
           required
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="mt-1.5 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink focus:border-orange focus:outline-none"
@@ -53,6 +66,7 @@ export function MemberSigninForm() {
           id="member-password"
           type="password"
           required
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="mt-1.5 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink focus:border-orange focus:outline-none"
@@ -61,7 +75,7 @@ export function MemberSigninForm() {
       <p className="-mt-2 text-right text-sm">
         <a href="/member/forgot-password" className="font-medium text-orange-hover underline">Lupa password?</a>
       </p>
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
       <button
         type="submit"
         disabled={loading}

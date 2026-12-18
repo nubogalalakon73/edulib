@@ -31,6 +31,23 @@ export interface SavedWorkEnrichment {
   metadata: SavedWorkMetadata;
 }
 
+export function parseSavedMetadata(value: unknown): SavedWorkMetadata {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value as SavedWorkMetadata;
+  }
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as SavedWorkMetadata;
+      }
+    } catch {
+      // ignore invalid JSON
+    }
+  }
+  return {};
+}
+
 type WorkRow = {
   id: string;
   title: string;
