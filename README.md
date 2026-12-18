@@ -87,7 +87,11 @@ Use the same command with `reference-database.ts` for the database check; `.env`
 
 EDULIB is a discovery channel for **https://cumlaude.cc/**. `SponsoredBanner` is visibly labelled as an ad and appears in the shared page header and footer, on the homepage under the search/coverage area, and inline after four organic results (or the last item of a shorter list). Empty searches also have a labelled promotion. Search counts, pagination and ranking exclude advertisements.
 
-`lib/marketing.ts` generates fixed attribution: `utm_source=edulib`, `utm_medium=referral`, `utm_campaign=edulib_discovery`, and a placement-only `utm_content`. No search queries, publication titles, PDFs, personal data, auto-redirects or pop-ups are sent. Links use `rel="sponsored noopener noreferrer"` and keep the EDULIB session open.
+`lib/marketing.ts` generates fixed attribution: `utm_source=edulib`, `utm_medium=referral`, `utm_campaign=edulib_discovery`, and `utm_content=<placement>.<creative>`. No search queries, publication titles, PDFs, personal data or auto-redirects are sent. Links use `rel="sponsored noopener noreferrer"` and keep the EDULIB session open.
+
+Placements are contextual: `pickCreative` chooses a creative per page type (works, authors, sources, institutions, repositories, detail pages, empty results) and, on search results only, from the query topic (skripsi, tesis, disertasi, jurnal, hibah, tinjauan pustaka). Matching runs on the EDULIB server; each creative lands on one fixed Cumlaude page from `SPONSOR_CREATIVES`. Detail pages carry one inline `detail-page` slot.
+
+`components/sponsor-nudge.tsx` is a small labelled corner card (a bottom bar on phones), not a full-screen interstitial. It shows after a third saved reference, or on the second page of a visit after 20 seconds (desktop exit intent also counts after 20 seconds); never on the first page view of a visit (except after the third save) or on /about, /privacy, /terms, /signin, /dashboard; at most once per visit and twice per week; silent 7 days after a close and 30 days after a click. Only these timestamps are kept, in the browser's local/session storage.
 
 ## Launch domain: edulib.cc
 

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { SponsoredBanner } from "@/components/sponsored-banner";
+import { pickCreative } from "@/lib/marketing";
 import { DemoPill } from "@/components/badges";
 import { CompactWorkList } from "@/components/compact-work-list";
 import { MetricCard, MetricGrid } from "@/components/metric-card";
@@ -159,6 +161,7 @@ export default async function SourceDetailPage({ params }: SourcePageProps) {
                 </p>
               )}
             </div>
+            <div className="mt-8"><SponsoredBanner t={t} placement="detail-page" variant="inline" creative={pickCreative("sources")} /></div>
           </section>
 
           <aside className="min-w-0 lg:col-span-4">

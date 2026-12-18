@@ -1,4 +1,5 @@
 import { SponsoredBanner } from "@/components/sponsored-banner";
+import { pickCreative } from "@/lib/marketing";
 import Link from "next/link";
 import { Wordmark } from "@/components/logo";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -31,7 +32,7 @@ export function SiteFooter({ locale, t }: SiteFooterProps) {
   return (
     <footer className="mt-auto bg-ink text-white">
       <div className="container-edu py-12 lg:py-14">
-        <div className="mb-10"><SponsoredBanner t={t} placement="site-footer" variant="footer" /></div>
+        <div className="mb-10"><SponsoredBanner t={t} placement="site-footer" variant="footer" creative={pickCreative("footer")} /></div>
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-4">
             <Wordmark tone="dark" className="text-[30px]" />

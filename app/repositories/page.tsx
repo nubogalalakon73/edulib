@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { SponsoredBanner } from "@/components/sponsored-banner";
+import { pickCreative } from "@/lib/marketing";
 import { getReferenceWindow } from "@/lib/reference-policy";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -122,7 +123,7 @@ export default async function RepositoriesPage({ searchParams }: RepositoriesPag
               />
             </div>
 
-            {result.total === 0 ? <div className="mt-6"><SponsoredBanner t={t} placement="repository-empty" variant="inline" /></div> : null}
+            {result.total === 0 ? <div className="mt-6"><SponsoredBanner t={t} placement="repository-empty" variant="inline" creative={pickCreative("empty", { query: result.q })} /></div> : null}
             {result.total === 0 ? (
               <div className="mt-8 rounded-lg border border-dashed border-line bg-soft/50 px-6 py-14 text-center">
                 <SearchX className="mx-auto h-8 w-8 text-muted/60" aria-hidden="true" />
@@ -148,7 +149,7 @@ export default async function RepositoriesPage({ searchParams }: RepositoriesPag
                     t={t}
                     institution={institutionById.get(repository.institutionId)}
                   />
-                  {index === Math.min(3, items.length - 1) ? <div className="my-6"><SponsoredBanner t={t} placement="repository-results" variant="inline" /></div> : null}
+                  {index === Math.min(3, items.length - 1) ? <div className="my-6"><SponsoredBanner t={t} placement="repository-results" variant="inline" creative={pickCreative("repositories")} /></div> : null}
                   </Fragment>
                 ))}
               </div>

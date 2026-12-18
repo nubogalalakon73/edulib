@@ -1,4 +1,6 @@
 import { SponsoredBanner } from "@/components/sponsored-banner";
+import { SponsorNudge } from "@/components/sponsor-nudge";
+import { pickCreative } from "@/lib/marketing";
 import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
@@ -55,11 +57,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         <DataSourceBar locale={locale} />
         <SiteHeader locale={locale} labels={t.nav} />
-        <SponsoredBanner t={t} placement="site-header" variant="strip" />
+        <SponsoredBanner t={t} placement="site-header" variant="strip" creative={pickCreative("strip")} />
         <main id="main" className="flex-1">
           {children}
         </main>
         <SiteFooter locale={locale} t={t} />
+        <SponsorNudge
+          label={t.sponsored.label}
+          close={t.sponsored.nudge.close}
+          dialogLabel={t.sponsored.nudge.dialogLabel}
+          creatives={t.sponsored.creatives}
+        />
       </body>
     </html>
   );

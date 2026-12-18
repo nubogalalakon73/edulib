@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink, MapPin, Search } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { SponsoredBanner } from "@/components/sponsored-banner";
+import { pickCreative } from "@/lib/marketing";
 import { DemoPill, OaiBadge } from "@/components/badges";
 import { WorkCard } from "@/components/work-card";
 import { Pagination } from "@/components/pagination";
@@ -322,6 +324,7 @@ export default async function RepositoryDetailPage({
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
+            <div className="mt-8"><SponsoredBanner t={t} placement="detail-page" variant="inline" creative={pickCreative("repositories")} /></div>
           </section>
 
           <aside className="order-first min-w-0 lg:order-last lg:col-span-4">

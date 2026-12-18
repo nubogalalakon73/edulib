@@ -1,13 +1,107 @@
 export const CUMLAUDE_ORIGIN = "https://cumlaude.cc/";
-export const SPONSOR_PLACEMENTS = ["site-header", "home-search", "search-results", "search-empty", "repository-results", "repository-empty", "site-footer"] as const;
+export const SPONSOR_PLACEMENTS = [
+  "site-header",
+  "home-search",
+  "search-results",
+  "search-empty",
+  "repository-results",
+  "repository-empty",
+  "detail-page",
+  "popup",
+  "site-footer",
+] as const;
 export type SponsorPlacement = typeof SPONSOR_PLACEMENTS[number];
 
+/**
+ * Creative catalogue. Each creative lands on one fixed Cumlaude page; the
+ * path comes only from this table, never from visitor input.
+ */
+export const SPONSOR_CREATIVES = {
+  umum: "/",
+  ide: "/fitur/research-context",
+  kutip: "/fitur/evidence-intelligence",
+  audit: "/fitur/manuscript-audit",
+  skripsi: "/solusi/skripsi",
+  tesis: "/solusi/tesis",
+  disertasi: "/solusi/disertasi",
+  jurnal: "/solusi/jurnal-ilmiah",
+  hibah: "/solusi/proposal-hibah",
+  tinjauan: "/fitur/evidence-intelligence",
+  peneliti: "/solusi/peneliti",
+  institusi: "/institusi",
+  "naskah-lama": "/fitur/writing-studio",
+  "cari-lagi": "/",
+  tersimpan: "/",
+} as const;
+export type SponsorCreative = keyof typeof SPONSOR_CREATIVES;
+export const SPONSOR_CREATIVE_IDS = Object.keys(SPONSOR_CREATIVES) as SponsorCreative[];
+
+/** Page contexts that choose which creatives may run. */
+export type SponsorContext =
+  | "home"
+  | "strip"
+  | "footer"
+  | "works"
+  | "work-detail"
+  | "authors"
+  | "sources"
+  | "institutions"
+  | "repositories"
+  | "empty";
+
+export const CONTEXT_ROTATION: Record<SponsorContext, readonly SponsorCreative[]> = {
+  home: ["umum", "ide"],
+  strip: ["umum", "ide", "audit"],
+  footer: ["umum", "audit"],
+  works: ["kutip", "umum"],
+  "work-detail": ["kutip", "audit"],
+  authors: ["peneliti", "hibah"],
+  sources: ["jurnal"],
+  institutions: ["institusi"],
+  repositories: ["naskah-lama", "skripsi"],
+  empty: ["cari-lagi", "ide"],
+};
+
+/** Checked top to bottom; first match wins. Matching runs on the EDULIB server only. */
+const QUERY_INTENTS: readonly { creative: SponsorCreative; pattern: RegExp }[] = [
+  { creative: "hibah", pattern: /\b(hibah|pendanaan|bima|pkm|grants?|funding|research proposal)\b/i },
+  { creative: "disertasi", pattern: /\b(disertasi|dissertations?|s3|doktor(al)?|doctoral|phd)\b/i },
+  { creative: "tesis", pattern: /\b(tesis|theses|thesis|s2|magister)\b/i },
+  { creative: "skripsi", pattern: /\b(skripsi|tugas akhir|s1|undergraduate|sarjana)\b/i },
+  { creative: "jurnal", pattern: /\b(jurnal|journals?|artikel|articles?|sinta|scopus|publikasi)\b/i },
+  { creative: "tinjauan", pattern: /(tinjauan pustaka|literature review|kajian pustaka|state of the art|systematic review)/i },
+];
+
+export function intentFromQuery(query: string | undefined | null): SponsorCreative | null {
+  const text = (query ?? "").slice(0, 200);
+  if (!text.trim()) return null;
+  return QUERY_INTENTS.find(({ pattern }) => pattern.test(text))?.creative ?? null;
+}
+
+/**
+ * Picks a creative for one render. A search topic wins over rotation; otherwise
+ * the context's creatives rotate at random so each copy gets measured.
+ */
+export function pickCreative(
+  context: SponsorContext,
+  options: { query?: string | null; random?: () => number } = {},
+): SponsorCreative {
+  if (context === "works" || context === "empty") {
+    const intent = intentFromQuery(options.query);
+    if (intent) return intent;
+  }
+  const pool = CONTEXT_ROTATION[context];
+  const random = options.random ?? Math.random;
+  const index = Math.floor(random() * pool.length);
+  return pool[Math.min(pool.length - 1, Math.max(0, index))];
+}
+
 /** Fixed attribution only: never transmit search terms, titles, names or PDFs. */
-export function cumlaudeReferralUrl(placement: SponsorPlacement): string {
-  const url = new URL(CUMLAUDE_ORIGIN);
+export function cumlaudeReferralUrl(placement: SponsorPlacement, creative?: SponsorCreative): string {
+  const url = new URL(creative ? SPONSOR_CREATIVES[creative] : "/", CUMLAUDE_ORIGIN);
   url.searchParams.set("utm_source", "edulib");
   url.searchParams.set("utm_medium", "referral");
   url.searchParams.set("utm_campaign", "edulib_discovery");
-  url.searchParams.set("utm_content", placement);
+  url.searchParams.set("utm_content", creative ? `${placement}.${creative}` : placement);
   return url.toString();
 }

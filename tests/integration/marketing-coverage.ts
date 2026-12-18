@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fetchDiscoveryCoverage, getCoverageSnapshot } from "@/lib/coverage";
-import { CUMLAUDE_ORIGIN, SPONSOR_PLACEMENTS, cumlaudeReferralUrl } from "@/lib/marketing";
+import { CONTEXT_ROTATION, CUMLAUDE_ORIGIN, SPONSOR_CREATIVES, SPONSOR_CREATIVE_IDS, SPONSOR_PLACEMENTS, cumlaudeReferralUrl, intentFromQuery, pickCreative } from "@/lib/marketing";
+import { allowedToShow, creativeForPath } from "@/components/sponsor-nudge";
 import { SponsoredBanner } from "@/components/sponsored-banner";
 import { getDictionary } from "@/lib/dictionaries";
 import { SITE_URL, absoluteUrl, languageAlternates, pageMetadata } from "@/lib/seo";
@@ -63,6 +64,58 @@ async function main() {
     }
   }
   console.log("Promotions: labelled ID/EN variants, correct host, fixed attribution and no search/user input passed");
+
+  for (const creative of SPONSOR_CREATIVE_IDS) {
+    const url = new URL(cumlaudeReferralUrl("search-results", creative));
+    assert.equal(url.origin, new URL(CUMLAUDE_ORIGIN).origin);
+    assert.equal(url.pathname, SPONSOR_CREATIVES[creative]);
+    assert.equal(url.searchParams.get("utm_content"), `search-results.${creative}`);
+    assert.deepEqual([...url.searchParams.keys()].sort(), ["utm_campaign", "utm_content", "utm_medium", "utm_source"]);
+    for (const locale of ["id", "en"] as const) {
+      const copy = getDictionary(locale).sponsored.creatives[creative];
+      assert.ok(copy.title && copy.body && copy.cta, `${locale} copy for ${creative}`);
+    }
+  }
+  assert.equal(intentFromQuery("metode penelitian skripsi DKV"), "skripsi");
+  assert.equal(intentFromQuery("proposal hibah BIMA 2027"), "hibah");
+  assert.equal(intentFromQuery("tesis magister pendidikan"), "tesis");
+  assert.equal(intentFromQuery("Scopus journal desain"), "jurnal");
+  assert.equal(intentFromQuery("literature review AI design"), "tinjauan");
+  assert.equal(intentFromQuery("desain grafis"), null);
+  assert.equal(intentFromQuery("proposal skripsi kualitatif"), "skripsi", "a thesis proposal is not a grant");
+  assert.equal(intentFromQuery(""), null);
+  assert.equal(pickCreative("works", { query: "skripsi tipografi", random: () => 0 }), "skripsi");
+  assert.equal(pickCreative("sources", { query: "skripsi", random: () => 0.99 }), "jurnal", "topic matching only on search results");
+  for (const [context, pool] of Object.entries(CONTEXT_ROTATION)) {
+    assert.equal(pickCreative(context as keyof typeof CONTEXT_ROTATION, { random: () => 0 }), pool[0]);
+    assert.equal(pickCreative(context as keyof typeof CONTEXT_ROTATION, { random: () => 0.999999 }), pool[pool.length - 1]);
+  }
+  const secretQuery = "skripsi rahasia judul";
+  const picked = pickCreative("works", { query: secretQuery });
+  assert.ok(!cumlaudeReferralUrl("search-results", picked).includes("rahasia"));
+  for (const locale of ["id", "en"] as const) {
+    const t = getDictionary(locale);
+    const markup = renderToStaticMarkup(createElement(SponsoredBanner, { t, variant: "inline", placement: "detail-page", creative: "jurnal" }));
+    assert.ok(markup.includes(t.sponsored.creatives.jurnal.title));
+    assert.ok(markup.includes("https://cumlaude.cc/solusi/jurnal-ilmiah?utm_source=edulib"));
+    assert.ok(markup.includes("utm_content=detail-page.jurnal"));
+    assert.ok(markup.includes(t.sponsored.label));
+  }
+  const now = Date.UTC(2026, 11, 18);
+  const day = 24 * 60 * 60 * 1000;
+  const fresh = { pageViews: 2, shown: false };
+  assert.equal(allowedToShow({ shown: [] }, fresh, now), true);
+  assert.equal(allowedToShow({ shown: [] }, { pageViews: 3, shown: true }, now), false, "once per visit");
+  assert.equal(allowedToShow({ shown: [now - day, now - 2 * day] }, fresh, now), false, "twice per week");
+  assert.equal(allowedToShow({ shown: [now - 8 * day, now - 9 * day] }, fresh, now), true);
+  assert.equal(allowedToShow({ shown: [], dismissedAt: now - 6 * day }, fresh, now), false, "7 days after close");
+  assert.equal(allowedToShow({ shown: [], dismissedAt: now - 8 * day }, fresh, now), true);
+  assert.equal(allowedToShow({ shown: [], clickedAt: now - 29 * day }, fresh, now), false, "30 days after click");
+  assert.equal(creativeForPath("/sources/S123"), "jurnal");
+  assert.equal(creativeForPath("/institutions/I1"), "institusi");
+  assert.equal(creativeForPath("/repositories/unpad"), "naskah-lama");
+  assert.equal(creativeForPath("/"), "umum");
+  console.log("Dynamic promotions: topic matching, rotation, whitelisted landing pages, ID/EN copy and nudge frequency caps passed");
 
   assert.equal(SITE_URL, "https://edulib.cc");
   for (const path of ["/", "/repositories", "/search?q=education", "//elsewhere.example/path", "\\elsewhere.example/path"]) {
