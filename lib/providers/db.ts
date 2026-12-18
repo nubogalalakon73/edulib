@@ -321,6 +321,7 @@ export const dbProvider: AcademicDataProvider = {
   async searchRepositories(query: ProviderSearchQuery) {
     await ensureDb();
     const result = await getRepositorySearchFromDb({ ...query.filters, q: query.query, page: String(query.page ?? 1) });
-    return wrap(result.items, result.total, result.page, this.id);
+    const provider = (result as { providerName?: string }).providerName ?? this.id;
+    return wrap(result.items, result.total, result.page, provider);
   },
 };

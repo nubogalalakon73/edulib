@@ -415,7 +415,7 @@ function mapLiveRepositoryRecord(raw: Json): Repository {
 }
 
 /** Live OpenAlex repository directory (Indonesia). Facet filters fall back to the bundled catalogue. */
-export async function searchLiveRepositories(params: SearchParams): Promise<RepositorySearchResult> {
+export async function searchLiveRepositories(params: SearchParams): Promise<RepositorySearchResult & { dataMode?: "live"; providerName?: string }> {
   const filters = parseRepoFilters(params);
   if (repoFilterCount(filters) > 0) return getRepositorySearch(params);
   try {
@@ -455,6 +455,8 @@ export async function searchLiveRepositories(params: SearchParams): Promise<Repo
         oai: zero(snapshotFacets.oai),
       },
       activeFilterCount: 0,
+      providerName: "OpenAlex",
+      dataMode: "live" as const,
     };
   } catch {
     return getRepositorySearch(params);

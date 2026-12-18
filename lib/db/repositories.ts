@@ -141,14 +141,25 @@ function emptyResult(params: SearchParams): RepositorySearchResult {
   };
 }
 
+function liveOnlyRequested(): boolean {
+  const value = (process.env.EDULIB_DATA_PROVIDER ?? "").toLowerCase();
+  return value === "openalex" || value === "live" || value === "live-discovery";
+}
+
 export async function getRepositorySearchFromDb(
   params: SearchParams,
 ): Promise<RepositorySearchResult> {
-  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
-  if (!db) return searchLiveRepositories(params);
-
   const q = paramOne(params, "q").trim();
   const filters = parseRepoFilters(params);
+  const liveRequested = liveOnlyRequested();
+  // Use the full OpenAlex repository directory when no local-only facet filter is active.
+  if (!liveRequested && repoFilterCount(filters) === 0) {
+    const live = await searchLiveRepositories(params);
+    if (live.dataMode === "live" && live.total > 0) return live;
+  }
+  const db = !liveRequested && (await getCatalogMode()) === "database" ? await getDb() : null;
+  if (!db) return searchLiveRepositories(params);
+
   const requested = paramOne(params, "sort") as RepoSort;
   const sort: RepoSort = REPO_SORTS.includes(requested)
     ? requested
@@ -235,6 +246,7 @@ export async function getRepositorySearchFromDb(
     .bind(...allValues)
     .first()) as { total?: number } | null;
   const total = Number(totalRow?.total ?? 0);
+  if (total === 0 && q && repoFilterCount(filters) === 0) return searchLiveRepositories(params);
   const totalPages = pageCount(total);
   const page = clampPage(paramInt(params, "page", 1), total);
   const offset = (page - 1) * PER_PAGE;
@@ -327,10 +339,13 @@ export async function getRepositorySearchFromDb(
 export async function getRepositoryDetailFromDb(
   slug: string,
 ): Promise<{ repository: Repository; institution: Institution | null } | null> {
-  const db = (await getCatalogMode()) === "database" ? await getDb() : null;
+  const liveRequested = liveOnlyRequested();
+  const db = !liveRequested && (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) {
-    const repository = getRepositoryBySlug(slug);
-    if (repository) return { repository, institution: cachedInstitutions.find((i) => i.id === repository.institutionId) ?? null };
+    if (!liveRequested) {
+      const repository = getRepositoryBySlug(slug);
+      if (repository) return { repository, institution: cachedInstitutions.find((i) => i.id === repository.institutionId) ?? null };
+    }
     return getLiveRepositoryDetail(slug);
   }
   const rrow = (await db
@@ -344,7 +359,7 @@ export async function getRepositoryDetailFromDb(
     )
     .bind(slug)
     .first()) as Record<string, unknown> | null;
-  if (!rrow) return null;
+  if (!rrow) return getLiveRepositoryDetail(slug);
   const repository = mapRepository(rrow);
   const irow = (await db
     .prepare(

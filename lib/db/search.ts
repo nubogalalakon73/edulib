@@ -330,9 +330,11 @@ function sortParams(params: SearchParams): { alphabetical: boolean; page: number
 export async function getAuthorSearchFromDb(
   params: SearchParams,
 ): Promise<EntityResult<Author> | null> {
-  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
-  if (!db) return searchLiveAuthors(params);
   const q = paramOne(params, "q").trim();
+  const live = await searchLiveAuthors(params);
+  if (live.dataMode === "live" && live.total > 0) return live;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
+  if (!db) return live;
   const tokens = tokenize(q);
   const { alphabetical, page } = sortParams(params);
 
@@ -355,7 +357,7 @@ export async function getAuthorSearchFromDb(
     .bind(...values)
     .first()) as { total?: number } | null;
   const total = Number(totalRow?.total ?? 0);
-  if (total === 0 && q) return searchLiveAuthors(params);
+  if (total === 0 && q) return live;
   const safePage = clampPage(page, total);
 
   const rowsRes = await db
@@ -394,9 +396,11 @@ export async function getAuthorSearchFromDb(
 export async function getSourceSearchFromDb(
   params: SearchParams,
 ): Promise<EntityResult<Source> | null> {
-  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
-  if (!db) return searchLiveSources(params);
   const q = paramOne(params, "q").trim();
+  const live = await searchLiveSources(params);
+  if (live.dataMode === "live" && live.total > 0) return live;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
+  if (!db) return live;
   const tokens = tokenize(q);
   const { alphabetical, page } = sortParams(params);
 
@@ -421,7 +425,7 @@ export async function getSourceSearchFromDb(
     .bind(...values)
     .first()) as { total?: number } | null;
   const total = Number(totalRow?.total ?? 0);
-  if (total === 0 && q) return searchLiveSources(params);
+  if (total === 0 && q) return live;
   const safePage = clampPage(page, total);
 
   const rowsRes = await db
@@ -459,9 +463,11 @@ export async function getSourceSearchFromDb(
 export async function getInstitutionSearchFromDb(
   params: SearchParams,
 ): Promise<EntityResult<Institution> | null> {
-  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
-  if (!db) return searchLiveInstitutions(params);
   const q = paramOne(params, "q").trim();
+  const live = await searchLiveInstitutions(params);
+  if (live.dataMode === "live" && live.total > 0) return live;
+  const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
+  if (!db) return live;
   const tokens = tokenize(q);
   const { alphabetical, page } = sortParams(params);
 
@@ -486,7 +492,7 @@ export async function getInstitutionSearchFromDb(
     .bind(...values)
     .first()) as { total?: number } | null;
   const total = Number(totalRow?.total ?? 0);
-  if (total === 0 && q) return searchLiveInstitutions(params);
+  if (total === 0 && q) return live;
   const safePage = clampPage(page, total);
 
   const rowsRes = await db
