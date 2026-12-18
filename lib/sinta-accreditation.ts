@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import * as XLSX from "xlsx";
 
-/**
- * Parse Sinta journal accreditation workbooks from ministry decrees
+/** Parse Sinta journal accreditation workbooks from ministry decrees
  * (SK Kementerian). Accepts .xlsx, .xls, and .csv. Column names are matched
  * loosely so the original decree export can be uploaded without editing.
+ * Processes every sheet and every repeated header block in a sheet.
  */
 export type SintaRank = "S1" | "S2" | "S3" | "S4" | "S5" | "S6";
 
@@ -159,7 +159,6 @@ function buildHeaderMap(row: unknown[]): HeaderMatch {
   const map: Partial<Record<Field, number>> = {};
   const cells = row.map(normHeader);
   let score = 0;
-  // Pass 1: exact aliases. Pass 2: loose matching for remaining headers.
   for (const exact of [true, false]) {
     cells.forEach((header, index) => {
       if (!header) return;
@@ -177,7 +176,6 @@ function buildHeaderMap(row: unknown[]): HeaderMatch {
   return { map, score };
 }
 
-/** Merge two rows so split header cells such as "Nama" / "Jurnal" still match. */
 function mergeHeaderRows(upper: unknown[], lower: unknown[]): unknown[] {
   const length = Math.max(upper.length, lower.length);
   const merged: unknown[] = [];
@@ -200,7 +198,6 @@ function normalizeIssn(value: string): string {
   return value.replace(/[^0-9Xx]/g, "").toUpperCase();
 }
 
-/** OCR from PDF conversion often reads digit 1 as L, l, or I. */
 function rankDigit(char: string | undefined): string | null {
   if (!char) return null;
   if (char === "L" || char === "l" || char === "I") return "1";
@@ -237,13 +234,10 @@ function readWorkbook(buffer: Buffer, filename: string): XLSX.WorkBook {
   return XLSX.read(buffer, { type: "buffer", cellDates: false });
 }
 
-interface SheetCandidate {
-  sheetName: string;
-  matrix: unknown[][];
-  headerRowIndex: number;
-  headerSpan: number;
+interface HeaderInfo {
+  span: number;
+  map: Partial<Record<Field, number>>;
   headers: string[];
-  headerMap: Partial<Record<Field, number>>;
   score: number;
   complete: boolean;
 }
@@ -256,15 +250,50 @@ function describeHeaders(row: unknown[]): string {
   return labels.slice(0, 10).join(", ") + (labels.length > 10 ? ", ..." : "");
 }
 
+/** Detect a complete header (journalName + rank) at row i, trying 1- or 2-row merge. */
+function detectHeader(matrix: unknown[][], i: number): HeaderInfo | null {
+  const variants: Array<{ cells: unknown[]; span: number }> = [{ cells: matrix[i] ?? [], span: 1 }];
+  if (i + 1 < matrix.length) {
+    // Only merge when the upper row already looks like a (partial) header,
+    // so a data row followed by a header is not mistaken for one header.
+    const upperScore = buildHeaderMap(matrix[i] ?? []).score;
+    if (upperScore > 0) {
+      variants.push({ cells: mergeHeaderRows(matrix[i] ?? [], matrix[i + 1] ?? []), span: 2 });
+    }
+  }
+  let best: HeaderInfo | null = null;
+  for (const variant of variants) {
+    const { map, score } = buildHeaderMap(variant.cells);
+    const hasJournal = map.journalName !== undefined;
+    if (!hasJournal) continue;
+    const complete = map.rank !== undefined;
+    const effectiveScore = score + (complete ? 10 : 0);
+    if (!complete) continue;
+    const headers = variant.cells.map((cell, index) => {
+      const text = cellText(cell);
+      return text || `Kolom ${index + 1}`;
+    });
+    if (!best || effectiveScore > best.score) {
+      best = { span: variant.span, map, headers, score: effectiveScore, complete };
+    }
+  }
+  return best;
+}
+
 export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParseResult {
   const workbook = readWorkbook(buffer, filename);
   if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
     throw new Error("Berkas tidak memiliki sheet.");
   }
 
-  let best: SheetCandidate | null = null;
-  let bestPartial: SheetCandidate | null = null;
+  const allRows: SintaAccreditationRecord[] = [];
+  const allErrors: string[] = [];
+  let totalDataRows = 0;
+  let skipped = 0;
+  let firstHeader: { sheetName: string; headers: string[]; detectedColumns: string[] } | null = null;
   let firstNonEmpty: { sheetName: string; row: unknown[] } | null = null;
+
+  const seenIds = new Set<string>();
 
   for (const candidateSheetName of workbook.SheetNames) {
     const sheet = workbook.Sheets[candidateSheetName];
@@ -280,124 +309,124 @@ export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParse
       const firstRow = matrix.find((row) => row.some((cell) => cellText(cell) !== ""));
       if (firstRow) firstNonEmpty = { sheetName: candidateSheetName, row: firstRow };
     }
-    const scanLimit = Math.min(matrix.length, MAX_HEADER_SCAN_ROWS);
-    for (let i = 0; i < scanLimit; i += 1) {
-      const rowVariants: Array<{ cells: unknown[]; span: number }> = [
-        { cells: matrix[i] ?? [], span: 1 },
-      ];
-      if (i + 1 < matrix.length) {
-        rowVariants.push({ cells: mergeHeaderRows(matrix[i] ?? [], matrix[i + 1] ?? []), span: 2 });
+
+    // Find all header blocks in this sheet.
+    let i = 0;
+    while (i < matrix.length) {
+      const header = detectHeader(matrix, i);
+      if (!header) {
+        i += 1;
+        continue;
       }
-      for (const variant of rowVariants) {
-        const { map, score } = buildHeaderMap(variant.cells);
-        const hasJournal = map.journalName !== undefined;
-        if (!hasJournal) continue;
-        const complete = map.rank !== undefined;
-        const effectiveScore = score + (complete ? 10 : 0);
-        const headers = variant.cells.map((cell, index) => {
-          const text = cellText(cell);
-          return text || `Kolom ${index + 1}`;
-        });
-        const candidate: SheetCandidate = {
+      const { span, map: headerMap } = header;
+      const dataStartIndex = i + span;
+      // Determine end of this data block: next header row or end of sheet.
+      let end = dataStartIndex;
+      while (end < matrix.length) {
+        if (detectHeader(matrix, end)) break;
+        end += 1;
+      }
+
+      if (!firstHeader) {
+        firstHeader = {
           sheetName: candidateSheetName,
-          matrix,
-          headerRowIndex: i,
-          headerSpan: variant.span,
-          headers,
-          headerMap: map,
-          score: effectiveScore,
-          complete,
+          headers: header.headers,
+          detectedColumns: Object.keys(headerMap),
         };
-        if (complete && (!best || effectiveScore > best.score)) best = candidate;
-        if (!bestPartial || score > bestPartial.score) bestPartial = candidate;
       }
+
+      const valueAt = (row: unknown[], field: Field): unknown => {
+        const index = headerMap[field];
+        return index === undefined ? "" : row[index];
+      };
+
+      for (let r = dataStartIndex; r < end; r += 1) {
+        const row = matrix[r] ?? [];
+        if (row.every((cell) => cellText(cell) === "")) continue;
+        totalDataRows += 1;
+        if (allRows.length >= 20000) {
+          allErrors.push(`Baris ${r + 1}: melewati batas 20000 baris.`);
+          skipped += 1;
+          continue;
+        }
+        const journalName = cellText(valueAt(row, "journalName"));
+        const rank = normalizeSintaRank(valueAt(row, "rank"));
+        if (!journalName) {
+          skipped += 1;
+          if (allErrors.length < 50) allErrors.push(`Baris ${r + 1}: nama jurnal kosong.`);
+          continue;
+        }
+        if (!rank) {
+          skipped += 1;
+          if (allErrors.length < 50) {
+            allErrors.push(`Baris ${r + 1}: peringkat Sinta tidak dikenali (${cellText(valueAt(row, "rank")) || "kosong"}).`);
+          }
+          continue;
+        }
+        const issnRaw = normalizeIssn(cellText(valueAt(row, "issn")));
+        const eissnRaw = normalizeIssn(cellText(valueAt(row, "eissn")));
+        const decreeNumber = cellText(valueAt(row, "decreeNumber")) || null;
+        const yearRaw = cellText(valueAt(row, "decreeYear"));
+        const yearMatch = yearRaw.match(/(?:19|20)\d{2}/);
+        const decreeYear = yearMatch ? Number.parseInt(yearMatch[0], 10) : null;
+        const sourceUrlRaw = cellText(valueAt(row, "sourceUrl"));
+        const sourceUrl = /^https?:\/\//i.test(sourceUrlRaw) ? sourceUrlRaw : null;
+        const id = `sinta-acc-${hashId([
+          journalName.toLowerCase(),
+          eissnRaw || issnRaw,
+          decreeYear,
+          decreeNumber?.toLowerCase() ?? null,
+        ])}`;
+        if (seenIds.has(id)) {
+          // duplicate across sheets/blocks; count as skipped
+          skipped += 1;
+          continue;
+        }
+        seenIds.add(id);
+        const record: SintaAccreditationRecord = {
+          id,
+          journalName,
+          issn: issnRaw || null,
+          eissn: eissnRaw || null,
+          rank,
+          decreeNumber,
+          decreeYear,
+          sourceUrl,
+          raw: JSON.stringify({
+            row: r + 1,
+            sheet: candidateSheetName,
+            journalName,
+            issn: issnRaw || null,
+            eissn: eissnRaw || null,
+            rank,
+            decreeNumber,
+            decreeYear,
+            sourceUrl,
+          }),
+        };
+        allRows.push(record);
+      }
+
+      i = end;
     }
   }
 
-  if (!best) {
-    const detail = bestPartial
-      ? ` Header yang terbaca: ${bestPartial.headers.slice(0, 12).join(", ")}.`
+  if (allRows.length === 0) {
+    const detail = firstHeader
+      ? ` Header yang terbaca: ${firstHeader.headers.slice(0, 12).join(", ")}.`
       : firstNonEmpty
         ? ` Contoh isi baris pertama: ${describeHeaders(firstNonEmpty.row)}.`
         : "";
-    throw new Error(
-      `Kolom wajib tidak ditemukan. Pastikan ada header nama jurnal dan peringkat Sinta.${detail}`,
-    );
+    throw new Error(`Kolom wajib tidak ditemukan. Pastikan ada header nama jurnal dan peringkat Sinta.${detail}`);
   }
 
-  const { sheetName, matrix, headerRowIndex, headerSpan, headers, headerMap } = best;
-  const dataStartIndex = headerRowIndex + headerSpan;
-  const detectedColumns = Object.keys(headerMap);
-  const valueAt = (row: unknown[], field: Field): unknown => {
-    const index = headerMap[field];
-    return index === undefined ? "" : row[index];
+  return {
+    sheetName: firstHeader?.sheetName ?? workbook.SheetNames[0],
+    headers: firstHeader?.headers ?? [],
+    detectedColumns: firstHeader?.detectedColumns ?? [],
+    totalDataRows,
+    rows: allRows,
+    errors: allErrors,
+    skipped,
   };
-
-  const rows: SintaAccreditationRecord[] = [];
-  const errors: string[] = [];
-  let skipped = 0;
-  let totalDataRows = 0;
-  const MAX_ROWS = 20_000;
-
-  for (let i = dataStartIndex; i < matrix.length; i += 1) {
-    const row = matrix[i] ?? [];
-    if (row.every((cell) => cellText(cell) === "")) continue;
-    totalDataRows += 1;
-    if (rows.length >= MAX_ROWS) {
-      errors.push(`Baris ${i + 1}: melewati batas ${MAX_ROWS} baris.`);
-      skipped += 1;
-      continue;
-    }
-    const journalName = cellText(valueAt(row, "journalName"));
-    const rank = normalizeSintaRank(valueAt(row, "rank"));
-    if (!journalName) {
-      skipped += 1;
-      if (errors.length < 50) errors.push(`Baris ${i + 1}: nama jurnal kosong.`);
-      continue;
-    }
-    if (!rank) {
-      skipped += 1;
-      if (errors.length < 50) {
-        errors.push(`Baris ${i + 1}: peringkat Sinta tidak dikenali (${cellText(valueAt(row, "rank")) || "kosong"}).`);
-      }
-      continue;
-    }
-    const issnRaw = normalizeIssn(cellText(valueAt(row, "issn")));
-    const eissnRaw = normalizeIssn(cellText(valueAt(row, "eissn")));
-    const decreeNumber = cellText(valueAt(row, "decreeNumber")) || null;
-    const yearRaw = cellText(valueAt(row, "decreeYear"));
-    const yearMatch = yearRaw.match(/(?:19|20)\d{2}/);
-    const decreeYear = yearMatch ? Number.parseInt(yearMatch[0], 10) : null;
-    const sourceUrlRaw = cellText(valueAt(row, "sourceUrl"));
-    const sourceUrl = /^https?:\/\//i.test(sourceUrlRaw) ? sourceUrlRaw : null;
-    const id = `sinta-acc-${hashId([
-      journalName.toLowerCase(),
-      eissnRaw || issnRaw,
-      decreeYear,
-      decreeNumber?.toLowerCase() ?? null,
-    ])}`;
-    const record: SintaAccreditationRecord = {
-      id,
-      journalName,
-      issn: issnRaw || null,
-      eissn: eissnRaw || null,
-      rank,
-      decreeNumber,
-      decreeYear,
-      sourceUrl,
-      raw: JSON.stringify({
-        row: i + 1,
-        journalName,
-        issn: issnRaw || null,
-        eissn: eissnRaw || null,
-        rank,
-        decreeNumber,
-        decreeYear,
-        sourceUrl,
-      }),
-    };
-    rows.push(record);
-  }
-
-  return { sheetName, headers, detectedColumns, totalDataRows, rows, errors, skipped };
 }
