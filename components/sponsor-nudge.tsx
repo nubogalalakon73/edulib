@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
-import { cumlaudeReferralUrl, type SponsorCreative } from "@/lib/marketing";
+import { creativeForPage, cumlaudeReferralUrl, type SponsorCreative } from "@/lib/marketing";
 import type { Dictionary } from "@/lib/dictionaries";
 
 /**
  * One small, labelled Cumlaude card in a page corner (a bottom bar on phones).
- * Not a full-screen interstitial: it never covers the page a visitor lands on,
+ * Not a full-screen interstitial and never shown the moment a page opens. It
  * shows at most once per visit and twice per week, and stays quiet for 7 days
  * after a close and 30 days after a click. Only timestamps are kept, in this
  * browser's storage; nothing is sent to a server.
@@ -19,7 +19,12 @@ const SESSION_KEY = "edulib_sponsor_nudge_session_v1";
 const LIBRARY_KEY = "edulib_library_v1";
 const LIBRARY_EVENT = "edulib-library-change";
 const DAY = 24 * 60 * 60 * 1000;
-const MIN_DWELL_MS = 20_000;
+/** First page of a visit: wait longer, so a reader arriving from a search sees the page first. */
+export const FIRST_PAGE_DWELL_MS = 15_000;
+export const LATER_PAGE_DWELL_MS = 8_000;
+/** Reading at least this share of a page also brings the card, after a short settle. */
+const SCROLL_SHARE = 0.4;
+const SCROLL_SETTLE_MS = 5_000;
 const SAVED_TRIGGER = 3;
 const EXCLUDED_PATHS = /^\/(about|privacy|terms|signin|dashboard)(\/|$)/;
 
@@ -67,13 +72,8 @@ export function allowedToShow(state: NudgeState, session: SessionState, now: num
   return state.shown.filter((at) => now - at < 7 * DAY).length < 2;
 }
 
-export function creativeForPath(pathname: string): SponsorCreative {
-  if (pathname.startsWith("/sources/")) return "jurnal";
-  if (pathname.startsWith("/institutions/")) return "institusi";
-  if (pathname.startsWith("/authors/")) return "peneliti";
-  if (pathname.startsWith("/repositories")) return "naskah-lama";
-  if (pathname.startsWith("/works/")) return "kutip";
-  return "umum";
+export function creativeForPath(pathname: string, params: { type?: string | null; q?: string | null } = {}): SponsorCreative {
+  return creativeForPage(pathname, params);
 }
 
 function isTyping(): boolean {
@@ -122,33 +122,52 @@ export function SponsorNudge({ label, close, dialogLabel, creatives }: SponsorNu
     setCreative(null);
   }, []);
 
-  // Count page views in this visit; the first page of a visit never gets the card
-  // from timers or exit intent (search engines and readers both dislike that).
+  // The card never appears the moment a page opens. It comes after a dwell
+  // (longer on the first page of a visit), once 40% of the page has been read,
+  // or on desktop exit intent, whichever happens first.
   useEffect(() => {
     arrivedAt.current = Date.now();
     if (EXCLUDED_PATHS.test(pathname)) return;
     const session = readJson<SessionState>(window.sessionStorage, SESSION_KEY, { pageViews: 0, shown: false });
     const pageViews = session.pageViews + 1;
     writeJson(window.sessionStorage, SESSION_KEY, { ...session, pageViews });
-    if (pageViews < 2 || session.shown) return;
+    if (session.shown) return;
+    const dwell = pageViews < 2 ? FIRST_PAGE_DWELL_MS : LATER_PAGE_DWELL_MS;
+    let done = false;
+    const tryShow = () => {
+      if (done) return;
+      if (isTyping()) return;
+      const search = new URLSearchParams(window.location.search);
+      done = show(creativeForPath(pathname, { type: search.get("type"), q: search.get("q") })) || done;
+    };
 
     let timer = window.setTimeout(function attempt() {
       if (isTyping()) {
         timer = window.setTimeout(attempt, 5_000);
         return;
       }
-      show(creativeForPath(pathname));
-    }, MIN_DWELL_MS);
+      tryShow();
+    }, dwell);
+
+    function onScroll() {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollable <= 0) return;
+      if (window.scrollY / scrollable < SCROLL_SHARE) return;
+      if (Date.now() - arrivedAt.current < SCROLL_SETTLE_MS) return;
+      tryShow();
+    }
 
     const finePointer = window.matchMedia("(pointer: fine)").matches;
     function onLeave(event: MouseEvent) {
       if (!finePointer || event.relatedTarget || event.clientY > 0) return;
-      if (Date.now() - arrivedAt.current < MIN_DWELL_MS || isTyping()) return;
-      show(creativeForPath(pathname));
+      if (Date.now() - arrivedAt.current < SCROLL_SETTLE_MS) return;
+      tryShow();
     }
+    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("mouseout", onLeave);
     return () => {
       window.clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
       document.removeEventListener("mouseout", onLeave);
     };
   }, [pathname, show]);

@@ -62,6 +62,36 @@ export const CONTEXT_ROTATION: Record<SponsorContext, readonly SponsorCreative[]
   empty: ["cari-lagi", "ide"],
 };
 
+/**
+ * Creatives that take turns in the same slot after the context-matched one,
+ * so every ad on the page visibly changes while the visitor reads.
+ */
+export const ROTATION_FOLLOW_UPS: Record<SponsorCreative, readonly SponsorCreative[]> = {
+  umum: ["ide", "audit"],
+  ide: ["umum", "audit"],
+  kutip: ["audit", "umum"],
+  audit: ["umum", "ide"],
+  skripsi: ["audit", "naskah-lama"],
+  tesis: ["tinjauan", "audit"],
+  disertasi: ["kutip", "audit"],
+  jurnal: ["audit", "kutip"],
+  hibah: ["peneliti", "ide"],
+  tinjauan: ["kutip", "audit"],
+  peneliti: ["jurnal", "hibah"],
+  institusi: ["audit", "peneliti"],
+  "naskah-lama": ["skripsi", "audit"],
+  "cari-lagi": ["ide", "umum"],
+  tersimpan: [],
+};
+
+/** The lead creative first, then its follow-ups, without repeats. */
+export function rotationFor(creative: SponsorCreative): SponsorCreative[] {
+  return [...new Set<SponsorCreative>([creative, ...ROTATION_FOLLOW_UPS[creative]])];
+}
+
+/** Milliseconds each creative stays on screen before the next fades in. */
+export const ROTATION_INTERVAL_MS = 7000;
+
 /** Checked top to bottom; first match wins. Matching runs on the EDULIB server only. */
 const QUERY_INTENTS: readonly { creative: SponsorCreative; pattern: RegExp }[] = [
   { creative: "hibah", pattern: /\b(hibah|pendanaan|bima|pkm|grants?|funding|research proposal)\b/i },
@@ -94,6 +124,27 @@ export function pickCreative(
   const random = options.random ?? Math.random;
   const index = Math.floor(random() * pool.length);
   return pool[Math.min(pool.length - 1, Math.max(0, index))];
+}
+
+/**
+ * The lead creative for the page being viewed, from its path and (on search
+ * pages) its type and query. Runs where the page renders; only the creative id
+ * ever reaches Cumlaude.
+ */
+export function creativeForPage(pathname: string, params: { type?: string | null; q?: string | null } = {}): SponsorCreative {
+  if (pathname === "/search") {
+    const type = params.type ?? "works";
+    if (type === "sources") return "jurnal";
+    if (type === "institutions") return "institusi";
+    if (type === "authors") return "peneliti";
+    return intentFromQuery(params.q) ?? (params.q ? "kutip" : "umum");
+  }
+  if (pathname.startsWith("/sources/")) return "jurnal";
+  if (pathname.startsWith("/institutions/")) return "institusi";
+  if (pathname.startsWith("/authors/")) return "peneliti";
+  if (pathname.startsWith("/repositories")) return intentFromQuery(params.q) ?? "naskah-lama";
+  if (pathname.startsWith("/works/")) return "kutip";
+  return "umum";
 }
 
 /** Fixed attribution only: never transmit search terms, titles, names or PDFs. */

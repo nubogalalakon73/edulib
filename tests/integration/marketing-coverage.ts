@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fetchDiscoveryCoverage, getCoverageSnapshot } from "@/lib/coverage";
-import { CONTEXT_ROTATION, CUMLAUDE_ORIGIN, SPONSOR_CREATIVES, SPONSOR_CREATIVE_IDS, SPONSOR_PLACEMENTS, cumlaudeReferralUrl, intentFromQuery, pickCreative } from "@/lib/marketing";
+import { CONTEXT_ROTATION, CUMLAUDE_ORIGIN, SPONSOR_CREATIVES, SPONSOR_CREATIVE_IDS, SPONSOR_PLACEMENTS, cumlaudeReferralUrl, intentFromQuery, pickCreative, rotationFor, ROTATION_FOLLOW_UPS, creativeForPage } from "@/lib/marketing";
 import { allowedToShow, creativeForPath } from "@/components/sponsor-nudge";
 import { SponsoredBanner } from "@/components/sponsored-banner";
 import { getDictionary } from "@/lib/dictionaries";
@@ -115,6 +115,34 @@ async function main() {
   assert.equal(creativeForPath("/institutions/I1"), "institusi");
   assert.equal(creativeForPath("/repositories/unpad"), "naskah-lama");
   assert.equal(creativeForPath("/"), "umum");
+  for (const creative of SPONSOR_CREATIVE_IDS) {
+    const order = rotationFor(creative);
+    assert.equal(order[0], creative);
+    assert.equal(new Set(order).size, order.length);
+    assert.ok(order.every(id => id in SPONSOR_CREATIVES));
+    if (creative !== "tersimpan") assert.ok(order.length >= 2, `${creative} rotates`);
+  }
+  assert.deepEqual(ROTATION_FOLLOW_UPS.tersimpan, []);
+  {
+    const t = getDictionary("id");
+    const markup = renderToStaticMarkup(createElement(SponsoredBanner, { t, variant: "strip", placement: "site-header", creative: "skripsi" }));
+    for (const id of rotationFor("skripsi")) {
+      assert.ok(markup.includes(`utm_content=site-header.${id}`), `strip carries ${id}`);
+      assert.ok(markup.includes(t.sponsored.creatives[id].title));
+    }
+    assert.ok(markup.includes('data-sponsor-creative="skripsi"'), "server render starts on the lead creative");
+    assert.ok(markup.includes('tabindex="-1"'), "hidden slides are out of the tab order");
+  }
+  assert.equal(creativeForPage("/search", { type: "sources" }), "jurnal");
+  assert.equal(creativeForPage("/search", { type: "institutions" }), "institusi");
+  assert.equal(creativeForPage("/search", { type: "authors" }), "peneliti");
+  assert.equal(creativeForPage("/search", { q: "skripsi tipografi" }), "skripsi");
+  assert.equal(creativeForPage("/search", { type: "works", q: "desain" }), "kutip");
+  assert.equal(creativeForPage("/search", {}), "umum");
+  assert.equal(creativeForPage("/works/W1"), "kutip");
+  assert.equal(creativeForPage("/repositories"), "naskah-lama");
+  assert.equal(creativeForPage("/about"), "umum");
+  assert.equal(creativeForPath("/search", { type: "sources" }), "jurnal");
   console.log("Dynamic promotions: topic matching, rotation, whitelisted landing pages, ID/EN copy and nudge frequency caps passed");
 
   assert.equal(SITE_URL, "https://edulib.cc");
