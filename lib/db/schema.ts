@@ -243,6 +243,70 @@ create index if not exists repositories_type_idx on repositories (institution_ty
 create index if not exists repositories_province_idx on repositories (province);
 create index if not exists source_records_provider_idx on source_records (provider, record_type);
 
+-- Member accounts and research workspace.
+create table if not exists members (
+  id text primary key default (gen_random_uuid()::text),
+  email text not null unique,
+  password_hash text not null,
+  name text not null default '',
+  affiliation text,
+  interests text not null default '[]',
+  bio text,
+  public_profile integer not null default 0,
+  created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
+  updated_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
+);
+
+create table if not exists member_sessions (
+  token text primary key,
+  member_id text not null references members (id) on delete cascade,
+  expires_at text not null,
+  created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
+);
+
+create table if not exists member_saved_works (
+  id text primary key default (gen_random_uuid()::text),
+  member_id text not null references members (id) on delete cascade,
+  work_key text not null,
+  title text not null,
+  authors text not null default '',
+  year integer,
+  url text,
+  metadata text not null default '{}',
+  notes text,
+  saved_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
+  unique (member_id, work_key)
+);
+
+create table if not exists member_collections (
+  id text primary key default (gen_random_uuid()::text),
+  member_id text not null references members (id) on delete cascade,
+  name text not null,
+  description text,
+  created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
+  updated_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
+);
+
+create table if not exists member_collection_items (
+  collection_id text not null references member_collections (id) on delete cascade,
+  saved_work_id text not null references member_saved_works (id) on delete cascade,
+  added_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
+  primary key (collection_id, saved_work_id)
+);
+
+create table if not exists member_search_history (
+  id text primary key default (gen_random_uuid()::text),
+  member_id text not null references members (id) on delete cascade,
+  query text not null default '',
+  filters text not null default '{}',
+  searched_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
+);
+
+create index if not exists member_saved_works_member_idx on member_saved_works (member_id, saved_at desc);
+create index if not exists member_collections_member_idx on member_collections (member_id);
+create index if not exists member_search_history_member_idx on member_search_history (member_id, searched_at desc);
+create index if not exists member_sessions_member_idx on member_sessions (member_id);
+
 create or replace view work_citation_counts as
 select
   w.id as work_id,

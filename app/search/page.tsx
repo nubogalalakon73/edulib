@@ -10,6 +10,7 @@ import { CompactSearchForm } from "@/components/search-form";
 import { SortSelect } from "@/components/sort-select";
 import { Pagination } from "@/components/pagination";
 import { WorkFilters } from "@/components/work-filters";
+import { SearchHistoryRecorder } from "@/components/search-history-recorder";
 import { EntityFilters, type EntityFilterGroup } from "@/components/entity-filters";
 import { WorkCard } from "@/components/work-card";
 import {
@@ -235,6 +236,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
   return (
     <>
+      <SearchHistoryRecorder query={q} />
       <section className="border-b border-line bg-soft/70">
         <div className="container-edu py-6 sm:py-8">
           <p className="eyebrow">{t.search.eyebrow}</p>

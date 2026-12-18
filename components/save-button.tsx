@@ -20,36 +20,107 @@ interface SaveButtonProps {
   workId: string;
   labels: Pick<Dictionary["workCard"], "save" | "saved" | "remove">;
   size?: "sm" | "md";
+  title?: string;
+  authors?: string;
+  year?: number | null;
+  url?: string | null;
 }
 
-export function SaveButton({ workId, labels, size = "sm" }: SaveButtonProps) {
+export function SaveButton({ workId, labels, size = "sm", title, authors, year, url }: SaveButtonProps) {
   const [saved, setSaved] = useState(false);
+  const [isMember, setIsMember] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/member/me");
+        const data = await res.json();
+        if (cancelled) return;
+        if (data.ok) {
+          setIsMember(true);
+          const list = await fetch("/api/member/saved").then((r) => r.json());
+          if (cancelled) return;
+          if (list.ok) {
+            const found = (list.items as { workKey: string }[]).some((i) => i.workKey === workId);
+            setSaved(found);
+          }
+        } else {
+          setIsMember(false);
+          setSaved(readLibrary().includes(workId));
+        }
+      } catch {
+        if (cancelled) return;
+        setIsMember(false);
+        setSaved(readLibrary().includes(workId));
+      } finally {
+        if (!cancelled) setReady(true);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [workId]);
+
+  // guest sync
+  useEffect(() => {
+    if (isMember) return;
     function sync() {
       setSaved(readLibrary().includes(workId));
     }
-    sync();
     window.addEventListener(LIBRARY_EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {
       window.removeEventListener(LIBRARY_EVENT, sync);
       window.removeEventListener("storage", sync);
     };
-  }, [workId]);
+  }, [isMember, workId]);
 
-  function toggle() {
-    const current = readLibrary();
-    const next = current.includes(workId)
-      ? current.filter((id) => id !== workId)
-      : [...current, workId];
-    try {
-      window.localStorage.setItem(LIBRARY_KEY, JSON.stringify(next));
-    } catch {
-      // Storage can be unavailable in private modes; the pressed state still updates.
+  async function toggle() {
+    if (isMember) {
+      if (saved) {
+        await fetch("/api/member/saved", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ workKey: workId }),
+        });
+        setSaved(false);
+      } else {
+        await fetch("/api/member/saved", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workKey: workId,
+            title: title ?? workId,
+            authors: authors ?? "",
+            year: year ?? null,
+            url: url ?? null,
+            metadata: {},
+          }),
+        });
+        setSaved(true);
+      }
+    } else {
+      const current = readLibrary();
+      const next = current.includes(workId)
+        ? current.filter((id) => id !== workId)
+        : [...current, workId];
+      try {
+        window.localStorage.setItem(LIBRARY_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      setSaved(next.includes(workId));
+      window.dispatchEvent(new Event(LIBRARY_EVENT));
     }
-    setSaved(next.includes(workId));
-    window.dispatchEvent(new Event(LIBRARY_EVENT));
+  }
+
+  if (!ready) {
+    return (
+      <button type="button" className={`btn btn-sm ${size === "md" ? "btn-md" : ""} btn-outline`} disabled>
+        <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>{labels.save}</span>
+      </button>
+    );
   }
 
   return (

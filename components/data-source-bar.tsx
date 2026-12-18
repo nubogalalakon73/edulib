@@ -16,7 +16,7 @@ export async function DataSourceBar({ locale }: { locale: Locale }) {
           ? (id ? "Metadata dari database Supabase" : "Metadata from Supabase")
           : (id ? "Katalog metadata nyata · snapshot OpenAlex, Crossref, DOAJ & DataCite" : "Real metadata catalogue · OpenAlex, Crossref, DOAJ & DataCite snapshot")}</span>
         <span className="font-medium" data-reference-window={referenceWindow.label}>{id ? "Referensi 5 tahun" : "5-year references"}: {referenceWindow.label}</span>
-        <Link href="/api/data-status" className="underline underline-offset-2">{id ? "Lihat sumber & tanggal" : "Sources & dates"}</Link>
+        <Link href="/about#data-sources" className="underline underline-offset-2">{id ? "Lihat sumber & tanggal" : "Sources & dates"}</Link>
       </div>
     </div>
   );
