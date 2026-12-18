@@ -169,3 +169,82 @@ export async function getSintaAccreditationSummary(
     })),
   };
 }
+
+export interface SintaAccreditationInfo {
+  rank: string;
+  decreeNumber: string | null;
+  decreeYear: number | null;
+  journalName: string;
+}
+
+function normalizeIssnKey(value: string | null | undefined): string {
+  return String(value ?? "").replace(/[^0-9Xx]/g, "").toUpperCase();
+}
+
+/** Look up Sinta accreditation for a journal by ISSN/e-ISSN. */
+export async function getSintaAccreditationForIssn(
+  db: DbClient,
+  issn: string | null | undefined,
+  eissn: string | null | undefined,
+): Promise<SintaAccreditationInfo | null> {
+  await ensureSintaTables(db);
+  const keys = [normalizeIssnKey(issn), normalizeIssnKey(eissn)].filter(Boolean);
+  if (keys.length === 0) return null;
+  const placeholders = keys.map(() => "?").join(", ");
+  const row = (await db
+    .prepare(
+      `SELECT journal_name, rank, decree_number, decree_year
+       FROM sinta_journal_accreditations
+       WHERE issn IN (${placeholders}) OR eissn IN (${placeholders})
+       ORDER BY updated_at DESC LIMIT 1`,
+    )
+    .bind(...keys, ...keys)
+    .first()) as Record<string, unknown> | null;
+  if (!row) return null;
+  return {
+    rank: String(row.rank ?? ""),
+    decreeNumber: row.decree_number ? String(row.decree_number) : null,
+    decreeYear: row.decree_year === null || row.decree_year === undefined ? null : Number(row.decree_year),
+    journalName: String(row.journal_name ?? ""),
+  };
+}
+
+/** Batch lookup: returns a Map keyed by normalized ISSN and e-ISSN. */
+export async function getSintaAccreditationsForIssns(
+  db: DbClient,
+  items: Array<{ issn?: string | null; eissn?: string | null }>,
+): Promise<Map<string, SintaAccreditationInfo>> {
+  const map = new Map<string, SintaAccreditationInfo>();
+  await ensureSintaTables(db);
+  const keys = new Set<string>();
+  for (const it of items) {
+    const a = normalizeIssnKey(it.issn);
+    const b = normalizeIssnKey(it.eissn);
+    if (a) keys.add(a);
+    if (b) keys.add(b);
+  }
+  if (keys.size === 0) return map;
+  const arr = [...keys];
+  const placeholders = arr.map(() => "?").join(", ");
+  const res = await db
+    .prepare(
+      `SELECT journal_name, issn, eissn, rank, decree_number, decree_year
+       FROM sinta_journal_accreditations
+       WHERE issn IN (${placeholders}) OR eissn IN (${placeholders})`,
+    )
+    .bind(...arr, ...arr)
+    .all();
+  for (const r of (res.results ?? []) as Array<Record<string, unknown>>) {
+    const info: SintaAccreditationInfo = {
+      rank: String(r.rank ?? ""),
+      decreeNumber: r.decree_number ? String(r.decree_number) : null,
+      decreeYear: r.decree_year === null || r.decree_year === undefined ? null : Number(r.decree_year),
+      journalName: String(r.journal_name ?? ""),
+    };
+    const i = normalizeIssnKey(r.issn as string);
+    const e = normalizeIssnKey(r.eissn as string);
+    if (i) map.set(i, info);
+    if (e) map.set(e, info);
+  }
+  return map;
+}
