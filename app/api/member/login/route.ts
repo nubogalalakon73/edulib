@@ -10,7 +10,15 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ ok: false, error: "invalid_json" }, { status: 400 });
   }
-  const result = await authenticateMember(String(body.email ?? ""), String(body.password ?? ""));
+  let result;
+  try {
+    result = await authenticateMember(String(body.email ?? ""), String(body.password ?? ""));
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: error instanceof Error ? error.message : "login_failed" },
+      { status: 500 },
+    );
+  }
   if (!result.ok) {
     return NextResponse.json({ ok: false, error: result.error }, { status: 401 });
   }

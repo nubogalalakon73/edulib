@@ -10,11 +10,19 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ ok: false, error: "invalid_json" }, { status: 400 });
   }
-  const result = await createMemberAccount(
-    String(body.email ?? ""),
-    String(body.password ?? ""),
-    String(body.name ?? ""),
-  );
+  let result;
+  try {
+    result = await createMemberAccount(
+      String(body.email ?? ""),
+      String(body.password ?? ""),
+      String(body.name ?? ""),
+    );
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: error instanceof Error ? error.message : "signup_failed" },
+      { status: 500 },
+    );
+  }
   if (!result.ok) {
     return NextResponse.json({ ok: false, error: result.error }, { status: 400 });
   }
