@@ -230,7 +230,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     const options = facets && facets.length > 0
       ? facets.map((item) => ({
           value: item.value,
-          label: item.label || labelFor(item.value),
+          label: labelFor(item.value) || item.label || item.value,
           count: item.count,
         }))
       : defaults.map((value) => ({ value, label: labelFor(value), count: 0 }));
