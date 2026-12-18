@@ -24,24 +24,30 @@ const num = (value: unknown): number => Number.isFinite(Number(value)) ? Number(
 const shortId = (value: unknown) => text(value).split("/").pop()?.toLowerCase() ?? "";
 const safeUrl = (value: unknown): string | null => /^https?:\/\//i.test(text(value)) ? text(value) : null;
 const cooldown = new Map<string, number>();
+let openAlexKeyCooldownUntil = 0;
 
 // Cache successes briefly; honor throttling without hammering the provider.
 export const readAcademicJson = cache(async (input: string): Promise<Json> => {
   const url = new URL(input);
   if ((cooldown.get(url.host) ?? 0) > Date.now()) throw new Error("provider_rate_limited");
   const key = process.env.OPENALEX_API_KEY?.trim();
-  if (url.host === "api.openalex.org" && key) url.searchParams.set("api_key", key);
+  const useKey = url.host === "api.openalex.org" && Boolean(key) && Date.now() >= openAlexKeyCooldownUntil;
+  if (useKey && key) url.searchParams.set("api_key", key);
+  const usedKey = url.searchParams.has("api_key");
   const init: RequestInit = {
     headers: { Accept: "application/json" },
     next: { revalidate: 300 },
     signal: AbortSignal.timeout(5000),
   };
   let response = await fetch(url, init);
-  // If the configured key is not active yet or is rejected, still try OpenAlex anonymously.
-  if (!response.ok && response.status === 403 && url.host === "api.openalex.org" && url.searchParams.has("api_key")) {
+  // If the configured key is inactive, rejected, or over quota, try OpenAlex anonymously.
+  if (!response.ok && usedKey && [401, 403, 429].includes(response.status)) {
+    openAlexKeyCooldownUntil = Date.now() + 5 * 60 * 1000;
     const retryUrl = new URL(url);
     retryUrl.searchParams.delete("api_key");
     response = await fetch(retryUrl, init);
+  } else if (usedKey && response.ok) {
+    openAlexKeyCooldownUntil = 0;
   }
   if (!response.ok) {
     if (response.status === 429) {

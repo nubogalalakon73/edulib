@@ -5,12 +5,21 @@ import { fetchDiscoveryCoverage } from "@/lib/coverage";
 // last year's five-publication-year scope. Global source counts are not summed.
 export const readDiscoveryCoverage = unstable_cache(async (fromYear: number, toYear: number) => {
   if (toYear - fromYear !== 4) throw new Error("Invalid source coverage window");
-  const fetcher: typeof fetch = (input, init) => fetch(input, {
-    ...init,
-    headers: {
-      ...Object.fromEntries(new Headers(init?.headers).entries()),
-      ...(process.env.OPENALEX_API_KEY ? { Authorization: `Bearer ${process.env.OPENALEX_API_KEY}` } : {}),
-    },
-  });
+  const key = process.env.OPENALEX_API_KEY?.trim();
+  const fetcher: typeof fetch = async (input, init) => {
+    const baseHeaders = Object.fromEntries(new Headers(init?.headers).entries());
+    const requestUrl = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    const isOpenAlex = requestUrl.includes("api.openalex.org");
+    if (!key || !isOpenAlex) return fetch(input, { ...init, headers: baseHeaders });
+    let response = await fetch(input, {
+      ...init,
+      headers: { ...baseHeaders, Authorization: `Bearer ${key}` },
+    });
+    // An over-quota or inactive key must not hide live OpenAlex coverage.
+    if ([401, 403, 429].includes(response.status)) {
+      response = await fetch(input, { ...init, headers: baseHeaders });
+    }
+    return response;
+  };
   return fetchDiscoveryCoverage(fetcher);
 }, ["edulib-discovery-coverage-v1"], { revalidate: 3600 });

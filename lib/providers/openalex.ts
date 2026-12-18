@@ -117,13 +117,14 @@ function mapWork(work: OpenAlexWork): Work {
 
 async function fetchJson(path: string): Promise<unknown> {
   const url = buildFetchUrl(path);
+  const usedKey = url.searchParams.has("api_key");
   const init: RequestInit = {
     headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(10_000),
   };
   let res = await fetch(url, init);
-  // OpenAlex returns 403 for an inactive or invalid key; retry anonymously.
-  if (!res.ok && res.status === 403 && url.searchParams.has("api_key")) {
+  // If the key is inactive, rejected, or over quota, retry OpenAlex anonymously.
+  if (!res.ok && usedKey && [401, 403, 429].includes(res.status)) {
     const retryUrl = new URL(url);
     retryUrl.searchParams.delete("api_key");
     res = await fetch(retryUrl, init);
