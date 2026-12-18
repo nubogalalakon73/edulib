@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { SponsoredBanner } from "@/components/sponsored-banner";
+import { pickCreative, type SponsorContext } from "@/lib/marketing";
 import type { LiveSearchResult } from "@/lib/providers/live";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -123,7 +124,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const entityInfo = (dbWorksResult ?? dbSourcesResult ?? dbAuthorsResult ?? dbInstitutionsResult) as
     | { providerName?: string; sourceNotice?: string }
     | null;
-  const inlinePromotion = <div className="my-6"><SponsoredBanner t={t} placement="search-results" variant="inline" /></div>;
+  // Context-matched promotion: the query is matched here on the server and only
+  // the creative id travels in the referral link.
+  const sponsorContext: SponsorContext = category;
+  const inlinePromotion = <div className="my-6"><SponsoredBanner t={t} placement="search-results" variant="inline" creative={pickCreative(sponsorContext, { query: q })} /></div>;
 
   const total =
     worksResult?.total ??
@@ -326,7 +330,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               />
             </div>
 
-            {total === 0 ? <div className="mt-6"><SponsoredBanner t={t} placement="search-empty" variant="inline" /></div> : null}
+            {total === 0 ? <div className="mt-6"><SponsoredBanner t={t} placement="search-empty" variant="inline" creative={pickCreative("empty", { query: q })} /></div> : null}
             {total === 0 ? (
               <div className="mt-8 rounded-lg border border-dashed border-line bg-soft/50 px-6 py-14 text-center">
                 <SearchX className="mx-auto h-8 w-8 text-muted/60" aria-hidden="true" />

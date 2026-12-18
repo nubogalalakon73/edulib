@@ -208,6 +208,27 @@ export const en = {
     footerHeading: "Your next step: turn references into a manuscript.",
     cta: "Try Cumlaude",
     note: "Partner promotion. Organic results and ranking remain independent.",
+    nudge: {
+      close: "Close",
+      dialogLabel: "Cumlaude promotion",
+    },
+    creatives: {
+      umum: { title: "References found. Now what?", body: "Cumlaude turns your reading into a manuscript. Paper search is free, with no quota.", cta: "Try free" },
+      ide: { title: "No topic yet? Start from one question.", body: "Cumlaude suggests research directions from a single question, no document needed.", cta: "Find ideas" },
+      kutip: { title: "Worth citing?", body: "Save it to your Cumlaude library. Every claim in your draft links to the PDF page it came from.", cta: "Cite in Cumlaude" },
+      audit: { title: "Check before your supervisor does.", body: "Cumlaude reads your manuscript from six angles and lists what to fix.", cta: "Audit my draft" },
+      skripsi: { title: "Undergraduate thesis stuck?", body: "Ready-made chapter outlines. You accept or dismiss every AI suggestion.", cta: "See thesis tools" },
+      tesis: { title: "A master's thesis needs a dense review.", body: "Summarise 3 to 25 sources into one chapter, with a gap analysis.", cta: "See master's tools" },
+      disertasi: { title: "Hundreds of sources, one desk.", body: "Library, PDFs and cited chat for your dissertation.", cta: "See dissertation tools" },
+      jurnal: { title: "Aiming for SINTA or Scopus?", body: "IMRaD structure, bilingual abstracts and a word counter, ready to go.", cta: "Prepare a journal article" },
+      hibah: { title: "Grant proposals: from guidelines to budget.", body: "Cumlaude reads the call guidelines, then builds the Gantt schedule and budget.", cta: "See grant tools" },
+      tinjauan: { title: "A literature review, chapter by chapter.", body: "Pick your sources, and keep every claim tied to the page it came from.", cta: "Try Cumlaude" },
+      peneliti: { title: "Your next publication starts here.", body: "Project context, literature, drafts and revisions in one flow for lecturers and researchers.", cta: "For researchers" },
+      institusi: { title: "AI on campus, with clear rules.", body: "Institution plan: per-seat licences and a study-programme dashboard.", cta: "For institutions" },
+      "naskah-lama": { title: "Old draft still in Word?", body: "Upload Word or PDF. Cumlaude splits it by chapter so you can keep writing.", cta: "Continue my draft" },
+      "cari-lagi": { title: "Not found? Try another angle.", body: "Cumlaude searches OpenAlex, Crossref, DOAJ, Semantic Scholar, PubMed and arXiv at once.", cta: "Search in Cumlaude" },
+      tersimpan: { title: "{count} references saved.", body: "Take them to Cumlaude and start writing. Your sources come along as citations.", cta: "Start writing" },
+    },
   },
   search: {
     eyebrow: "Search",
@@ -513,7 +534,7 @@ export const en = {
   privacy: {
     eyebrow: "Legal",
     title: "Privacy Policy",
-    updated: "Last updated: 17 December 2026",
+    updated: "Last updated: 18 December 2026",
     intro:
       "This policy describes how EDULIB handles information when you use the service.",
     sections: [
@@ -535,7 +556,7 @@ export const en = {
       },
       {
         title: "Sponsored content",
-        body: "Cumlaude promotions are labelled and can appear on every page and within search results. Referral links contain fixed campaign/placement tags only; search queries, filters and saved library items are not sent.",
+        body: "Cumlaude promotions are labelled and can appear on every page and within search results. Referral links contain fixed campaign, placement and creative tags only; search queries, filters and saved library items are not sent. The promotion card that can appear in a corner of the page stores only when it was last shown, closed or clicked in your browser's local storage, so it does not repeat too often. This is not sent to a server.",
       },
       {
         title: "Your choices",
@@ -838,6 +859,27 @@ export const id: Dictionary = {
     footerHeading: "Langkah berikutnya: ubah referensi menjadi naskah.",
     cta: "Coba Cumlaude",
     note: "Promosi mitra. Tidak mengubah urutan maupun peringkat hasil organik.",
+    nudge: {
+      close: "Tutup",
+      dialogLabel: "Promosi Cumlaude",
+    },
+    creatives: {
+      umum: { title: "Referensi sudah ketemu. Lalu apa?", body: "Cumlaude menyusun bacaan Anda jadi naskah. Cari makalahnya gratis, tanpa kuota.", cta: "Coba gratis" },
+      ide: { title: "Belum punya judul? Mulai dari satu pertanyaan.", body: "Cumlaude mengusulkan arah riset dari satu pertanyaan, tanpa perlu dokumen.", cta: "Cari ide" },
+      kutip: { title: "Makalah ini layak dikutip?", body: "Simpan ke perpustakaan Cumlaude. Setiap klaim di naskah tertaut ke halaman PDF sumbernya.", cta: "Kutip di Cumlaude" },
+      audit: { title: "Sebelum bimbingan, periksa dulu.", body: "Cumlaude membaca naskah Anda dari enam sisi dan mendaftar yang perlu dibenahi.", cta: "Periksa naskah" },
+      skripsi: { title: "Skripsi jalan di tempat?", body: "Sistematika bab siap pakai. Setiap saran AI tetap Anda yang terima atau tolak.", cta: "Lihat solusi skripsi" },
+      tesis: { title: "Tesis butuh tinjauan pustaka yang padat.", body: "Rangkum 3 sampai 25 sumber jadi satu bab, lengkap dengan analisis kesenjangan.", cta: "Lihat solusi tesis" },
+      disertasi: { title: "Ratusan sumber, satu meja kerja.", body: "Perpustakaan, PDF, dan chat bersitasi untuk disertasi Anda.", cta: "Lihat solusi disertasi" },
+      jurnal: { title: "Mau tembus SINTA atau Scopus?", body: "Struktur IMRaD, abstrak dua bahasa, dan penghitung kata sudah disiapkan.", cta: "Siapkan naskah jurnal" },
+      hibah: { title: "Proposal hibah: dari juknis ke RAB.", body: "Cumlaude membaca juknis, lalu menyusun jadwal Gantt dan RAB.", cta: "Lihat solusi hibah" },
+      tinjauan: { title: "Tinjauan pustaka, bab demi bab.", body: "Pilih sumber Anda, dan setiap klaim tetap tertaut ke halaman asalnya.", cta: "Coba Cumlaude" },
+      peneliti: { title: "Publikasi berikutnya dimulai di sini.", body: "Konteks proyek, literatur, naskah, dan revisi dalam satu alur untuk dosen dan peneliti.", cta: "Untuk peneliti" },
+      institusi: { title: "AI di kampus, dengan aturan main yang jelas.", body: "Paket Institusi: lisensi per kursi dan dasbor program studi.", cta: "Untuk institusi" },
+      "naskah-lama": { title: "Naskah lama masih di Word?", body: "Unggah Word atau PDF, Cumlaude memecahnya per bab dan Anda lanjut menulis.", cta: "Lanjutkan naskah" },
+      "cari-lagi": { title: "Belum ketemu? Coba dari arah lain.", body: "Cumlaude mencari di OpenAlex, Crossref, DOAJ, Semantic Scholar, PubMed, dan arXiv sekaligus.", cta: "Cari di Cumlaude" },
+      tersimpan: { title: "Sudah {count} referensi tersimpan.", body: "Bawa ke Cumlaude dan mulai menulis. Sumbernya ikut jadi sitasi.", cta: "Mulai menulis" },
+    },
   },
   search: {
     eyebrow: "Pencarian",
@@ -1151,7 +1193,7 @@ export const id: Dictionary = {
   privacy: {
     eyebrow: "Legal",
     title: "Kebijakan Privasi",
-    updated: "Terakhir diperbarui: 17 Desember 2026",
+    updated: "Terakhir diperbarui: 18 Desember 2026",
     intro:
       "Kebijakan ini menjelaskan bagaimana EDULIB menangani informasi saat Anda menggunakan layanan.",
     sections: [
@@ -1173,7 +1215,7 @@ export const id: Dictionary = {
       },
       {
         title: "Konten bersponsor",
-        body: "Promosi Cumlaude diberi label dan dapat tampil di setiap halaman serta hasil pencarian. Tautan referral hanya membawa tag kampanye/posisi tetap, bukan kata kunci, filter, atau item perpustakaan Anda.",
+        body: "Promosi Cumlaude diberi label dan dapat tampil di setiap halaman serta hasil pencarian. Tautan referral hanya membawa tag kampanye, posisi, dan materi iklan yang tetap, bukan kata kunci, filter, atau item perpustakaan Anda. Kartu promosi yang dapat muncul di pojok halaman hanya menyimpan kapan terakhir ia tampil, ditutup, atau diklik di penyimpanan lokal browser, agar tidak muncul terlalu sering. Data ini tidak dikirim ke server.",
       },
       {
         title: "Pilihan Anda",

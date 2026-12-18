@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { SponsoredBanner } from "@/components/sponsored-banner";
+import { pickCreative } from "@/lib/marketing";
 import { DemoPill, OaBadge } from "@/components/badges";
 import { SaveButton } from "@/components/save-button";
 import { getI18n } from "@/lib/i18n";
@@ -313,6 +315,8 @@ export default async function WorkDetailPage({ params }: WorkPageProps) {
                 </div>
               </div>
             </section>
+
+            <SponsoredBanner t={t} placement="detail-page" variant="inline" creative={pickCreative("work-detail")} />
 
             <section id="authors" aria-labelledby="authors-title">
               <h2 id="authors-title" className="text-[22px] font-bold tracking-[-0.03em] text-ink font-heading">

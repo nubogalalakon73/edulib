@@ -1,0 +1,226 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { ArrowUpRight, X } from "lucide-react";
+import { cumlaudeReferralUrl, type SponsorCreative } from "@/lib/marketing";
+import type { Dictionary } from "@/lib/dictionaries";
+
+/**
+ * One small, labelled Cumlaude card in a page corner (a bottom bar on phones).
+ * Not a full-screen interstitial: it never covers the page a visitor lands on,
+ * shows at most once per visit and twice per week, and stays quiet for 7 days
+ * after a close and 30 days after a click. Only timestamps are kept, in this
+ * browser's storage; nothing is sent to a server.
+ */
+
+const STATE_KEY = "edulib_sponsor_nudge_v1";
+const SESSION_KEY = "edulib_sponsor_nudge_session_v1";
+const LIBRARY_KEY = "edulib_library_v1";
+const LIBRARY_EVENT = "edulib-library-change";
+const DAY = 24 * 60 * 60 * 1000;
+const MIN_DWELL_MS = 20_000;
+const SAVED_TRIGGER = 3;
+const EXCLUDED_PATHS = /^\/(about|privacy|terms|signin|dashboard)(\/|$)/;
+
+interface NudgeState {
+  shown: number[];
+  dismissedAt?: number;
+  clickedAt?: number;
+}
+
+interface SessionState {
+  pageViews: number;
+  shown: boolean;
+}
+
+function readJson<T>(storage: Storage | undefined, key: string, fallback: T): T {
+  try {
+    const raw = storage?.getItem(key);
+    return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(storage: Storage | undefined, key: string, value: unknown) {
+  try {
+    storage?.setItem(key, JSON.stringify(value));
+  } catch {
+    // Private modes can refuse storage; the card then simply stays rare.
+  }
+}
+
+function savedCount(): number {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(LIBRARY_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function allowedToShow(state: NudgeState, session: SessionState, now: number): boolean {
+  if (session.shown) return false;
+  if (state.clickedAt && now - state.clickedAt < 30 * DAY) return false;
+  if (state.dismissedAt && now - state.dismissedAt < 7 * DAY) return false;
+  return state.shown.filter((at) => now - at < 7 * DAY).length < 2;
+}
+
+export function creativeForPath(pathname: string): SponsorCreative {
+  if (pathname.startsWith("/sources/")) return "jurnal";
+  if (pathname.startsWith("/institutions/")) return "institusi";
+  if (pathname.startsWith("/authors/")) return "peneliti";
+  if (pathname.startsWith("/repositories")) return "naskah-lama";
+  if (pathname.startsWith("/works/")) return "kutip";
+  return "umum";
+}
+
+function isTyping(): boolean {
+  const active = document.activeElement;
+  return active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement || active instanceof HTMLSelectElement;
+}
+
+interface SponsorNudgeProps {
+  label: string;
+  close: string;
+  dialogLabel: string;
+  creatives: Dictionary["sponsored"]["creatives"];
+}
+
+export function SponsorNudge({ label, close, dialogLabel, creatives }: SponsorNudgeProps) {
+  const pathname = usePathname() ?? "/";
+  const [creative, setCreative] = useState<SponsorCreative | null>(null);
+  const [count, setCount] = useState(0);
+  const [entered, setEntered] = useState(false);
+  const arrivedAt = useRef(0);
+  const lastSaved = useRef(0);
+
+  const show = useCallback((next: SponsorCreative, saved = 0) => {
+    const now = Date.now();
+    const state = readJson<NudgeState>(window.localStorage, STATE_KEY, { shown: [] });
+    const session = readJson<SessionState>(window.sessionStorage, SESSION_KEY, { pageViews: 0, shown: false });
+    if (!allowedToShow(state, session, now)) return false;
+    if (EXCLUDED_PATHS.test(window.location.pathname)) return false;
+    writeJson(window.localStorage, STATE_KEY, { ...state, shown: [...state.shown.filter((at) => now - at < 7 * DAY), now] });
+    writeJson(window.sessionStorage, SESSION_KEY, { ...session, shown: true });
+    setCount(saved);
+    setEntered(false);
+    setCreative(next);
+    return true;
+  }, []);
+
+  const dismiss = useCallback(() => {
+    const state = readJson<NudgeState>(window.localStorage, STATE_KEY, { shown: [] });
+    writeJson(window.localStorage, STATE_KEY, { ...state, dismissedAt: Date.now() });
+    setCreative(null);
+  }, []);
+
+  const clicked = useCallback(() => {
+    const state = readJson<NudgeState>(window.localStorage, STATE_KEY, { shown: [] });
+    writeJson(window.localStorage, STATE_KEY, { ...state, clickedAt: Date.now() });
+    setCreative(null);
+  }, []);
+
+  // Count page views in this visit; the first page of a visit never gets the card
+  // from timers or exit intent (search engines and readers both dislike that).
+  useEffect(() => {
+    arrivedAt.current = Date.now();
+    if (EXCLUDED_PATHS.test(pathname)) return;
+    const session = readJson<SessionState>(window.sessionStorage, SESSION_KEY, { pageViews: 0, shown: false });
+    const pageViews = session.pageViews + 1;
+    writeJson(window.sessionStorage, SESSION_KEY, { ...session, pageViews });
+    if (pageViews < 2 || session.shown) return;
+
+    let timer = window.setTimeout(function attempt() {
+      if (isTyping()) {
+        timer = window.setTimeout(attempt, 5_000);
+        return;
+      }
+      show(creativeForPath(pathname));
+    }, MIN_DWELL_MS);
+
+    const finePointer = window.matchMedia("(pointer: fine)").matches;
+    function onLeave(event: MouseEvent) {
+      if (!finePointer || event.relatedTarget || event.clientY > 0) return;
+      if (Date.now() - arrivedAt.current < MIN_DWELL_MS || isTyping()) return;
+      show(creativeForPath(pathname));
+    }
+    document.addEventListener("mouseout", onLeave);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("mouseout", onLeave);
+    };
+  }, [pathname, show]);
+
+  // Strongest signal: the visitor has just saved their third reference.
+  useEffect(() => {
+    lastSaved.current = savedCount();
+    function onLibraryChange() {
+      const current = savedCount();
+      const grew = current > lastSaved.current;
+      lastSaved.current = current;
+      if (grew && current >= SAVED_TRIGGER) show("tersimpan", current);
+    }
+    window.addEventListener(LIBRARY_EVENT, onLibraryChange);
+    return () => window.removeEventListener(LIBRARY_EVENT, onLibraryChange);
+  }, [show]);
+
+  useEffect(() => {
+    if (!creative) return;
+    const frame = window.requestAnimationFrame(() => setEntered(true));
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") dismiss();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [creative, dismiss]);
+
+  if (!creative) return null;
+  const copy = creatives[creative];
+  const title = copy.title.replace("{count}", String(count));
+  const href = cumlaudeReferralUrl("popup", creative);
+
+  return (
+    <aside
+      role="dialog"
+      aria-modal="false"
+      aria-label={dialogLabel}
+      data-sponsored="cumlaude"
+      data-sponsor-placement="popup"
+      data-sponsor-creative={creative}
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-orange/25 bg-orange-tint px-4 py-3 text-ink shadow-lg sm:inset-x-auto sm:bottom-5 sm:right-5 sm:max-w-sm sm:rounded-xl sm:border sm:px-5 sm:py-4 motion-safe:transition motion-safe:duration-300 ${
+        entered ? "translate-y-0 opacity-100" : "motion-safe:translate-y-4 motion-safe:opacity-0"
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <span className="rounded bg-ink px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-white">{label}</span>
+          <p className="mt-2 text-sm font-bold leading-snug font-heading">{title}</p>
+          <p className="mt-1 hidden text-xs leading-5 text-charcoal sm:block">{copy.body}</p>
+          <a
+            href={href}
+            target="_blank"
+            rel="sponsored noopener noreferrer"
+            onClick={clicked}
+            className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-ink px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-orange-hover"
+          >
+            {copy.cta}
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </div>
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label={close}
+          className="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-white hover:text-ink"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+    </aside>
+  );
+}
