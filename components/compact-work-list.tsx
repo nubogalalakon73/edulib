@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SaveButton } from "@/components/save-button";
 import type { Dictionary } from "@/lib/dictionaries";
 import {
   getCitedByCount,
@@ -59,16 +60,26 @@ export function CompactWorkList({ works, t, locale, cards }: CompactWorkListProp
                   {t.languages[work.language]}
                 </p>
               </div>
-              <div
-                className="hidden w-20 shrink-0 text-right sm:block"
-                title={`${citations} ${citationLabel}`}
-              >
-                <div className="text-sm font-semibold leading-none tabular-nums text-ink">
-                  {citations}
+              <div className="flex shrink-0 flex-col items-end gap-2 sm:w-24">
+                <div
+                  className="hidden text-right sm:block"
+                  title={`${citations} ${citationLabel}`}
+                >
+                  <div className="text-sm font-semibold leading-none tabular-nums text-ink">
+                    {citations}
+                  </div>
+                  <div className="mt-1.5 text-[10px] uppercase leading-none tracking-[0.08em] text-muted">
+                    {citationLabel}
+                  </div>
                 </div>
-                <div className="mt-1.5 text-[10px] uppercase leading-none tracking-[0.08em] text-muted">
-                  {citationLabel}
-                </div>
+                <SaveButton
+                  workId={work.id}
+                  labels={t.workCard}
+                  title={work.title}
+                  authors={authors.map((author) => author.name).join(", ")}
+                  year={work.year}
+                  url={work.originalUrl ?? null}
+                />
               </div>
             </div>
           </li>
