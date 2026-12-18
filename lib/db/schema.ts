@@ -308,6 +308,15 @@ create table if not exists member_search_history (
   searched_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
 );
 
+create table if not exists member_password_resets (
+  token_hash text primary key,
+  member_id text not null references members (id) on delete cascade,
+  expires_at text not null,
+  used_at text,
+  created_at text not null default (to_char(now() at time zone 'utc', 'YYYY-MM-DD HH24:MI:SS'))
+);
+create index if not exists member_password_resets_member_idx on member_password_resets (member_id);
+
 create index if not exists member_saved_works_member_idx on member_saved_works (member_id, saved_at desc);
 create index if not exists member_collections_member_idx on member_collections (member_id);
 create index if not exists member_search_history_member_idx on member_search_history (member_id, searched_at desc);

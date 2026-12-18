@@ -156,3 +156,19 @@ export function cumlaudeReferralUrl(placement: SponsorPlacement, creative?: Spon
   url.searchParams.set("utm_content", creative ? `${placement}.${creative}` : placement);
   return url.toString();
 }
+
+/** Fixed Cumlaude info pages linked from EDULIB's footer and contact page. */
+export const CUMLAUDE_INFO_PAGES = {
+  about: "/tentang",
+  contact: "/kontak",
+} as const;
+
+/** Same fixed attribution as ads, for plain (non-ad) links to Cumlaude info pages. */
+export function cumlaudeInfoUrl(page: keyof typeof CUMLAUDE_INFO_PAGES, placement: string): string {
+  const url = new URL(CUMLAUDE_INFO_PAGES[page], CUMLAUDE_ORIGIN);
+  url.searchParams.set("utm_source", "edulib");
+  url.searchParams.set("utm_medium", "referral");
+  url.searchParams.set("utm_campaign", "edulib_discovery");
+  url.searchParams.set("utm_content", placement);
+  return url.toString();
+}

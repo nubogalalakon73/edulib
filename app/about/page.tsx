@@ -4,6 +4,7 @@ import { ArrowUpRight, Mail } from "lucide-react";
 import { datasetStats } from "@/lib/data";
 import { getI18n } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
+import { CONTACT_EMAIL } from "@/lib/site-contact";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getI18n();
@@ -120,10 +121,13 @@ export default async function AboutPage() {
                 {t.about.contactText}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-3">
-                <a href="mailto:hello@edulib.id" className="btn btn-primary btn-md">
+                <a href={`mailto:${CONTACT_EMAIL}`} className="btn btn-primary btn-md">
                   <Mail className="h-4 w-4" aria-hidden="true" />
                   {t.about.contactCta}
                 </a>
+                <Link href="/contact" className="btn btn-outline btn-md">
+                  {t.footer.contact}
+                </Link>
                 <span className="text-xs text-muted">{t.about.contactNote}</span>
               </div>
             </section>
