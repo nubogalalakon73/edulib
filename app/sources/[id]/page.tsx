@@ -13,6 +13,8 @@ import { getI18n } from "@/lib/i18n";
 import { format } from "@/lib/i18n";
 import { byNewest, getSource } from "@/lib/data";
 import { getSourceDetailFromDb } from "@/lib/db/search";
+import { getDb } from "@/lib/db";
+import { getSintaAccreditationForIssn } from "@/lib/db/sinta";
 import { getSourceMetrics } from "@/lib/queries";
 import { pageMetadata } from "@/lib/seo";
 
@@ -39,6 +41,9 @@ export default async function SourceDetailPage({ params }: SourcePageProps) {
   const dbDetail = await getSourceDetailFromDb(id);
   const source = dbDetail?.source ?? getSource(id);
   if (!source) notFound();
+
+  const db = await getDb();
+  const sinta = db ? await getSintaAccreditationForIssn(db, source.issn, source.eissn) : null;
 
   const metrics = dbDetail?.metrics ?? getSourceMetrics(source.id);
   const workList = [...metrics.works].sort(byNewest);
@@ -105,6 +110,11 @@ export default async function SourceDetailPage({ params }: SourcePageProps) {
                 <span className="inline-flex items-center rounded border border-orange/40 bg-orange-tint px-2.5 py-1.5 text-xs font-semibold text-ink">
                   {t.sourceOa[source.openAccess]}
                 </span>
+                {sinta ? (
+                  <span className="inline-flex items-center rounded border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800">
+                    Sinta {sinta.rank}
+                  </span>
+                ) : null}
                 <Link
                   href={`/search?q=${encodeURIComponent(t.fields[source.field])}&type=works`}
                   className="chip px-2.5 py-1.5 text-xs"
@@ -172,6 +182,17 @@ export default async function SourceDetailPage({ params }: SourcePageProps) {
               <dl className="divide-y divide-line">
                 {fact(t.sourceDetail.issn, source.issn)}
                 {fact(t.sourceDetail.eissn, source.eissn)}
+                {sinta
+                  ? fact(
+                      "Akreditasi Sinta",
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+                          {sinta.rank}
+                        </span>
+                        {sinta.decreeNumber ? <span className="text-xs text-muted">{sinta.decreeNumber}{sinta.decreeYear ? ` (${sinta.decreeYear})` : ""}</span> : null}
+                      </span>,
+                    )
+                  : null}
                 {fact(t.sourceDetail.publisher, source.publisher)}
                 {fact(t.sourceDetail.country, source.country)}
                 {fact(

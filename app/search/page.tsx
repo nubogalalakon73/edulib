@@ -45,6 +45,8 @@ import {
   getWorkSearchFromDb,
 } from "@/lib/db/search";
 import { pageMetadata } from "@/lib/seo";
+import { getDb } from "@/lib/db";
+import { getSintaAccreditationsForIssns } from "@/lib/db/sinta";
 import type { SearchParams } from "@/lib/types";
 
 interface SearchPageProps {
@@ -119,6 +121,17 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const institutionsResult =
     dbInstitutionsResult ??
     (category === "institutions" ? getInstitutionSearch(params) : null);
+  const sintaMap =
+    category === "sources" && sourcesResult?.items?.length
+      ? await (async () => {
+          const db = await getDb();
+          if (!db) return new Map();
+          return getSintaAccreditationsForIssns(
+            db,
+            sourcesResult.items.map((s) => ({ issn: s.issn, eissn: s.eissn })),
+          );
+        })()
+      : new Map();
   const usingDb = Boolean(
     dbCounts || dbWorksResult || dbAuthorsResult || dbSourcesResult || dbInstitutionsResult,
   );
@@ -370,9 +383,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                     ))
                   : null}
                 {sourcesResult
-                  ? sourcesResult.items.map((source, index, items) => (
-                      <Fragment key={source.id}><SourceResultCard source={source} t={t} locale={locale} />{index === Math.min(3, items.length - 1) ? inlinePromotion : null}</Fragment>
-                    ))
+                  ? sourcesResult.items.map((source, index, items) => {
+                      const norm = (v: string | null | undefined) => String(v ?? "").replace(/[^0-9Xx]/g, "").toUpperCase();
+                      const rank = sintaMap.get(norm(source.issn))?.rank ?? sintaMap.get(norm(source.eissn))?.rank ?? null;
+                      return (
+                        <Fragment key={source.id}>
+                          <SourceResultCard source={source} t={t} locale={locale} sintaRank={rank} />
+                          {index === Math.min(3, items.length - 1) ? inlinePromotion : null}
+                        </Fragment>
+                      );
+                    })
                   : null}
                 {institutionsResult
                   ? institutionsResult.items.map((institution, index, items) => (

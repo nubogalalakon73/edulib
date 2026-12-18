@@ -101,7 +101,7 @@ export function AuthorResultCard({ author, t, locale = "id" }: { author: Author;
   );
 }
 
-export function SourceResultCard({ source, t, locale = "id" }: { source: Source; t: Dictionary; locale?: "en" | "id" }) {
+export function SourceResultCard({ source, t, locale = "id", sintaRank }: { source: Source; t: Dictionary; locale?: "en" | "id"; sintaRank?: string | null }) {
   const worksCount = getSourceWorks(source.id).length;
   const citations = getSourceCitations(source.id);
   const live = source.indexWorksCount !== undefined;
@@ -123,6 +123,14 @@ export function SourceResultCard({ source, t, locale = "id" }: { source: Source;
               {t.sourceDetail.eissn} {source.eissn}
               <span aria-hidden="true"> · </span>
               {source.publisher}
+              {sintaRank ? (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <span className="inline-flex items-center rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                    Sinta {sintaRank}
+                  </span>
+                </>
+              ) : null}
             </p>
             <p className="mt-2 line-clamp-2 max-w-2xl text-[13.5px] leading-6 text-muted">
               {source.description.en}
