@@ -750,10 +750,24 @@ export function getRepositoryWorksSearch(repositoryId: string, params: SearchPar
 export type EntitySort = "relevance" | "alphabetical";
 export type SearchCategory = "works" | "authors" | "sources" | "institutions" | "repositories";
 
+export interface EntityFacetOption {
+  value: string;
+  label?: string;
+  count: number;
+}
+
+export interface EntityFacets {
+  oa?: EntityFacetOption[];
+  doaj?: EntityFacetOption[];
+  countries?: EntityFacetOption[];
+  types?: EntityFacetOption[];
+}
+
 export interface EntityResult<T> {
   providerName?: string;
   sourceNotice?: string;
   dataMode?: "live" | "database" | "real-snapshot";
+  facets?: EntityFacets;
   items: T[];
   total: number;
   page: number;

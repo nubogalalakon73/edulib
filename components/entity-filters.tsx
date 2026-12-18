@@ -10,7 +10,7 @@ import type { SearchParams } from "@/lib/types";
 export interface EntityFilterGroup {
   name: string;
   title: string;
-  items: Array<{ value: string; label: string }>;
+  items: Array<{ value: string; label: string; count?: number }>;
 }
 
 interface EntityFiltersProps {
@@ -75,6 +75,7 @@ export function EntityFilters({ params, action, hidden, clearHref, groups, t }: 
                       name={group.name}
                       value={item.value}
                       label={item.label}
+                      count={item.count}
                       defaultChecked={selected.includes(item.value)}
                     />
                   ))}

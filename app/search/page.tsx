@@ -33,6 +33,7 @@ import {
   searchSourcesBase,
   searchWorksBase,
   toWorkCardData,
+  type EntityFacetOption,
   type EntitySort,
   type SearchCategory,
   type WorkSort,
@@ -187,23 +188,84 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           label: t.sort[value],
         }));
 
+  const countryDisplay = (() => {
+    try {
+      return new Intl.DisplayNames([locale === "id" ? "id-ID" : "en"], { type: "region" });
+    } catch {
+      return null;
+    }
+  })();
+  const countryLabel = (code: string) => countryDisplay?.of(code) ?? code;
+  const institutionTypeLabels: Record<string, string> = locale === "id"
+    ? {
+        education: "Universitas",
+        government: "Lembaga pemerintah",
+        facility: "Fasilitas riset",
+        healthcare: "Rumah sakit",
+        company: "Perusahaan",
+        nonprofit: "Nirlaba",
+        archive: "Arsip",
+        funder: "Pendana",
+        other: "Lainnya",
+      }
+    : {
+        education: "University",
+        government: "Government",
+        facility: "Research facility",
+        healthcare: "Healthcare",
+        company: "Company",
+        nonprofit: "Nonprofit",
+        archive: "Archive",
+        funder: "Funder",
+        other: "Other",
+      };
+  const institutionTypeLabel = (value: string) => institutionTypeLabels[value] ?? value;
+  const facetOptions = (
+    facets: EntityFacetOption[] | undefined,
+    selected: string[],
+    limit: number,
+    labelFor: (value: string) => string,
+    defaults: string[] = [],
+  ): Array<{ value: string; label: string; count?: number }> => {
+    const options = facets && facets.length > 0
+      ? facets.map((item) => ({
+          value: item.value,
+          label: item.label || labelFor(item.value),
+          count: item.count,
+        }))
+      : defaults.map((value) => ({ value, label: labelFor(value), count: 0 }));
+    const result = options.slice(0, limit);
+    const selectedValues = [...new Set(selected)];
+    for (const value of selectedValues) {
+      if (result.some((item) => item.value === value)) continue;
+      const found = options.find((item) => item.value === value);
+      result.push(found ?? { value, label: labelFor(value), count: 0 });
+    }
+    return result;
+  };
+  const sourceSelectedCountries = paramValues(params, "country").map((value) => value.toUpperCase());
+  const institutionSelectedTypes = paramValues(params, "itype");
+  const institutionSelectedCountries = paramValues(params, "country").map((value) => value.toUpperCase());
+  const sourceOaCount = sourcesResult?.facets?.oa?.find((item) => item.value === "1")?.count;
+  const sourceDoajCount = sourcesResult?.facets?.doaj?.find((item) => item.value === "1")?.count;
+
   const entityFilterGroups: EntityFilterGroup[] =
     category === "sources"
       ? [
           {
             name: "oa",
             title: t.filters.openAccess,
-            items: [{ value: "1", label: locale === "id" ? "Akses terbuka" : "Open access" }],
+            items: [{ value: "1", label: locale === "id" ? "Akses terbuka" : "Open access", count: sourceOaCount }],
           },
           {
             name: "doaj",
             title: locale === "id" ? "Indeks" : "Index",
-            items: [{ value: "1", label: "DOAJ" }],
+            items: [{ value: "1", label: "DOAJ", count: sourceDoajCount }],
           },
           {
             name: "country",
             title: t.filters.country,
-            items: [{ value: "ID", label: "Indonesia" }],
+            items: facetOptions(sourcesResult?.facets?.countries, sourceSelectedCountries, 10, countryLabel, ["ID"]),
           },
         ]
       : category === "authors"
@@ -224,12 +286,18 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               {
                 name: "itype",
                 title: t.filters.institutionType,
-                items: [{ value: "education", label: t.institutionTypes.university }],
+                items: facetOptions(
+                  institutionsResult?.facets?.types,
+                  institutionSelectedTypes,
+                  9,
+                  institutionTypeLabel,
+                  ["education", "government", "healthcare", "facility", "company", "nonprofit", "archive", "other"],
+                ),
               },
               {
                 name: "country",
                 title: t.filters.country,
-                items: [{ value: "ID", label: "Indonesia" }],
+                items: facetOptions(institutionsResult?.facets?.countries, institutionSelectedCountries, 10, countryLabel, ["ID"]),
               },
             ]
           : [];

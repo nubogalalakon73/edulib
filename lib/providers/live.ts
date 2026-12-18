@@ -350,30 +350,91 @@ function mapLiveSourceRecord(raw: Json): Source {
 }
 
 /** Live OpenAlex journal search (Indonesian and international journals). Falls back to the bundled catalogue on failure. */
+const INSTITUTION_TYPE_VALUES = ["education", "government", "facility", "healthcare", "company", "nonprofit", "archive", "funder", "other"] as const;
+
+async function readOpenAlexGroups(url: string): Promise<Array<{ key: string; label: string; count: number }>> {
+  try {
+    const data = await readAcademicJson(url);
+    return array(data.group_by)
+      .map((row) => ({
+        key: text(row.key),
+        label: text(row.key_display_name),
+        count: num(row.count),
+      }))
+      .filter((row) => row.key);
+  } catch {
+    return [];
+  }
+}
+
+function sourceFacetUrl(
+  filters: string[],
+  group: string,
+  q: string,
+): string {
+  const qs = new URLSearchParams({
+    filter: filters.join(","),
+    group_by: group,
+    "per-page": "200",
+  });
+  if (q) qs.set("search", q);
+  return `https://api.openalex.org/sources?${qs}`;
+}
+
+function countryFacet(groups: Array<{ key: string; label: string; count: number }>) {
+  return groups
+    .map((group) => {
+      const value = group.key.split("/").pop()?.toUpperCase() ?? "";
+      return { value, label: group.label || value, count: group.count };
+    })
+    .filter((item) => /^[A-Z]{2}$/.test(item.value));
+}
+
 export async function searchLiveSources(params: SearchParams): Promise<EntityResult<Source>> {
   try {
     const q = paramOne(params, "q").trim().slice(0, 300);
     const alphabetical = paramOne(params, "sort") === "alphabetical";
     const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
-    const filters = ["type:journal"];
-    if (paramOne(params, "oa") === "1") filters.push("is_oa:true");
-    if (paramOne(params, "doaj") === "1") filters.push("is_in_doaj:true");
-    const country = paramValues(params, "country").find((value) => /^[A-Za-z]{2}$/.test(value));
-    if (country) filters.push(`country_code:${country.toUpperCase()}`);
+    const oaSelected = paramOne(params, "oa") === "1";
+    const doajSelected = paramOne(params, "doaj") === "1";
+    const countries = [...new Set(
+      paramValues(params, "country")
+        .map((value) => value.toUpperCase())
+        .filter((value) => /^[A-Z]{2}$/.test(value)),
+    )];
+    const sourceFilters = (omit?: "oa" | "doaj" | "country") => {
+      const filters = ["type:journal"];
+      if (oaSelected && omit !== "oa") filters.push("is_oa:true");
+      if (doajSelected && omit !== "doaj") filters.push("is_in_doaj:true");
+      if (countries.length > 0 && omit !== "country") filters.push(`country_code:${countries.join("|")}`);
+      return filters;
+    };
     const qs = new URLSearchParams({
-      filter: filters.join(","),
+      filter: sourceFilters().join(","),
       sort: alphabetical ? "display_name:asc" : "works_count:desc",
       "per-page": String(PER_PAGE),
       page: String(page),
     });
     if (q) qs.set("search", q);
-    const data = await readAcademicJson(`https://api.openalex.org/sources?${qs}`);
+    const [data, oaGroups, doajGroups, countryGroups] = await Promise.all([
+      readAcademicJson(`https://api.openalex.org/sources?${qs}`),
+      readOpenAlexGroups(sourceFacetUrl(sourceFilters("oa"), "is_oa", q)),
+      readOpenAlexGroups(sourceFacetUrl(sourceFilters("doaj"), "is_in_doaj", q)),
+      readOpenAlexGroups(sourceFacetUrl(sourceFilters("country"), "country_code", q)),
+    ]);
     const items = array(data.results).map(mapLiveSourceRecord).filter((source) => source.name);
     const total = num(object(data.meta).count);
+    const oaCount = oaGroups.find((group) => group.key === "true")?.count;
+    const doajCount = doajGroups.find((group) => group.key === "true")?.count;
     return {
       items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))),
       providerName: "OpenAlex", dataMode: "live" as const,
       sourceNotice: "Hasil API langsung OpenAlex untuk jurnal. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun, belum disimpan ke Supabase.",
+      facets: {
+        oa: oaCount === undefined ? [] : [{ value: "1", count: oaCount }],
+        doaj: doajCount === undefined ? [] : [{ value: "1", count: doajCount }],
+        countries: countryFacet(countryGroups),
+      },
     };
   } catch {
     return getSourceSearch(params);
@@ -598,29 +659,63 @@ export async function searchLiveAuthors(params: SearchParams): Promise<EntityRes
 }
 
 /** Live OpenAlex institution search. Falls back to the bundled catalogue on failure. */
+function institutionFacetUrl(filters: string[], group: string, q: string): string {
+  const qs = new URLSearchParams({
+    ...(filters.length ? { filter: filters.join(",") } : {}),
+    group_by: group,
+    "per-page": "200",
+  });
+  if (q) qs.set("search", q);
+  return `https://api.openalex.org/institutions?${qs}`;
+}
+
 export async function searchLiveInstitutions(params: SearchParams): Promise<EntityResult<Institution>> {
   try {
     const q = paramOne(params, "q").trim().slice(0, 300);
     const alphabetical = paramOne(params, "sort") === "alphabetical";
     const page = Math.min(100, Math.max(1, Number.parseInt(paramOne(params, "page", "1"), 10) || 1));
-    const filters: string[] = [];
-    if (paramValues(params, "itype").includes("education")) filters.push("type:education");
-    const country = paramValues(params, "country").find((value) => /^[A-Za-z]{2}$/.test(value));
-    if (country) filters.push(`country_code:${country.toUpperCase()}`);
+    const types = [...new Set(
+      paramValues(params, "itype").filter((value): value is typeof INSTITUTION_TYPE_VALUES[number] =>
+        (INSTITUTION_TYPE_VALUES as readonly string[]).includes(value),
+      ),
+    )];
+    const countries = [...new Set(
+      paramValues(params, "country")
+        .map((value) => value.toUpperCase())
+        .filter((value) => /^[A-Z]{2}$/.test(value)),
+    )];
+    const institutionFilters = (omit?: "type" | "country") => {
+      const filters: string[] = [];
+      if (types.length > 0 && omit !== "type") filters.push(`type:${types.join("|")}`);
+      if (countries.length > 0 && omit !== "country") filters.push(`country_code:${countries.join("|")}`);
+      return filters;
+    };
+    const activeFilters = institutionFilters();
     const qs = new URLSearchParams({
-      ...(filters.length ? { filter: filters.join(",") } : {}),
+      ...(activeFilters.length ? { filter: activeFilters.join(",") } : {}),
       sort: alphabetical ? "display_name:asc" : "works_count:desc",
       "per-page": String(PER_PAGE),
       page: String(page),
     });
     if (q) qs.set("search", q);
-    const data = await readAcademicJson(`https://api.openalex.org/institutions?${qs}`);
+    const [data, typeGroups, countryGroups] = await Promise.all([
+      readAcademicJson(`https://api.openalex.org/institutions?${qs}`),
+      readOpenAlexGroups(institutionFacetUrl(institutionFilters("type"), "type", q)),
+      readOpenAlexGroups(institutionFacetUrl(institutionFilters("country"), "country_code", q)),
+    ]);
     const items = array(data.results).map(mapLiveInstitutionRecord).filter((institution) => institution.name);
     const total = num(object(data.meta).count);
+    const allowedTypes = new Set<string>(INSTITUTION_TYPE_VALUES);
     return {
       items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(100, Math.ceil(total / PER_PAGE))),
       providerName: "OpenAlex", dataMode: "live" as const,
       sourceNotice: "Hasil API langsung OpenAlex untuk institusi. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun, belum disimpan ke Supabase.",
+      facets: {
+        types: typeGroups
+          .filter((group) => allowedTypes.has(group.key))
+          .map((group) => ({ value: group.key, label: group.key, count: group.count })),
+        countries: countryFacet(countryGroups),
+      },
     };
   } catch {
     return getInstitutionSearch(params);
