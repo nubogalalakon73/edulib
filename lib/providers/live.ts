@@ -3,7 +3,7 @@ import { cache } from "react";
 import { authors as cachedAuthors, getWork, institutions as cachedInstitutions, sources as cachedSources } from "@/lib/data";
 import {
   getAuthorSearch, getInstitutionSearch, getRepositorySearch, getSourceSearch,
-  getWorkSearch, paramOne, paramValues, parseWorkFilters, parseRepoFilters, repoFilterCount, PER_PAGE,
+  getWorkSearch, paramInt, paramOne, paramValues, parseWorkFilters, parseRepoFilters, repoFilterCount, PER_PAGE,
   toWorkCardData, workFilterCount, FIELD_ORDER, WORK_TYPE_ORDER,
   type EntityResult, type RepositorySearchResult, type WorkCardData,
 } from "@/lib/queries";
@@ -558,19 +558,22 @@ export async function getLiveRepositoryDetail(
   }
 }
 
-/** Live OpenAlex journal detail with recent (five-year) works. */
-export async function getLiveSourceDetail(id: string): Promise<SourceDetailData | null> {
+/** Live OpenAlex journal detail with paginated recent (five-year) works. */
+export async function getLiveSourceDetail(id: string, params: SearchParams = {}): Promise<SourceDetailData | null> {
   const match = id.match(/^source-(s\d+)$/i);
   if (!match) return null;
   try {
     const sid = match[1].toUpperCase();
+    const requestedPage = Math.max(1, paramInt(params, "page", 1));
+    const page = Math.min(OPENALEX_MAX_PAGE, requestedPage);
     const [raw, worksData] = await Promise.all([
       readAcademicJson(`https://api.openalex.org/sources/${sid}`),
       readAcademicJson(
         `https://api.openalex.org/works?${new URLSearchParams({
           filter: `locations.source.id:${sid},${openAlexYearFilter([])}`,
           sort: "publication_date:desc",
-          per_page: "50",
+          per_page: String(PER_PAGE),
+          page: String(page),
         })}`,
       ),
     ]);
@@ -581,6 +584,8 @@ export async function getLiveSourceDetail(id: string): Promise<SourceDetailData 
     const years = works.map((work) => work.year).filter(Boolean);
     const cited = works.reduce((sum, work) => sum + work.externalCitedBy, 0);
     const open = works.filter((work) => work.oa === "open").length;
+    const total = num(object(worksData.meta).count);
+    const totalPages = Math.max(1, Math.min(OPENALEX_MAX_PAGE, Math.ceil(total / PER_PAGE)));
     return {
       source,
       metrics: {
@@ -591,6 +596,10 @@ export async function getLiveSourceDetail(id: string): Promise<SourceDetailData 
         activePeriod: years.length ? `${Math.min(...years)}–${Math.max(...years)}` : "—",
       },
       cardsByWorkId: new Map(cards.map((card) => [card.id, card])),
+      totalWorks: total,
+      page: Math.min(page, totalPages),
+      perPage: PER_PAGE,
+      totalPages,
     };
   } catch {
     return null;

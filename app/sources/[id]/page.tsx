@@ -9,6 +9,7 @@ import { pickCreative } from "@/lib/marketing";
 import { DemoPill } from "@/components/badges";
 import { CompactWorkList } from "@/components/compact-work-list";
 import { MetricCard, MetricGrid } from "@/components/metric-card";
+import { Pagination } from "@/components/pagination";
 import { getI18n } from "@/lib/i18n";
 import { format } from "@/lib/i18n";
 import { byNewest, getSource } from "@/lib/data";
@@ -17,9 +18,11 @@ import { getDb } from "@/lib/db";
 import { getSintaAccreditationForIssn } from "@/lib/db/sinta";
 import { getSourceMetrics } from "@/lib/queries";
 import { pageMetadata } from "@/lib/seo";
+import type { SearchParams } from "@/lib/types";
 
 interface SourcePageProps {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<SearchParams>;
 }
 
 export async function generateMetadata({ params }: SourcePageProps): Promise<Metadata> {
@@ -35,10 +38,11 @@ export async function generateMetadata({ params }: SourcePageProps): Promise<Met
   });
 }
 
-export default async function SourceDetailPage({ params }: SourcePageProps) {
+export default async function SourceDetailPage({ params, searchParams }: SourcePageProps) {
   const { id } = await params;
+  const query = (await searchParams) ?? {};
   const { locale, t } = await getI18n();
-  const dbDetail = await getSourceDetailFromDb(id);
+  const dbDetail = await getSourceDetailFromDb(id, query);
   const source = dbDetail?.source ?? getSource(id);
   if (!source) notFound();
 
@@ -47,6 +51,7 @@ export default async function SourceDetailPage({ params }: SourcePageProps) {
 
   const metrics = dbDetail?.metrics ?? getSourceMetrics(source.id);
   const workList = [...metrics.works].sort(byNewest);
+  const totalWorks = dbDetail?.totalWorks ?? workList.length;
 
   const fact = (label: string, children: ReactNode) => (
     <div className="px-5 py-3.5">
@@ -135,7 +140,7 @@ export default async function SourceDetailPage({ params }: SourcePageProps) {
 
       <div className="container-edu py-8 lg:py-10">
         <MetricGrid>
-          <MetricCard label={t.sourceDetail.indexedWorks} value={metrics.works.length} />
+          <MetricCard label={t.sourceDetail.indexedWorks} value={totalWorks} />
           <MetricCard label={t.sourceDetail.citationsReceived} value={metrics.citations} />
           <MetricCard label={t.sourceDetail.openAccessShare} value={`${metrics.oaShare}%`} />
           <MetricCard label={t.sourceDetail.activePeriod} value={metrics.activePeriod} />
@@ -144,8 +149,8 @@ export default async function SourceDetailPage({ params }: SourcePageProps) {
         {source.provenance.provider === "openalex" ? (
           <p className="mt-1 text-xs leading-5 text-muted">
             {locale === "id"
-              ? "Diambil langsung dari OpenAlex untuk referensi lima tahun terakhir. Metrik hanya mencakup rekaman yang ditampilkan."
-              : "Fetched live from OpenAlex for the last five years. Metrics cover only the records shown."}
+              ? "Diambil langsung dari OpenAlex untuk referensi lima tahun terakhir. Publikasi terindeks adalah total lima tahun; metrik lain mengikuti rekaman pada halaman ini."
+              : "Fetched live from OpenAlex for the last five years. Indexed publications are the five-year total; other metrics cover the records on this page."}
           </p>
         ) : null}
 
@@ -159,7 +164,7 @@ export default async function SourceDetailPage({ params }: SourcePageProps) {
                 {t.sourceDetail.publicationRecords}
               </h2>
               <p className="mt-1 text-sm text-muted">
-                {format(t.sourceDetail.publicationCountLabel, { count: workList.length })}
+                {format(t.sourceDetail.publicationCountLabel, { count: totalWorks })}
               </p>
             </div>
             <div className="mt-5">
@@ -171,6 +176,13 @@ export default async function SourceDetailPage({ params }: SourcePageProps) {
                 </p>
               )}
             </div>
+            <Pagination
+              basePath={`/sources/${source.id}`}
+              params={query}
+              page={dbDetail?.page ?? 1}
+              totalPages={dbDetail?.totalPages ?? 1}
+              labels={{ previous: t.pagination.previous, next: t.pagination.next, label: t.pagination.label, pageOf: t.pagination.pageOf }}
+            />
             <div className="mt-8"><SponsoredBanner t={t} placement="detail-page" variant="inline" creative={pickCreative("sources")} /></div>
           </section>
 

@@ -988,11 +988,15 @@ export interface SourceDetailData {
     activePeriod: string;
   };
   cardsByWorkId: Map<string, WorkCardData>;
+  totalWorks?: number;
+  page?: number;
+  perPage?: number;
+  totalPages?: number;
 }
 
-export async function getSourceDetailFromDb(id: string): Promise<SourceDetailData | null> {
+export async function getSourceDetailFromDb(id: string, params: SearchParams = {}): Promise<SourceDetailData | null> {
   const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
-  if (!db) return getLiveSourceDetail(id);
+  if (!db) return getLiveSourceDetail(id, params);
 
   const sourceRow = (await db
     .prepare(
@@ -1004,7 +1008,7 @@ export async function getSourceDetailFromDb(id: string): Promise<SourceDetailDat
     )
     .bind(id)
     .first()) as Record<string, unknown> | null;
-  if (!sourceRow) return getLiveSourceDetail(id);
+  if (!sourceRow) return getLiveSourceDetail(id, params);
 
   const workRowsRes = await db
     .prepare(`${workSelect()} WHERE w.source_id = ? ORDER BY w.publication_date DESC`)
