@@ -74,6 +74,21 @@ export async function GET(request: NextRequest) {
       result = await provider.searchRepositories(providerQuery);
     }
 
+    // Directory endpoints match the live search pages: use OpenAlex when it
+    // returns results, and keep local matches as the fallback.
+    if (provider.id === "db" && (category === "authors" || category === "sources" || category === "institutions")) {
+      try {
+        let liveDirectory: ProviderSearchResult<unknown> | null = null;
+        if (category === "authors" && liveProvider.searchAuthors) liveDirectory = await liveProvider.searchAuthors(providerQuery);
+        else if (category === "sources" && liveProvider.searchSources) liveDirectory = await liveProvider.searchSources(providerQuery);
+        else if (category === "institutions" && liveProvider.searchInstitutions) liveDirectory = await liveProvider.searchInstitutions(providerQuery);
+        const isLiveDirectory = (liveDirectory as { dataMode?: string } | null)?.dataMode === "live";
+        if (liveDirectory && isLiveDirectory && liveDirectory.total > 0) result = liveDirectory;
+      } catch {
+        // Keep the database result when live directory search fails.
+      }
+    }
+
     // When the local database has no match, use live OpenAlex (or the next
     // configured live provider) so the API key is actually exercised.
     if (provider.id === "db" && query && result && result.total === 0) {
