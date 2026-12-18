@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from "@/lib/site-contact";
 export const en = {
   meta: {
     title: "EDULIB — Academic Search Engine",
@@ -528,64 +529,82 @@ export const en = {
     contactTitle: "Contact",
     contactText:
       "Questions about data, metadata corrections, or repository partnerships? Write to the EDULIB team.",
-    contactCta: "hello@edulib.id",
+    contactCta: CONTACT_EMAIL,
     contactNote: "For metadata corrections, include the record link or DOI.",
   },
   privacy: {
     eyebrow: "Legal",
     title: "Privacy Policy",
     updated: "Last updated: 18 December 2026",
-    intro:
-      "This policy describes how EDULIB handles information when you use the service.",
+    intro: "This policy explains what information EDULIB (edulib.cc) processes, why, and the choices you have.",
     sections: [
       {
-        title: "Information we use",
-        body: "EDULIB processes the search terms, filters, and page requests you enter so it can render results. EDULIB does not create user accounts or connect to external analytics or advertising networks.",
+        title: "When you search",
+        body: "EDULIB processes the search terms, filters, and page requests you enter to show results. For live search, search terms are passed to metadata providers such as OpenAlex, Crossref, DOAJ, Semantic Scholar, PubMed, and arXiv. Do not enter confidential or personal information in search fields. EDULIB does not use external analytics or third-party advertising networks.",
       },
       {
-        title: "Language preference",
-        body: "Your ID/EN choice is stored in a first-party cookie named edulib_lang. It keeps the interface in your selected language across pages.",
+        title: "Member accounts",
+        body: "If you sign up, we store your email, name, and password. Passwords are stored as a one-way hash (scrypt), so nobody can read them, including us. Affiliation, interests, and bio are optional. Account data is stored in a PostgreSQL database hosted by Supabase.",
       },
       {
-        title: "Saved library items",
-        body: "When you save a publication, its identifier is stored only in your browser's local storage. Saved items are not sent to a server.",
+        title: "Research workspace",
+        body: "When you are signed in, saved publications, collections, and search history are stored on the server and linked to your account so you can open them on other devices. Without an account, saved publications stay in your browser's local storage and are not sent to a server.",
       },
       {
-        title: "Data sources",
-        body: "Publication, author, journal, institution, and repository records come from OpenAlex, Crossref, DOAJ, and harvested OAI-PMH endpoints. Do not submit confidential or personal information through search fields.",
+        title: "Service email",
+        body: "We send email your account needs, such as password reset links, through the email provider Resend. Only the recipient address and the message content are passed on. Reset links expire after 60 minutes and work once. We do not send promotional email without your consent.",
+      },
+      {
+        title: "Cookies and local storage",
+        body: "EDULIB uses first-party cookies: edulib_lang for language, and edulib_member_session to keep you signed in for up to 30 days. Browser local storage holds guest saves and records when the promotion card was last shown, closed, or clicked.",
       },
       {
         title: "Sponsored content",
-        body: "Cumlaude promotions are labelled and can appear on every page and within search results. Referral links contain fixed campaign, placement and creative tags only; search queries, filters and saved library items are not sent. The promotion card that can appear in a corner of the page stores only when it was last shown, closed or clicked in your browser's local storage, so it does not repeat too often. This is not sent to a server.",
+        body: "Cumlaude promotions are labelled and can appear on every page and within search results. Referral links carry fixed campaign, placement, and creative tags only, never search terms, filters, saved items, or your identity. Cumlaude is a separate service with its own privacy policy.",
+      },
+      {
+        title: "Retention and deletion",
+        body: `Account data is kept while the account is active. Sign-in sessions end after 30 days or when you sign out. To delete your account and its workspace, send a request from your account email to ${CONTACT_EMAIL}.`,
       },
       {
         title: "Your choices",
-        body: "You can clear cookies and site data in your browser at any time. This removes your language preference and locally saved library items.",
+        body: "You can remove saves and collections in your workspace, sign out of every session by resetting your password, and clear cookies and site data in your browser at any time.",
+      },
+      {
+        title: "Changes",
+        body: "This policy may be updated as the service develops. The date above shows the latest version.",
       },
       {
         title: "Contact",
-        body: "For privacy questions, contact hello@edulib.id.",
+        body: `Send privacy questions to ${CONTACT_EMAIL}.`,
       },
     ],
   },
   terms: {
     eyebrow: "Legal",
-    title: "Terms of Use",
-    updated: "Last updated: 17 December 2026",
-    intro:
-      "These terms apply to your use of EDULIB.",
+    title: "Terms and Conditions",
+    updated: "Last updated: 18 December 2026",
+    intro: "These terms apply when you use EDULIB, including search, member accounts, and the research workspace.",
     sections: [
       {
         title: "Service",
-        body: "EDULIB is provided as a scholarly discovery service. Features, records, and availability may change without notice, and the service is provided without warranties of any kind.",
+        body: "EDULIB is a scholarly discovery service. Features, records, and availability may change without notice, and the service is provided as is, without warranties of any kind.",
+      },
+      {
+        title: "Member accounts",
+        body: "Use an accurate email you can access, keep your password secret, and tell us if your account is used without permission. You are responsible for activity on your account. We may suspend accounts used to abuse the service.",
       },
       {
         title: "No research evaluation",
-        body: "Metadata comes from third-party sources and may contain errors or gaps. Citation links and derived metrics follow the source data. Verify against the original publication before using them for academic evaluation, funding decisions, promotion, or bibliometric analysis.",
+        body: "Metadata comes from third-party sources and may contain errors or gaps. Verify against the original publication before using it for academic evaluation, funding decisions, promotion, or bibliometric analysis.",
       },
       {
         title: "Acceptable use",
-        body: "Do not attempt to disrupt the service, scrape it at scale, misrepresent catalogue records as verified scholarly metadata, or use it for unlawful purposes.",
+        body: "Do not disrupt the service, scrape it at scale, try to access other people's accounts, misrepresent catalogue records as verified scholarly metadata, or use the service for unlawful purposes.",
+      },
+      {
+        title: "Sponsored content",
+        body: "EDULIB shows labelled Cumlaude promotions. Promotions never change the number, order, or ranking of search results. Cumlaude is a separate service with its own terms and policies.",
       },
       {
         title: "External links",
@@ -593,13 +612,191 @@ export const en = {
       },
       {
         title: "Intellectual property",
-        body: "The EDULIB name, interface, and original content belong to their respective owners. Third-party names and marks remain the property of their owners and are used only for identification.",
+        body: "The EDULIB name, interface, and original content belong to their owner. Third-party names and marks remain the property of their owners and are used only for identification.",
       },
       {
         title: "Changes",
         body: "These terms may be updated as the service develops. Continued use after an update means you accept the revised terms.",
       },
+      {
+        title: "Contact",
+        body: `Send questions about these terms to ${CONTACT_EMAIL}.`,
+      },
     ],
+  },
+  contactPage: {
+    eyebrow: "Contact",
+    title: "Contact EDULIB",
+    intro: "Email us about data, metadata corrections, repository partnerships, or account help.",
+    emailLabel: "Email",
+    copyHint: "Use a clear subject line so your message reaches the right person quickly.",
+    topicsTitle: "What to include",
+    topics: [
+      {
+        title: "Metadata corrections",
+        body: "Include the EDULIB record link or DOI, what is wrong, and the correct source.",
+      },
+      {
+        title: "Repository partnerships",
+        body: "Include the institution name, repository address, and OAI-PMH endpoint if available.",
+      },
+      {
+        title: "Account and password",
+        body: "Write from your account email. If you forgot your password, use the Forgot password page first.",
+      },
+      {
+        title: "Privacy and account deletion",
+        body: "Write from your account email and state your request.",
+      },
+    ],
+    helpTitle: "It may already be answered",
+    helpText: "Many questions are answered in the Help Center and FAQ.",
+    helpCta: "Open Help Center",
+    faqCta: "See FAQ",
+    cumlaudeTitle: "Questions about Cumlaude?",
+    cumlaudeText: "Cumlaude is a separate service. For Cumlaude plans, payments, or accounts, contact the Cumlaude team directly.",
+    cumlaudeCta: "Contact Cumlaude",
+  },
+  legalPage: {
+    eyebrow: "Legal",
+    title: "Legal",
+    intro: "An overview of the documents and principles that govern your use of EDULIB.",
+    docs: [
+      {
+        href: "/privacy",
+        title: "Privacy Policy",
+        body: "What we process, cookies, service email, and how to delete your account.",
+      },
+      {
+        href: "/terms",
+        title: "Terms and Conditions",
+        body: "Rules for search, member accounts, and the research workspace.",
+      },
+    ],
+    principlesTitle: "Principles we keep",
+    principles: [
+      {
+        title: "Ads are labelled",
+        body: "Cumlaude promotions are always labelled and never change the number, order, or ranking of search results.",
+      },
+      {
+        title: "No personal data in links",
+        body: "Links to Cumlaude carry fixed campaign tags only, never your search terms or identity.",
+      },
+      {
+        title: "Open data sources",
+        body: "Metadata comes from OpenAlex, Crossref, DOAJ, Semantic Scholar, PubMed, arXiv, and OAI-PMH repositories, with the source shown on every record.",
+      },
+    ],
+    contactText: `Send legal questions to ${CONTACT_EMAIL}.`,
+  },
+  help: {
+    eyebrow: "Help",
+    title: "Help Center",
+    intro: "Short guides to using EDULIB, from finding references to managing your account.",
+    topics: [
+      {
+        id: "mencari",
+        title: "Finding references",
+        steps: [
+          "Type a topic, title, author name, journal, institution, or DOI in the search box.",
+          "Pick a result type: Publications, Authors, Journals, Institutions, or Repositories.",
+          "Narrow results with year, publication type, open access, institution, country, or field filters.",
+          "Publications are limited to the last five years, including the current year.",
+        ],
+      },
+      {
+        id: "membaca",
+        title: "Reading and citing",
+        steps: [
+          "Open a record to see the abstract, metadata source, and DOI or original source link.",
+          "Check the original publication before citing. EDULIB does not guarantee full-text availability.",
+          "Sinta accreditation labels on journals come from ministerial decree data uploaded by an admin.",
+        ],
+      },
+      {
+        id: "akun",
+        title: "Account and password",
+        steps: [
+          "Sign up with an email and a password of at least 8 characters to open the research workspace.",
+          "Forgot your password: open the sign-in page, choose Forgot password?, then follow the link in your email.",
+          "Reset links expire after 60 minutes and work once. After a reset, all old sessions are signed out.",
+          "No email? Check your spam folder, then request again after two minutes.",
+        ],
+      },
+      {
+        id: "workspace",
+        title: "Research workspace",
+        steps: [
+          "Save publications with the Save button. When signed in, saves are available on every device.",
+          "Group saves into collections.",
+          "Export saves to BibTeX or RIS for your reference manager.",
+        ],
+      },
+      {
+        id: "koreksi",
+        title: "Data corrections",
+        steps: [
+          "Found wrong metadata? Send the record link or DOI through the Contact page.",
+          "Data from OpenAlex, Crossref, or DOAJ can also be corrected at the source so other services get the fix.",
+        ],
+      },
+    ],
+    stillTitle: "Still need help?",
+    stillText: "See the FAQ or email us.",
+    faqCta: "See FAQ",
+    contactCta: "Contact us",
+  },
+  faq: {
+    eyebrow: "Help",
+    title: "Frequently Asked Questions",
+    intro: "Short answers to the questions we hear most.",
+    items: [
+      {
+        q: "What is EDULIB?",
+        a: "EDULIB is a bilingual scholarly search engine for finding publications, authors, journals, institutions, and repositories, with a focus on Indonesia and Southeast Asia.",
+      },
+      {
+        q: "Is EDULIB free?",
+        a: "Yes. Search and EDULIB member accounts are free.",
+      },
+      {
+        q: "Where does the data come from?",
+        a: "From OpenAlex, Crossref, DOAJ, Semantic Scholar, PubMed, arXiv, and OAI-PMH repositories. Each record shows its source.",
+      },
+      {
+        q: "Why only publications from the last five years?",
+        a: "To keep references current. The window is based on publication year and includes the current year.",
+      },
+      {
+        q: "Does EDULIB provide full PDFs?",
+        a: "Not always. EDULIB links to the DOI or original source. Full-text availability depends on the publisher or repository.",
+      },
+      {
+        q: "I forgot my password. What now?",
+        a: "Open the sign-in page, choose Forgot password?, enter your account email, then open the link in your email. The link expires after 60 minutes.",
+      },
+      {
+        q: "The reset email did not arrive.",
+        a: "Check your spam folder and make sure you entered your account email. You can request again after two minutes.",
+      },
+      {
+        q: "How do I delete my account?",
+        a: `Send a request from your account email to ${CONTACT_EMAIL}. The account and its workspace will be deleted.`,
+      },
+      {
+        q: "How is EDULIB related to Cumlaude?",
+        a: "They are separate products in one ecosystem. EDULIB shows labelled Cumlaude promotions, and those promotions never affect search results.",
+      },
+      {
+        q: "How do I report wrong data?",
+        a: `Send the record link or DOI with the correction to ${CONTACT_EMAIL}.`,
+      },
+    ],
+    moreTitle: "Didn't find your question?",
+    moreText: "Open the Help Center or email us.",
+    helpCta: "Help Center",
+    contactCta: "Contact us",
   },
   signIn: {
     eyebrow: "Admin",
@@ -631,7 +828,7 @@ export const en = {
     about: "About EDULIB",
     dataSources: "Data Sources",
     privacy: "Privacy Policy",
-    terms: "Terms of Use",
+    terms: "Terms and Conditions",
     contact: "Contact",
     demo: "Metadata follows source provenance. Check the original before citing.",
     sponsorNote:
@@ -639,6 +836,12 @@ export const en = {
     rights: "© 2026 EDULIB. Academic discovery catalogue.",
     langId: "Bahasa Indonesia",
     langEn: "English",
+    aboutGroup: "About",
+    aboutCumlaude: "About Cumlaude",
+    legalOverview: "Legal overview",
+    help: "Help",
+    helpCenter: "Help Center",
+    faq: "FAQ",
   },
   notFound: {
     title: "Page not found",
@@ -1187,64 +1390,82 @@ export const id: Dictionary = {
     contactTitle: "Kontak",
     contactText:
       "Ada pertanyaan tentang data, koreksi metadata, atau kerja sama repositori? Hubungi tim EDULIB.",
-    contactCta: "hello@edulib.id",
+    contactCta: CONTACT_EMAIL,
     contactNote: "Untuk koreksi metadata, sertakan tautan record atau DOI.",
   },
   privacy: {
     eyebrow: "Legal",
     title: "Kebijakan Privasi",
     updated: "Terakhir diperbarui: 18 Desember 2026",
-    intro:
-      "Kebijakan ini menjelaskan bagaimana EDULIB menangani informasi saat Anda menggunakan layanan.",
+    intro: "Kebijakan ini menjelaskan informasi apa yang diproses EDULIB (edulib.cc), untuk apa, dan pilihan yang Anda miliki.",
     sections: [
       {
-        title: "Informasi yang kami gunakan",
-        body: "EDULIB memproses kata kunci, filter, dan permintaan halaman yang Anda masukkan untuk menampilkan hasil. EDULIB tidak membuat akun pengguna dan tidak terhubung ke analitik eksternal atau jaringan iklan.",
+        title: "Saat Anda mencari",
+        body: "EDULIB memproses kata kunci, filter, dan permintaan halaman untuk menampilkan hasil. Untuk pencarian langsung, kata kunci diteruskan ke penyedia metadata seperti OpenAlex, Crossref, DOAJ, Semantic Scholar, PubMed, dan arXiv. Jangan menulis informasi rahasia atau pribadi di kolom pencarian. EDULIB tidak memakai analitik eksternal atau jaringan iklan pihak ketiga.",
       },
       {
-        title: "Preferensi bahasa",
-        body: "Pilihan ID/EN disimpan dalam cookie pihak pertama bernama edulib_lang. Cookie ini menjaga antarmuka dalam bahasa pilihan Anda di seluruh halaman.",
+        title: "Akun anggota",
+        body: "Jika Anda mendaftar, kami menyimpan email, nama, dan password Anda. Password disimpan sebagai hash satu arah (scrypt), sehingga tidak bisa dibaca siapa pun, termasuk kami. Afiliasi, minat, dan bio bersifat opsional. Data akun disimpan di database PostgreSQL yang dikelola Supabase.",
       },
       {
-        title: "Item perpustakaan tersimpan",
-        body: "Saat Anda menyimpan publikasi, pengenalnya hanya disimpan di penyimpanan lokal browser. Item tersimpan tidak dikirim ke server.",
+        title: "Workspace riset",
+        body: "Saat Anda masuk, publikasi yang Anda simpan, koleksi, dan riwayat pencarian disimpan di server dan terkait ke akun Anda, agar bisa dibuka dari perangkat lain. Tanpa akun, publikasi yang disimpan hanya ada di penyimpanan lokal browser dan tidak dikirim ke server.",
       },
       {
-        title: "Sumber data",
-        body: "Catatan publikasi, penulis, jurnal, institusi, dan repositori berasal dari OpenAlex, Crossref, DOAJ, dan endpoint OAI-PMH yang dipanen. Jangan mengirim informasi rahasia atau pribadi melalui kolom pencarian.",
+        title: "Email layanan",
+        body: "Kami mengirim email yang diperlukan untuk akun, misalnya tautan atur ulang password, melalui penyedia email Resend. Yang diteruskan hanya alamat email tujuan dan isi pesan. Tautan atur ulang berlaku 60 menit dan hanya bisa dipakai sekali. Kami tidak mengirim email promosi tanpa persetujuan Anda.",
+      },
+      {
+        title: "Cookie dan penyimpanan lokal",
+        body: "EDULIB memakai cookie pihak pertama: edulib_lang untuk bahasa, dan edulib_member_session untuk menjaga Anda tetap masuk hingga 30 hari. Penyimpanan lokal browser dipakai untuk simpanan tamu dan untuk mencatat kapan kartu promosi terakhir tampil, ditutup, atau diklik.",
       },
       {
         title: "Konten bersponsor",
-        body: "Promosi Cumlaude diberi label dan dapat tampil di setiap halaman serta hasil pencarian. Tautan referral hanya membawa tag kampanye, posisi, dan materi iklan yang tetap, bukan kata kunci, filter, atau item perpustakaan Anda. Kartu promosi yang dapat muncul di pojok halaman hanya menyimpan kapan terakhir ia tampil, ditutup, atau diklik di penyimpanan lokal browser, agar tidak muncul terlalu sering. Data ini tidak dikirim ke server.",
+        body: "Promosi Cumlaude diberi label dan dapat tampil di setiap halaman serta hasil pencarian. Tautan referral hanya membawa tag kampanye, posisi, dan materi iklan yang tetap, bukan kata kunci, filter, item tersimpan, atau identitas Anda. Cumlaude adalah layanan terpisah dengan kebijakan privasinya sendiri.",
+      },
+      {
+        title: "Penyimpanan dan penghapusan",
+        body: `Data akun disimpan selama akun aktif. Sesi masuk berakhir otomatis setelah 30 hari atau saat Anda keluar. Untuk menghapus akun beserta isi workspace-nya, kirim permintaan dari email akun ke ${CONTACT_EMAIL}.`,
       },
       {
         title: "Pilihan Anda",
-        body: "Anda dapat menghapus cookie dan data situs di browser kapan saja. Tindakan ini menghapus preferensi bahasa dan item perpustakaan yang tersimpan lokal.",
+        body: "Anda dapat menghapus simpanan dan koleksi di workspace, keluar dari semua sesi dengan mengatur ulang password, serta menghapus cookie dan data situs di browser kapan saja.",
+      },
+      {
+        title: "Perubahan",
+        body: "Kebijakan ini dapat diperbarui seiring perkembangan layanan. Tanggal di atas menunjukkan versi terbaru.",
       },
       {
         title: "Kontak",
-        body: "Untuk pertanyaan privasi, hubungi hello@edulib.id.",
+        body: `Pertanyaan tentang privasi dapat dikirim ke ${CONTACT_EMAIL}.`,
       },
     ],
   },
   terms: {
     eyebrow: "Legal",
-    title: "Ketentuan Penggunaan",
-    updated: "Terakhir diperbarui: 17 Desember 2026",
-    intro:
-      "Ketentuan ini berlaku untuk penggunaan EDULIB.",
+    title: "Syarat dan Ketentuan",
+    updated: "Terakhir diperbarui: 18 Desember 2026",
+    intro: "Syarat ini berlaku saat Anda memakai EDULIB, termasuk pencarian, akun anggota, dan workspace riset.",
     sections: [
       {
         title: "Layanan",
-        body: "EDULIB disediakan sebagai layanan penelusuran akademik. Fitur, catatan, dan ketersediaan dapat berubah tanpa pemberitahuan, dan layanan diberikan tanpa jaminan apa pun.",
+        body: "EDULIB adalah layanan penelusuran akademik. Fitur, catatan, dan ketersediaan dapat berubah tanpa pemberitahuan, dan layanan diberikan apa adanya tanpa jaminan apa pun.",
+      },
+      {
+        title: "Akun anggota",
+        body: "Gunakan email yang benar dan bisa Anda akses, jaga kerahasiaan password, dan beri tahu kami jika akun Anda dipakai tanpa izin. Anda bertanggung jawab atas aktivitas di akun Anda. Kami dapat menangguhkan akun yang dipakai untuk menyalahgunakan layanan.",
       },
       {
         title: "Bukan untuk evaluasi riset",
-        body: "Metadata berasal dari sumber pihak ketiga dan dapat berisi kesalahan atau celah. Tautan sitasi dan metrik turunan mengikuti data sumber. Verifikasi dengan publikasi asli sebelum dipakai untuk evaluasi akademik, keputusan pendanaan, promosi, atau analisis bibliometrik.",
+        body: "Metadata berasal dari sumber pihak ketiga dan dapat berisi kesalahan atau celah. Verifikasi dengan publikasi asli sebelum dipakai untuk evaluasi akademik, keputusan pendanaan, kenaikan jabatan, atau analisis bibliometrik.",
       },
       {
         title: "Penggunaan yang wajar",
-        body: "Jangan mengganggu layanan, mengambil data secara massal, menyajikan record katalog sebagai metadata ilmiah terverifikasi, atau memakai layanan untuk tujuan melanggar hukum.",
+        body: "Jangan mengganggu layanan, mengambil data secara massal, mencoba masuk ke akun orang lain, menyajikan record katalog sebagai metadata ilmiah terverifikasi, atau memakai layanan untuk tujuan yang melanggar hukum.",
+      },
+      {
+        title: "Konten bersponsor",
+        body: "EDULIB menampilkan promosi Cumlaude yang diberi label. Promosi tidak mengubah jumlah, urutan, atau peringkat hasil pencarian. Cumlaude adalah layanan terpisah dengan syarat dan kebijakannya sendiri.",
       },
       {
         title: "Tautan eksternal",
@@ -1252,13 +1473,191 @@ export const id: Dictionary = {
       },
       {
         title: "Kekayaan intelektual",
-        body: "Nama EDULIB, antarmuka, dan konten orisinal adalah milik pemiliknya masing-masing. Nama dan merek pihak ketiga tetap milik pemiliknya dan hanya digunakan untuk identifikasi.",
+        body: "Nama EDULIB, antarmuka, dan konten orisinal adalah milik pemiliknya. Nama dan merek pihak ketiga tetap milik pemiliknya dan hanya dipakai untuk identifikasi.",
       },
       {
         title: "Perubahan",
-        body: "Ketentuan ini dapat diperbarui seiring perkembangan layanan. Penggunaan berkelanjutan setelah pembaruan berarti Anda menerima ketentuan yang direvisi.",
+        body: "Syarat ini dapat diperbarui seiring perkembangan layanan. Penggunaan berkelanjutan setelah pembaruan berarti Anda menerima syarat yang direvisi.",
+      },
+      {
+        title: "Kontak",
+        body: `Pertanyaan tentang syarat ini dapat dikirim ke ${CONTACT_EMAIL}.`,
       },
     ],
+  },
+  contactPage: {
+    eyebrow: "Kontak",
+    title: "Hubungi EDULIB",
+    intro: "Kirim email untuk pertanyaan data, koreksi metadata, kerja sama repositori, atau bantuan akun.",
+    emailLabel: "Email",
+    copyHint: "Tulis subjek yang jelas agar pesan Anda cepat sampai ke orang yang tepat.",
+    topicsTitle: "Apa yang perlu disertakan",
+    topics: [
+      {
+        title: "Koreksi metadata",
+        body: "Sertakan tautan record EDULIB atau DOI, bagian yang salah, dan sumber yang benar.",
+      },
+      {
+        title: "Kerja sama repositori",
+        body: "Sertakan nama institusi, alamat repositori, dan endpoint OAI-PMH jika ada.",
+      },
+      {
+        title: "Akun dan password",
+        body: "Kirim dari email akun Anda. Untuk lupa password, pakai halaman Lupa password lebih dulu.",
+      },
+      {
+        title: "Privasi dan penghapusan akun",
+        body: "Kirim dari email akun Anda dan sebutkan permintaannya.",
+      },
+    ],
+    helpTitle: "Mungkin sudah terjawab",
+    helpText: "Banyak pertanyaan sudah dijawab di Pusat Bantuan dan FAQ.",
+    helpCta: "Buka Pusat Bantuan",
+    faqCta: "Lihat FAQ",
+    cumlaudeTitle: "Pertanyaan tentang Cumlaude?",
+    cumlaudeText: "Cumlaude adalah layanan terpisah. Untuk paket, pembayaran, atau akun Cumlaude, hubungi tim Cumlaude langsung.",
+    cumlaudeCta: "Kontak Cumlaude",
+  },
+  legalPage: {
+    eyebrow: "Legal",
+    title: "Legal",
+    intro: "Ringkasan dokumen dan prinsip yang mengatur penggunaan EDULIB.",
+    docs: [
+      {
+        href: "/privacy",
+        title: "Kebijakan Privasi",
+        body: "Informasi yang kami proses, cookie, email layanan, dan cara menghapus akun.",
+      },
+      {
+        href: "/terms",
+        title: "Syarat dan Ketentuan",
+        body: "Aturan memakai pencarian, akun anggota, dan workspace riset.",
+      },
+    ],
+    principlesTitle: "Prinsip yang kami pegang",
+    principles: [
+      {
+        title: "Iklan diberi label",
+        body: "Promosi Cumlaude selalu berlabel dan tidak mengubah jumlah, urutan, atau peringkat hasil pencarian.",
+      },
+      {
+        title: "Tanpa data pribadi di tautan",
+        body: "Tautan ke Cumlaude hanya membawa tag kampanye tetap, bukan kata kunci atau identitas Anda.",
+      },
+      {
+        title: "Sumber data terbuka",
+        body: "Metadata berasal dari OpenAlex, Crossref, DOAJ, Semantic Scholar, PubMed, arXiv, dan repositori OAI-PMH, dengan sumber yang ditampilkan di tiap record.",
+      },
+    ],
+    contactText: `Pertanyaan legal dapat dikirim ke ${CONTACT_EMAIL}.`,
+  },
+  help: {
+    eyebrow: "Bantuan",
+    title: "Pusat Bantuan",
+    intro: "Panduan singkat memakai EDULIB, dari mencari referensi sampai mengatur akun.",
+    topics: [
+      {
+        id: "mencari",
+        title: "Mencari referensi",
+        steps: [
+          "Ketik topik, judul, nama penulis, jurnal, institusi, atau DOI di kolom pencarian.",
+          "Pilih jenis hasil: Publikasi, Penulis, Jurnal, Institusi, atau Repositori.",
+          "Persempit hasil dengan filter tahun, jenis publikasi, akses terbuka, institusi, negara, atau bidang.",
+          "Publikasi dibatasi lima tahun terakhir, termasuk tahun berjalan.",
+        ],
+      },
+      {
+        id: "membaca",
+        title: "Membaca dan mengutip",
+        steps: [
+          "Buka record untuk melihat abstrak, sumber metadata, dan tautan DOI atau sumber asli.",
+          "Periksa publikasi asli sebelum mengutip. EDULIB tidak menjamin ketersediaan teks lengkap.",
+          "Label akreditasi Sinta pada jurnal berasal dari data keputusan menteri yang diunggah admin.",
+        ],
+      },
+      {
+        id: "akun",
+        title: "Akun dan password",
+        steps: [
+          "Daftar dengan email dan password minimal 8 karakter untuk membuka workspace riset.",
+          "Lupa password: buka halaman masuk, pilih Lupa password?, lalu ikuti tautan di email.",
+          "Tautan atur ulang berlaku 60 menit dan sekali pakai. Setelah password diganti, semua sesi lama keluar.",
+          "Email tidak datang? Periksa folder spam, lalu minta lagi setelah dua menit.",
+        ],
+      },
+      {
+        id: "workspace",
+        title: "Workspace riset",
+        steps: [
+          "Simpan publikasi dengan tombol Simpan. Saat masuk, simpanan tersedia di semua perangkat.",
+          "Kelompokkan simpanan ke dalam koleksi.",
+          "Ekspor simpanan ke BibTeX atau RIS untuk pengelola referensi.",
+        ],
+      },
+      {
+        id: "koreksi",
+        title: "Koreksi data",
+        steps: [
+          "Temukan metadata yang salah? Kirim tautan record atau DOI lewat halaman Kontak.",
+          "Data dari OpenAlex, Crossref, atau DOAJ juga bisa dikoreksi di sumber aslinya agar ikut benar di layanan lain.",
+        ],
+      },
+    ],
+    stillTitle: "Masih butuh bantuan?",
+    stillText: "Lihat FAQ atau kirim email kepada kami.",
+    faqCta: "Lihat FAQ",
+    contactCta: "Hubungi kami",
+  },
+  faq: {
+    eyebrow: "Bantuan",
+    title: "Pertanyaan yang Sering Diajukan",
+    intro: "Jawaban singkat untuk pertanyaan yang paling sering kami terima.",
+    items: [
+      {
+        q: "Apa itu EDULIB?",
+        a: "EDULIB adalah mesin pencari akademik dwibahasa untuk menemukan publikasi, penulis, jurnal, institusi, dan repositori, dengan fokus pada Indonesia dan Asia Tenggara.",
+      },
+      {
+        q: "Apakah EDULIB gratis?",
+        a: "Ya. Pencarian dan akun anggota EDULIB tidak dipungut biaya.",
+      },
+      {
+        q: "Dari mana datanya?",
+        a: "Dari OpenAlex, Crossref, DOAJ, Semantic Scholar, PubMed, arXiv, dan repositori OAI-PMH. Sumber setiap record ditampilkan di halamannya.",
+      },
+      {
+        q: "Kenapa hanya publikasi lima tahun terakhir?",
+        a: "Agar referensi yang ditampilkan tetap mutakhir. Batas ini dihitung dari tahun terbit, termasuk tahun berjalan.",
+      },
+      {
+        q: "Apakah EDULIB menyediakan PDF lengkap?",
+        a: "Tidak selalu. EDULIB menautkan ke DOI atau sumber asli. Ketersediaan teks lengkap mengikuti penerbit atau repositori.",
+      },
+      {
+        q: "Saya lupa password. Bagaimana?",
+        a: "Buka halaman masuk, pilih Lupa password?, masukkan email akun, lalu buka tautan di email. Tautan berlaku 60 menit.",
+      },
+      {
+        q: "Email atur ulang tidak datang.",
+        a: "Periksa folder spam dan pastikan email yang dimasukkan sama dengan email akun. Anda bisa meminta lagi setelah dua menit.",
+      },
+      {
+        q: "Bagaimana menghapus akun?",
+        a: `Kirim permintaan dari email akun Anda ke ${CONTACT_EMAIL}. Akun beserta isi workspace akan dihapus.`,
+      },
+      {
+        q: "Apa hubungan EDULIB dengan Cumlaude?",
+        a: "Keduanya produk terpisah dalam satu ekosistem. EDULIB menampilkan promosi Cumlaude yang diberi label, dan promosi itu tidak memengaruhi hasil pencarian.",
+      },
+      {
+        q: "Bagaimana melaporkan data yang salah?",
+        a: `Kirim tautan record atau DOI beserta koreksinya ke ${CONTACT_EMAIL}.`,
+      },
+    ],
+    moreTitle: "Pertanyaan Anda tidak ada?",
+    moreText: "Buka Pusat Bantuan atau kirim email kepada kami.",
+    helpCta: "Pusat Bantuan",
+    contactCta: "Hubungi kami",
   },
   signIn: {
     eyebrow: "Admin",
@@ -1290,7 +1689,7 @@ export const id: Dictionary = {
     about: "Tentang EDULIB",
     dataSources: "Sumber Data",
     privacy: "Kebijakan Privasi",
-    terms: "Ketentuan Penggunaan",
+    terms: "Syarat dan Ketentuan",
     contact: "Kontak",
     demo: "Metadata mengikuti provenance sumber. Periksa sumber asli sebelum mengutip.",
     sponsorNote:
@@ -1298,6 +1697,12 @@ export const id: Dictionary = {
     rights: "© 2026 EDULIB. Katalog penelusuran akademik.",
     langId: "Bahasa Indonesia",
     langEn: "English",
+    aboutGroup: "Tentang",
+    aboutCumlaude: "Tentang Cumlaude",
+    legalOverview: "Ringkasan Legal",
+    help: "Bantuan",
+    helpCenter: "Pusat Bantuan",
+    faq: "FAQ",
   },
   notFound: {
     title: "Halaman tidak ditemukan",

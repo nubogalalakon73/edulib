@@ -4,11 +4,47 @@ import Link from "next/link";
 import { Wordmark } from "@/components/logo";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import type { Dictionary } from "@/lib/dictionaries";
+import { cumlaudeInfoUrl } from "@/lib/marketing";
 import type { Locale } from "@/lib/types";
 
 interface SiteFooterProps {
   locale: Locale;
   t: Dictionary;
+}
+
+export interface FooterLinkGroup {
+  title: string;
+  links: { href: string; label: string; external?: boolean }[];
+}
+
+/** About, Legal and Help groups shown next to Explore in the footer. */
+export function footerLinkGroups(t: Dictionary): FooterLinkGroup[] {
+  return [
+    {
+      title: t.footer.aboutGroup,
+      links: [
+        { href: "/about", label: t.footer.about },
+        { href: cumlaudeInfoUrl("about", "site-footer-about"), label: t.footer.aboutCumlaude, external: true },
+        { href: "/about#data-sources", label: t.footer.dataSources },
+        { href: "/contact", label: t.footer.contact },
+      ],
+    },
+    {
+      title: t.footer.legal,
+      links: [
+        { href: "/privacy", label: t.footer.privacy },
+        { href: "/terms", label: t.footer.terms },
+        { href: "/legal", label: t.footer.legalOverview },
+      ],
+    },
+    {
+      title: t.footer.help,
+      links: [
+        { href: "/help", label: t.footer.helpCenter },
+        { href: "/faq", label: t.footer.faq },
+      ],
+    },
+  ];
 }
 
 export function SiteFooter({ locale, t }: SiteFooterProps) {
@@ -19,15 +55,7 @@ export function SiteFooter({ locale, t }: SiteFooterProps) {
     { href: "/search?type=institutions", label: t.nav.institutions },
     { href: "/repositories", label: t.nav.repositories },
   ];
-  const resourceLinks = [
-    { href: "/about", label: t.footer.about },
-    { href: "/about#data-sources", label: t.footer.dataSources },
-    { href: "/about#contact", label: t.footer.contact },
-  ];
-  const legalLinks = [
-    { href: "/privacy", label: t.footer.privacy },
-    { href: "/terms", label: t.footer.terms },
-  ];
+  const linkGroups = footerLinkGroups(t);
 
   return (
     <footer className="mt-auto bg-ink text-white">
@@ -56,7 +84,7 @@ export function SiteFooter({ locale, t }: SiteFooterProps) {
             <p className="mt-5 text-xs leading-relaxed text-white/45">{t.footer.demo}</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-8">
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:col-span-8">
             <div>
               <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45 font-heading">
                 {t.footer.explore}
@@ -74,40 +102,38 @@ export function SiteFooter({ locale, t }: SiteFooterProps) {
                 ))}
               </ul>
             </div>
-            <div>
-              <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45 font-heading">
-                {t.footer.resources}
-              </h2>
-              <ul className="mt-4 space-y-2.5">
-                {resourceLinks.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="text-sm text-white/75 transition-colors hover:text-orange"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45 font-heading">
-                {t.footer.legal}
-              </h2>
-              <ul className="mt-4 space-y-2.5">
-                {legalLinks.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="text-sm text-white/75 transition-colors hover:text-orange"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {linkGroups.map((group) => (
+              <div key={group.title}>
+                <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45 font-heading">
+                  {group.title}
+                </h2>
+                <ul className="mt-4 space-y-2.5">
+                  {group.links.map((link) =>
+                    link.external ? (
+                      <li key={link.href}>
+                        <a
+                          href={link.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm text-white/75 transition-colors hover:text-orange"
+                        >
+                          {link.label}
+                        </a>
+                      </li>
+                    ) : (
+                      <li key={link.href}>
+                        <Link
+                          href={link.href}
+                          className="text-sm text-white/75 transition-colors hover:text-orange"
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
 

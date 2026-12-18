@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default function sitemap(): MetadataRoute.Sitemap {
   refreshPublicReferenceWindow();
   const paths = [
-    "/", "/about", "/repositories", "/privacy", "/terms",
+    "/", "/about", "/repositories", "/privacy", "/terms", "/legal", "/contact", "/help", "/faq",
     ...works.map(work => `/works/${encodeURIComponent(work.id)}`),
     ...authors.map(author => `/authors/${encodeURIComponent(author.id)}`),
     ...sources.map(source => `/sources/${encodeURIComponent(source.id)}`),

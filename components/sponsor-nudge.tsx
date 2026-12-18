@@ -26,7 +26,7 @@ export const LATER_PAGE_DWELL_MS = 8_000;
 const SCROLL_SHARE = 0.4;
 const SCROLL_SETTLE_MS = 5_000;
 const SAVED_TRIGGER = 3;
-const EXCLUDED_PATHS = /^\/(about|privacy|terms|signin|dashboard)(\/|$)/;
+const EXCLUDED_PATHS = /^\/(about|privacy|terms|legal|contact|help|faq|signin|dashboard|member\/(?:forgot|reset)-password)(\/|$)/;
 
 interface NudgeState {
   shown: number[];

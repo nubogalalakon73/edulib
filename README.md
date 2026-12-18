@@ -91,7 +91,24 @@ EDULIB is a discovery channel for **https://cumlaude.cc/**. `SponsoredBanner` is
 
 The site-wide top strip and footer (`components/page-sponsor.tsx`) follow the page too, via `creativeForPage` (journal pages lead with the journal creative, a skripsi search with the skripsi one); the footer leads with that creative's first follow-up. Each slot rotates: the context-matched creative shows first, then its follow-ups from `ROTATION_FOLLOW_UPS` fade in every 7 seconds in the same box (no layout shift; paused on hover/focus and in background tabs; off for reduced motion). Placements are contextual: `pickCreative` chooses a creative per page type (works, authors, sources, institutions, repositories, detail pages, empty results) and, on search results only, from the query topic (skripsi, tesis, disertasi, jurnal, hibah, tinjauan pustaka). Matching runs on the EDULIB server; each creative lands on one fixed Cumlaude page from `SPONSOR_CREATIVES`. Detail pages carry one inline `detail-page` slot.
 
-`components/sponsor-nudge.tsx` is a small labelled corner card (a bottom bar on phones), not a full-screen interstitial. It shows after a third saved reference, after 15 seconds on the first page of a visit (8 seconds on later pages), once 40% of a page has been scrolled, or on desktop exit intent, never sooner than 5 seconds after a page opens and never on /about, /privacy, /terms, /signin, /dashboard; at most once per visit and twice per week; silent 7 days after a close and 30 days after a click. Only these timestamps are kept, in the browser's local/session storage.
+`components/sponsor-nudge.tsx` is a small labelled corner card (a bottom bar on phones), not a full-screen interstitial. It shows after a third saved reference, after 15 seconds on the first page of a visit (8 seconds on later pages), once 40% of a page has been scrolled, or on desktop exit intent, never sooner than 5 seconds after a page opens and never on /about, /privacy, /terms, /legal, /contact, /help, /faq, /signin, /dashboard or the password reset pages; at most once per visit and twice per week; silent 7 days after a close and 30 days after a click. Only these timestamps are kept, in the browser's local/session storage.
+
+## Email and password reset
+
+Members can reset a forgotten password at `/member/forgot-password`. `lib/password-reset.ts` stores only a SHA-256 hash of each one-time token in `member_password_resets` (created on first use and by `/api/db/migrate`), expires it after 60 minutes, allows one email per account every 2 minutes, and signs out every session after a reset. The request endpoint answers the same way whether or not an account exists.
+
+`lib/email.ts` sends through the Resend HTTP API with no extra package. Server-only environment variables:
+
+- `RESEND_API_KEY` (required to send; without it the forgot-password page says email is not active yet)
+- `EMAIL_FROM` (optional, default `EDULIB <noreply@edulib.cc>`; its domain must be verified in Resend)
+- `EDULIB_PUBLIC_URL` (optional, default `https://edulib.cc`; base of the link in the email)
+- `NEXT_PUBLIC_CONTACT_EMAIL` (optional, default `hello@edulib.cc`; shown on /contact and used as Reply-To)
+
+Sending needs `edulib.cc` added and verified in Resend (SPF/DKIM DNS records). Receiving mail at the contact address needs separate inbound MX records. Both are DNS changes outside this repository.
+
+## Information pages
+
+`/about`, `/contact`, `/legal`, `/privacy`, `/terms`, `/help` and `/faq` take their bilingual text from `lib/dictionaries.ts`. The footer groups them as About, Legal and Help, and links Cumlaude's own about page with fixed UTM tags (`lib/marketing.ts`, `cumlaudeInfoUrl`).
 
 ## Launch domain: edulib.cc
 
