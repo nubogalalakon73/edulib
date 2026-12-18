@@ -39,6 +39,9 @@ const ENSURE_TABLES = [
   `ALTER TABLE sinta_import_runs ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'completed'`,
 ];
 
+/** Rows per INSERT statement: 9 parameters each, far below Postgres' 65,535 limit. */
+const SINTA_IMPORT_BATCH_SIZE = 250;
+
 async function ensureSintaTables(db: DbClient): Promise<void> {
   for (const statement of ENSURE_TABLES) await db.exec(statement);
 }
@@ -125,12 +128,37 @@ export async function importSintaAccreditations(
   let updated = 0;
   let processed = 0;
   try {
-    for (const row of rows) {
-      const result = (await db
+    // Upsert in batches: one round trip per batch instead of one per row, so a
+    // few thousand rows finish well inside the serverless time limit. The
+    // parser already drops duplicate ids, but keep the last row per id inside a
+    // batch so ON CONFLICT never touches the same row twice in one statement.
+    for (let start = 0; start < rows.length; start += SINTA_IMPORT_BATCH_SIZE) {
+      const chunk = rows.slice(start, start + SINTA_IMPORT_BATCH_SIZE);
+      const byId = new Map<string, SintaAccreditationRecord>();
+      for (const row of chunk) byId.set(row.id, row);
+      const batch = [...byId.values()];
+      const valuesSql = batch
+        .map(
+          () =>
+            "(?, ?, ?, ?, ?, ?, ?, ?, ?, to_char(now(), 'YYYY-MM-DD HH24:MI:SS'), to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))",
+        )
+        .join(",\n");
+      const values = batch.flatMap((row) => [
+        row.id,
+        row.journalName,
+        row.issn,
+        row.eissn,
+        row.rank,
+        row.decreeNumber,
+        row.decreeYear,
+        row.sourceUrl,
+        row.raw,
+      ]);
+      const result = await db
         .prepare(
           `INSERT INTO sinta_journal_accreditations
              (id, journal_name, issn, eissn, rank, decree_number, decree_year, source_url, raw, imported_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, to_char(now(), 'YYYY-MM-DD HH24:MI:SS'), to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
+           VALUES ${valuesSql}
            ON CONFLICT(id) DO UPDATE SET
              journal_name = excluded.journal_name,
              issn = excluded.issn,
@@ -144,21 +172,13 @@ export async function importSintaAccreditations(
              updated_at = excluded.updated_at
            RETURNING (xmax = 0) AS inserted`,
         )
-        .bind(
-          row.id,
-          row.journalName,
-          row.issn,
-          row.eissn,
-          row.rank,
-          row.decreeNumber,
-          row.decreeYear,
-          row.sourceUrl,
-          row.raw,
-        )
-        .first()) as { inserted?: boolean } | null;
-      processed += 1;
-      if (result?.inserted) inserted += 1;
-      else updated += 1;
+        .bind(...values)
+        .all();
+      const returned = (result.results ?? []) as Array<{ inserted?: boolean | string }>;
+      const batchInserted = returned.filter((r) => r.inserted === true || r.inserted === "t").length;
+      inserted += batchInserted;
+      updated += batch.length - batchInserted;
+      processed += chunk.length;
     }
   } catch (error) {
     const failure = safeErrorMessage(error);
