@@ -12,15 +12,14 @@ interface SiteFooterProps {
   t: Dictionary;
 }
 
-export function SiteFooter({ locale, t }: SiteFooterProps) {
-  const exploreLinks = [
-    { href: "/search?type=works", label: t.nav.works },
-    { href: "/search?type=authors", label: t.nav.authors },
-    { href: "/search?type=sources", label: t.nav.sources },
-    { href: "/search?type=institutions", label: t.nav.institutions },
-    { href: "/repositories", label: t.nav.repositories },
-  ];
-  const linkGroups: { title: string; links: { href: string; label: string; external?: boolean }[] }[] = [
+export interface FooterLinkGroup {
+  title: string;
+  links: { href: string; label: string; external?: boolean }[];
+}
+
+/** About, Legal and Help groups shown next to Explore in the footer. */
+export function footerLinkGroups(t: Dictionary): FooterLinkGroup[] {
+  return [
     {
       title: t.footer.aboutGroup,
       links: [
@@ -46,6 +45,17 @@ export function SiteFooter({ locale, t }: SiteFooterProps) {
       ],
     },
   ];
+}
+
+export function SiteFooter({ locale, t }: SiteFooterProps) {
+  const exploreLinks = [
+    { href: "/search?type=works", label: t.nav.works },
+    { href: "/search?type=authors", label: t.nav.authors },
+    { href: "/search?type=sources", label: t.nav.sources },
+    { href: "/search?type=institutions", label: t.nav.institutions },
+    { href: "/repositories", label: t.nav.repositories },
+  ];
+  const linkGroups = footerLinkGroups(t);
 
   return (
     <footer className="mt-auto bg-ink text-white">

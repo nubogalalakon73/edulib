@@ -1,6 +1,4 @@
 import assert from "node:assert/strict";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import type { DbClient } from "@/lib/db";
 import { sendEmail, escapeHtml, isEmailConfigured, emailSender } from "@/lib/email";
 import {
@@ -11,7 +9,7 @@ import { hashPassword, verifyPassword } from "@/lib/member-auth";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
 import { getDictionary } from "@/lib/dictionaries";
 import { cumlaudeInfoUrl } from "@/lib/marketing";
-import { SiteFooter } from "@/components/site-footer";
+import { footerLinkGroups } from "@/components/site-footer";
 import sitemap from "@/app/sitemap";
 
 /** In-memory stand-in for the exact SQL statements lib/password-reset.ts issues. */
@@ -164,11 +162,15 @@ async function main() {
   // --- Information pages and footer ---
   for (const locale of ["id", "en"] as const) {
     const t = getDictionary(locale);
-    const html = renderToStaticMarkup(createElement(SiteFooter, { locale, t }));
+    const groups = footerLinkGroups(t);
+    assert.deepEqual(groups.map(g => g.title), [t.footer.aboutGroup, t.footer.legal, t.footer.help]);
+    const hrefs = groups.flatMap(g => g.links.map(l => l.href));
     for (const href of ["/about", "/contact", "/privacy", "/terms", "/legal", "/help", "/faq"]) {
-      assert.ok(html.includes(`href="${href}"`), `${locale} footer links ${href}`);
+      assert.ok(hrefs.includes(href), `${locale} footer links ${href}`);
     }
-    assert.ok(html.includes(cumlaudeInfoUrl("about", "site-footer-about").replace(/&/g, "&amp;")));
+    const external = groups.flatMap(g => g.links).filter(l => l.external);
+    assert.deepEqual(external.map(l => l.href), [cumlaudeInfoUrl("about", "site-footer-about")]);
+    assert.ok(groups.every(g => g.links.every(l => l.label.trim().length > 0)), `${locale} footer labels present`);
     assert.ok(JSON.stringify(t).includes(CONTACT_EMAIL));
     assert.ok(!JSON.stringify(t).includes("edulib.id"), "no address on a domain EDULIB does not use");
     assert.ok(t.faq.items.length >= 8 && t.help.topics.length >= 4);
