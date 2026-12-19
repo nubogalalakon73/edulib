@@ -11,11 +11,11 @@ import type { Locale } from "@/lib/types";
 
 interface SiteHeaderProps {
   locale: Locale;
-  labels: Pick<Dictionary["nav"], "works" | "authors" | "sources" | "institutions" | "repositories" | "about" | "signIn" | "menu" | "close" | "home">;
+  labels: Pick<Dictionary["nav"], "works" | "authors" | "sources" | "institutions" | "repositories" | "theses" | "about" | "signIn" | "menu" | "close" | "home">;
 }
 
 interface NavItem {
-  key: "works" | "authors" | "sources" | "institutions" | "repositories" | "about";
+  key: "works" | "authors" | "sources" | "institutions" | "repositories" | "theses" | "about";
   href: string;
 }
 
@@ -25,6 +25,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: "sources", href: "/search?type=sources" },
   { key: "institutions", href: "/search?type=institutions" },
   { key: "repositories", href: "/repositories" },
+  { key: "theses", href: "/skripsi" },
   { key: "about", href: "/about" },
 ];
 
@@ -77,6 +78,7 @@ function HeaderInner({ locale, labels }: SiteHeaderProps) {
         (pathname === "/search" && category === "repositories")
       );
     }
+    if (item.key === "theses") return pathname === "/skripsi" || pathname.startsWith("/skripsi/");
     if (item.key === "about") return pathname === "/about";
     if (item.key === "works") {
       return pathname === "/search" && category === "works";
