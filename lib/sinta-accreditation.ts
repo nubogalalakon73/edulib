@@ -1,10 +1,13 @@
 import { createHash } from "node:crypto";
 import * as XLSX from "xlsx";
+import { readDecreeRows } from "./sinta-decree-rows";
 
 /** Parse Sinta journal accreditation workbooks from ministry decrees
  * (SK Kementerian). Accepts .xlsx, .xls, and .csv. Column names are matched
  * loosely so the original decree export can be uploaded without editing.
- * Processes every sheet and every repeated header block in a sheet.
+ * Processes every sheet and every repeated header block in a sheet. A sheet
+ * with no recognizable header (common in PDF-to-Excel decree attachments) is
+ * read row by row instead; see sinta-decree-rows.ts.
  */
 export type SintaRank = "S1" | "S2" | "S3" | "S4" | "S5" | "S6";
 
@@ -333,6 +336,7 @@ export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParse
   let firstNonEmpty: { sheetName: string; row: unknown[] } | null = null;
 
   const seenIds = new Set<string>();
+  let decreeSection: SintaRank | null = null;
 
   for (const candidateSheetName of workbook.SheetNames) {
     const sheet = workbook.Sheets[candidateSheetName];
@@ -350,6 +354,7 @@ export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParse
     }
 
     // Find all header blocks in this sheet.
+    let sheetHasHeader = false;
     let i = 0;
     while (i < matrix.length) {
       const header = detectHeader(matrix, i);
@@ -357,6 +362,7 @@ export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParse
         i += 1;
         continue;
       }
+      sheetHasHeader = true;
       const { span, map: headerMap } = header;
       const dataStartIndex = i + span;
       // Determine end of this data block: next header row or end of sheet.
@@ -460,6 +466,63 @@ export function parseSintaWorkbook(buffer: Buffer, filename: string): SintaParse
       }
 
       i = end;
+    }
+
+    if (!sheetHasHeader) {
+      const decree = readDecreeRows(matrix, decreeSection);
+      decreeSection = decree.section;
+      failed += decree.failed;
+      for (const message of decree.errors) {
+        if (allErrors.length < 50) allErrors.push(`${candidateSheetName}: ${message}`);
+      }
+      for (const item of decree.rows) {
+        totalDataRows += 1;
+        if (allRows.length >= 20000) {
+          failed += 1;
+          continue;
+        }
+        const id = `sinta-acc-${hashId([item.journalName.toLowerCase(), item.issn, null, null])}`;
+        if (seenIds.has(id)) {
+          skipped += 1;
+          continue;
+        }
+        seenIds.add(id);
+        const warnings = rowWarnings({
+          journalName: item.journalName,
+          issn: null,
+          eissn: item.issn,
+          decreeNumber: null,
+          decreeYear: null,
+          sourceUrl: null,
+          rawDecreeYear: "",
+          rawSourceUrl: "",
+        });
+        allRows.push({
+          id,
+          journalName: item.journalName,
+          issn: null,
+          eissn: item.issn,
+          rank: item.rank,
+          decreeNumber: null,
+          decreeYear: null,
+          sourceUrl: null,
+          warnings,
+          needsReview: warnings.length > 0,
+          raw: JSON.stringify({
+            row: item.row,
+            sheet: candidateSheetName,
+            layout: "lampiran-sk",
+            journalName: item.journalName,
+            issn: null,
+            eissn: item.issn,
+            rank: item.rank,
+            decreeNumber: null,
+            decreeYear: null,
+            sourceUrl: null,
+            warnings,
+          }),
+        });
+      }
     }
   }
 
