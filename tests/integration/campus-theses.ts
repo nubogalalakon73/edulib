@@ -12,6 +12,8 @@ import {
   thesisFilter,
   thesisJsonLd,
   thesisSearchPath,
+  thesisSearchText,
+  degreeFromRawType,
   THESES_MAX_PAGE,
 } from "@/lib/theses";
 
@@ -30,7 +32,8 @@ const umm = {
     pdf_url: "https://eprints.umm.ac.id/id/eprint/18089/1/TESIS.pdf",
     source: { id: "https://openalex.org/S4306400001", display_name: "UMM Institutional Repository (Universitas Muhammadiyah Malang)" },
   },
-  authorships: [{ author: { display_name: "Muhammad Fahrul" }, institutions: [{ display_name: "Universitas Muhammadiyah Malang", country_code: "ID" }] }],
+  primary_topic: { subfield: { id: "https://openalex.org/subfields/3308", display_name: "Law" } },
+  authorships: [{ author: { display_name: "Muhammad Fahrul" }, institutions: [{ id: "https://openalex.org/I4210105059", display_name: "Universitas Muhammadiyah Malang", country_code: "ID" }] }],
 };
 const unpas = {
   id: "https://openalex.org/W4410000002",
@@ -87,7 +90,19 @@ async function main() {
   assert.ok(listPath.includes("publication_year%3A2022-2026"));
   assert.ok(!thesisSearchPath({}, NOW).includes("search="));
   assert.ok(thesisSearchPath({}, NOW).includes("sort=publication_date%3Adesc"));
-  assert.ok(!thesisFacetPath("publication_year", { years: ["2025"] }, NOW).includes("publication_year%3A2025"), "year facet ignores the chosen year");
+  assert.ok(!thesisFacetPath("year", { years: ["2025"] }, NOW).includes("publication_year%3A2025"), "year facet ignores the chosen year");
+  assert.ok(thesisFacetPath("campus", { campus: "I4210105059", subfield: "1402" }, NOW).includes("primary_topic.subfield.id%3A1402"));
+  assert.ok(!thesisFacetPath("campus", { campus: "I4210105059" }, NOW).includes("I4210105059"), "campus facet ignores the chosen campus");
+  assert.ok(
+    thesisFilter({ campus: "I4210105059", subfield: "1402" }, NOW).endsWith(",authorships.institutions.id:I4210105059,primary_topic.subfield.id:1402"),
+  );
+  assert.ok(!thesisFilter({ campus: "I1,type:article", subfield: "14|02" }, NOW).includes("article"), "campus and major ids are validated");
+  // Degree pages require the degree word; visitor words cannot change the boolean logic.
+  assert.equal(thesisSearchText("", "tesis"), "tesis");
+  assert.equal(thesisSearchText('kepuasan OR "pelanggan" (x)', "tesis"), "tesis AND (kepuasan or pelanggan x)");
+  assert.equal(thesisSearchText("kepuasan", null), "kepuasan");
+  const degreePath = thesisSearchPath({ degree: "disertasi" }, NOW);
+  assert.ok(degreePath.includes("search=disertasi") && degreePath.includes("sort=publication_date%3Adesc"));
 
   // Record pages come from fixed EPrints/DSpace shapes; other links stay as they are.
   assert.equal(recordUrlFromFileUrl("https://eprints.umm.ac.id/id/eprint/18089/1/TESIS.pdf"), "https://eprints.umm.ac.id/id/eprint/18089/");
@@ -96,6 +111,12 @@ async function main() {
   assert.equal(recordUrlFromFileUrl("http://repository.stiesia.ac.id/id/eprint/8068/"), "http://repository.stiesia.ac.id/id/eprint/8068/");
   assert.equal(recordUrlFromFileUrl("javascript:alert(1)"), null);
 
+  // Degree from the repository's document type first, then explicit words.
+  assert.equal(degreeFromRawType("Skripsi"), "skripsi");
+  assert.equal(degreeFromRawType("info:eu-repo/semantics/masterThesis"), "tesis");
+  assert.equal(degreeFromRawType("doctoral thesis"), "disertasi");
+  assert.equal(degreeFromRawType("Thesis"), null, "plain 'Thesis' does not say the level");
+  assert.deepEqual(detectDegree("https://x.ac.id/1/1/COVER.pdf", "Judul", "Tesis"), { degree: "tesis", source: "repository-type" });
   // Degree only from explicit words.
   assert.deepEqual(detectDegree("https://x.ac.id/1/1/TESIS.pdf", "Judul"), { degree: "tesis", source: "file-name" });
   assert.deepEqual(detectDegree("https://x.ac.id/1/1/COVER.pdf", "Judul biasa"), { degree: null, source: null });
@@ -109,6 +130,8 @@ async function main() {
   assert.equal(mapped.degree, "tesis");
   assert.equal(mapped.campus, "Universitas Muhammadiyah Malang");
   assert.equal(mapped.repositoryId, "S4306400001");
+  assert.equal(mapped.campusId, "I4210105059");
+  assert.deepEqual(mapped.subfield, { id: "3308", label: "Law" });
   assert.equal(mapped.abstract, "Penelitian ini membahas kelalaian medik");
   assert.deepEqual(mapThesis(unpas, NOW)!.authors, ["Sinulingga,Risna Br"], "student number removed");
   assert.equal(mapThesis(unpas, NOW)!.degree, null, "COVER.pdf says nothing about the level");
@@ -135,14 +158,20 @@ async function main() {
   const fetcher = async (input: string) => {
     calls.push(input);
     const url = new URL(input);
-    if (url.searchParams.get("group_by") === "primary_location.source.id") {
+    const groupBy = url.searchParams.get("group_by");
+    if (groupBy === "authorships.institutions.id") {
       return json({ group_by: [
-        { key: "https://openalex.org/S4306400001", key_display_name: "UMM Institutional Repository", count: 8113 },
+        { key: "https://openalex.org/I4210105059", key_display_name: "Universitas Muhammadiyah Malang", count: 8102 },
         { key: "unknown", key_display_name: "unknown", count: 5 },
-        { key: "https://openalex.org/S4306400099", key_display_name: "Zenodo (CERN European Organization for Nuclear Research)", count: 900 },
       ] });
     }
-    if (url.searchParams.get("group_by") === "publication_year") {
+    if (groupBy === "primary_topic.subfield.id") {
+      return json({ group_by: [
+        { key: "https://openalex.org/subfields/1402", key_display_name: "Accounting", count: 6240 },
+        { key: "https://openalex.org/subfields/3304", key_display_name: "Education", count: 18727 },
+      ] });
+    }
+    if (groupBy === "publication_year") {
       return json({ group_by: [{ key: "2025", count: 39802 }, { key: "2019", count: 1 }, { key: "2026", count: 47902 }] });
     }
     const single = url.pathname.match(/^\/works\/(W\d+)$/);
@@ -155,17 +184,28 @@ async function main() {
     return json({ meta: { count: 140724 }, results: [umm, unpas, stiesia, old2019] });
   };
 
-  const result = await searchTheses({ q: "kelalaian", year: ["2025", "1999"], kampus: "S4306400001", page: "1" }, { fetcher, now: NOW });
+  const result = await searchTheses({ q: "kelalaian", year: ["2025", "1999"], kampus: "I4210105059", jurusan: "3308", page: "1" }, { fetcher, now: NOW });
   assert.equal(result.available, true);
   assert.equal(result.total, 140724);
   assert.equal(result.items.length, 3, "the old record is dropped");
   assert.deepEqual(result.years, ["2025"]);
-  assert.equal(result.repository, "S4306400001");
-  assert.deepEqual(result.repositories.map((r) => r.id), ["S4306400001"], "Zenodo is not listed as a campus");
+  assert.equal(result.campus, "I4210105059");
+  assert.equal(result.subfield, "3308");
+  assert.equal(result.repository, null);
+  assert.deepEqual(result.campuses.map((r) => r.id), ["I4210105059"]);
+  assert.deepEqual(result.subfields.map((r) => r.id), ["3304", "1402"], "fields sorted by count");
+  const legacy = await searchTheses({ kampus: "S4306400001" }, { fetcher, now: NOW });
+  assert.equal(legacy.repository, "S4306400001", "earlier repository links still filter");
   assert.deepEqual(result.yearCounts.map((y) => y.id), ["2026", "2025"]);
   assert.equal(result.totalPages, THESES_MAX_PAGE, "paging is capped at OpenAlex's 10,000-result limit");
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 8, "four requests per search (list and three facets)");
   assert.ok(calls.every((call) => call.startsWith("https://api.openalex.org/works?")));
+
+  const ignored = await searchTheses({}, { fetcher: async () => json({ meta: { count: 300174377 }, results: [umm] }), now: NOW });
+  assert.equal(ignored.available, false, "a whole-index total means a filter was ignored, not 300 million theses");
+  const tesis = await searchTheses({ q: "hukum" }, { fetcher, now: NOW, degree: "tesis" });
+  assert.equal(tesis.degree, "tesis");
+  assert.ok(calls.some((call) => new URL(call).searchParams.get("search") === "tesis AND (hukum)"));
 
   const down = await searchTheses({}, { fetcher: async () => json({}, 503), now: NOW });
   assert.equal(down.available, false, "an outage is not reported as zero theses");
@@ -182,6 +222,8 @@ async function main() {
 
   // Ads: labelled Cumlaude creatives matched to the thesis level, fixed UTM only.
   assert.equal(creativeForPage("/skripsi"), "skripsi");
+  assert.equal(creativeForPage("/tesis"), "tesis");
+  assert.equal(creativeForPage("/disertasi"), "disertasi");
   assert.equal(creativeForPage("/skripsi", { q: "disertasi manajemen" }), "disertasi");
   assert.equal(pickCreative("theses", { query: "tesis hukum" }), "tesis");
   assert.ok(["skripsi", "tesis", "disertasi"].includes(pickCreative("theses", { random: () => 0.99 })));

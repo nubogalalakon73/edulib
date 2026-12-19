@@ -78,7 +78,9 @@ function HeaderInner({ locale, labels }: SiteHeaderProps) {
         (pathname === "/search" && category === "repositories")
       );
     }
-    if (item.key === "theses") return pathname === "/skripsi" || pathname.startsWith("/skripsi/");
+    if (item.key === "theses") {
+      return ["/skripsi", "/tesis", "/disertasi"].some((path) => pathname === path || pathname.startsWith(`${path}/`));
+    }
     if (item.key === "about") return pathname === "/about";
     if (item.key === "works") {
       return pathname === "/search" && category === "works";

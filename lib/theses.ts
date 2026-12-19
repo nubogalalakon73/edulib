@@ -26,6 +26,8 @@ export interface ThesisRecord {
   publicationDate: string | null;
   authors: string[];
   campus: string | null;
+  /** OpenAlex institution id of the campus, e.g. I4210105059. */
+  campusId: string | null;
   repositoryName: string | null;
   /** OpenAlex source id of the campus repository, e.g. S4306400562. */
   repositoryId: string | null;
@@ -38,13 +40,22 @@ export interface ThesisRecord {
   abstract: string;
   degree: ThesisDegree | null;
   /** Where the degree label came from; null when unknown. */
-  degreeSource: "file-name" | "title" | null;
+  degreeSource: "repository-type" | "file-name" | "title" | null;
+  /** OpenAlex's automatic subject classification (subfield), shown as an estimate of the major. */
+  subfield: { id: string; label: string } | null;
 }
 
 export interface ThesisSearchParams {
   q?: string;
   years?: string[];
+  /** Legacy campus filter by repository source (S...). */
   repository?: string;
+  /** Campus filter by OpenAlex institution (I...). */
+  campus?: string;
+  /** Major filter by OpenAlex subfield id (digits). */
+  subfield?: string;
+  /** Degree pages (/tesis, /disertasi) narrow the search to records that mention the degree. */
+  degree?: ThesisDegree;
   page?: number;
 }
 
@@ -62,7 +73,11 @@ export interface ThesisSearchResult {
   q: string;
   years: string[];
   repository: string | null;
-  repositories: ThesisFacet[];
+  campus: string | null;
+  subfield: string | null;
+  degree: ThesisDegree | null;
+  campuses: ThesisFacet[];
+  subfields: ThesisFacet[];
   yearCounts: ThesisFacet[];
   /** False when OpenAlex could not be reached; the page then says so instead of showing zero. */
   available: boolean;
@@ -70,6 +85,15 @@ export interface ThesisSearchResult {
 
 const OPENALEX_ID = /^W\d{4,12}$/;
 const SOURCE_ID = /^S\d{4,12}$/;
+const INSTITUTION_ID = /^I\d{4,12}$/;
+const SUBFIELD_ID = /^\d{4}$/;
+
+/**
+ * Indonesian theses number about 140,000 in the window. A total far above that
+ * means OpenAlex ignored a filter, so the result is treated as unavailable
+ * rather than shown as theses.
+ */
+export const THESES_SANITY_MAX_TOTAL = 3_000_000;
 
 export function isThesisId(value: string): boolean {
   return OPENALEX_ID.test(value);
@@ -79,6 +103,14 @@ export function isRepositoryId(value: string | undefined | null): value is strin
   return Boolean(value && SOURCE_ID.test(value));
 }
 
+export function isInstitutionId(value: string | undefined | null): value is string {
+  return Boolean(value && INSTITUTION_ID.test(value));
+}
+
+export function isSubfieldId(value: string | undefined | null): value is string {
+  return Boolean(value && SUBFIELD_ID.test(value));
+}
+
 function shortId(value: string | undefined | null): string | null {
   if (!value) return null;
   const id = value.replace(/^https?:\/\/openalex\.org\//i, "");
@@ -86,14 +118,32 @@ function shortId(value: string | undefined | null): string | null {
 }
 
 /** OpenAlex filter shared by search, facets and the detail-page guard. */
-export function thesisFilter(params: { years?: readonly string[]; repository?: string | null } = {}, now: Date = new Date()): string {
+export function thesisFilter(
+  params: { years?: readonly string[]; repository?: string | null; campus?: string | null; subfield?: string | null } = {},
+  now: Date = new Date(),
+): string {
   const parts = [
     "type:dissertation",
     "authorships.institutions.country_code:ID",
     openAlexYearFilter(params.years ?? [], now),
   ];
   if (isRepositoryId(params.repository)) parts.push(`primary_location.source.id:${params.repository}`);
+  if (isInstitutionId(params.campus)) parts.push(`authorships.institutions.id:${params.campus}`);
+  if (isSubfieldId(params.subfield)) parts.push(`primary_topic.subfield.id:${params.subfield}`);
   return parts.join(",");
+}
+
+/**
+ * Search text sent to OpenAlex. On a degree page the degree word is required
+ * (OpenAlex matches it in the title, abstract, repository type or file text),
+ * and the visitor's words are lower-cased and stripped of boolean syntax so
+ * they cannot change the query's logic.
+ */
+export function thesisSearchText(q: string, degree?: ThesisDegree | null): string {
+  const clean = normalizeQuery(q);
+  if (!degree) return clean;
+  const words = clean.replace(/["()]/g, " ").toLowerCase().replace(/\s+/g, " ").trim();
+  return words ? `${degree} AND (${words})` : degree;
 }
 
 export const THESIS_SELECT = [
@@ -105,6 +155,7 @@ export const THESIS_SELECT = [
   "authorships",
   "primary_location",
   "abstract_inverted_index",
+  "primary_topic",
 ].join(",");
 
 export function normalizeQuery(value: string | undefined | null): string {
@@ -125,31 +176,43 @@ export function normalizeYears(value: string | string[] | undefined, now: Date =
 /** Path for one OpenAlex list request. Only validated values reach the URL. */
 export function thesisSearchPath(params: ThesisSearchParams, now: Date = new Date()): string {
   const q = normalizeQuery(params.q);
+  const search = thesisSearchText(q, params.degree);
   const usp = new URLSearchParams();
-  usp.set("filter", thesisFilter({ years: params.years, repository: params.repository }, now));
-  if (q) usp.set("search", q);
-  else usp.set("sort", "publication_date:desc");
+  usp.set("filter", thesisFilter(params, now));
+  if (search) usp.set("search", search);
+  if (!q) usp.set("sort", "publication_date:desc");
   usp.set("per-page", String(THESES_PER_PAGE));
   usp.set("page", String(clampPage(params.page ?? 1)));
   usp.set("select", THESIS_SELECT);
   return `/works?${usp.toString()}`;
 }
 
-export function thesisFacetPath(groupBy: "primary_location.source.id" | "publication_year", params: ThesisSearchParams, now: Date = new Date()): string {
-  const q = normalizeQuery(params.q);
+export type ThesisFacetKind = "campus" | "subfield" | "year";
+
+const FACET_GROUP_BY: Record<ThesisFacetKind, string> = {
+  campus: "authorships.institutions.id",
+  subfield: "primary_topic.subfield.id",
+  year: "publication_year",
+};
+
+export function thesisFacetPath(kind: ThesisFacetKind, params: ThesisSearchParams, now: Date = new Date()): string {
+  const search = thesisSearchText(normalizeQuery(params.q), params.degree);
   const usp = new URLSearchParams();
-  // Facets ignore their own dimension so a visitor can switch campus or year.
+  // Each facet ignores its own dimension so a visitor can switch within it.
   usp.set(
     "filter",
     thesisFilter(
-      groupBy === "publication_year"
-        ? { repository: params.repository }
-        : { years: params.years },
+      {
+        years: kind === "year" ? [] : params.years,
+        repository: params.repository,
+        campus: kind === "campus" ? null : params.campus,
+        subfield: kind === "subfield" ? null : params.subfield,
+      },
       now,
     ),
   );
-  if (q) usp.set("search", q);
-  usp.set("group_by", groupBy);
+  if (search) usp.set("search", search);
+  usp.set("group_by", FACET_GROUP_BY[kind]);
   return `/works?${usp.toString()}`;
 }
 
@@ -229,8 +292,24 @@ const DEGREE_PATTERNS: ReadonlyArray<{ degree: ThesisDegree; pattern: RegExp }> 
   { degree: "skripsi", pattern: /(^|[^a-z])skripsi([^a-z]|$)/i },
 ];
 
-/** Degree only from an explicit word; "unknown" is the honest default. */
-export function detectDegree(fileUrl: string | null, title: string): { degree: ThesisDegree | null; source: ThesisRecord["degreeSource"] } {
+/** Document types that campus repositories send with a record, mapped to a degree. */
+export function degreeFromRawType(rawType: string | null | undefined): ThesisDegree | null {
+  const value = (rawType ?? "").trim().toLowerCase();
+  if (!value) return null;
+  if (/^(skripsi|undergraduate thesis|bachelorthesis|info:eu-repo\/semantics\/bachelorthesis)$/.test(value)) return "skripsi";
+  if (/^(tesis|masterthesis|info:eu-repo\/semantics\/masterthesis|master'?s thesis)$/.test(value)) return "tesis";
+  if (/^(dissertation|disertasi|doctoral thesis|doctoralthesis|info:eu-repo\/semantics\/doctoralthesis)$/.test(value)) return "disertasi";
+  return null;
+}
+
+/** Degree only from an explicit statement; "unknown" is the honest default. */
+export function detectDegree(
+  fileUrl: string | null,
+  title: string,
+  rawType?: string | null,
+): { degree: ThesisDegree | null; source: ThesisRecord["degreeSource"] } {
+  const fromType = degreeFromRawType(rawType);
+  if (fromType) return { degree: fromType, source: "repository-type" };
   if (fileUrl) {
     let fileName = "";
     try {
@@ -254,7 +333,9 @@ export interface OpenAlexThesisWork {
   publication_date?: string | null;
   type?: string | null;
   abstract_inverted_index?: Record<string, number[]> | null;
+  primary_topic?: { subfield?: { id?: string | null; display_name?: string | null } | null } | null;
   primary_location?: {
+    raw_type?: string | null;
     landing_page_url?: string | null;
     pdf_url?: string | null;
     source?: { id?: string | null; display_name?: string | null; host_organization_name?: string | null } | null;
@@ -262,7 +343,7 @@ export interface OpenAlexThesisWork {
   authorships?: Array<{
     author?: { display_name?: string | null } | null;
     raw_author_name?: string | null;
-    institutions?: Array<{ display_name?: string | null; country_code?: string | null }> | null;
+    institutions?: Array<{ id?: string | null; display_name?: string | null; country_code?: string | null }> | null;
   }> | null;
 }
 
@@ -309,13 +390,14 @@ export function mapThesis(work: OpenAlexThesisWork, now: Date = new Date()): The
         .filter(Boolean),
     ),
   ];
-  const campus =
-    (work.authorships ?? [])
-      .flatMap((a) => a.institutions ?? [])
-      .find((i) => i.display_name && (!i.country_code || i.country_code === "ID"))?.display_name ??
-    location?.source?.host_organization_name ??
-    null;
-  const { degree, source } = detectDegree(fileUrl, title);
+  const campusInstitution = (work.authorships ?? [])
+    .flatMap((a) => a.institutions ?? [])
+    .find((i) => i.display_name && (!i.country_code || i.country_code === "ID"));
+  const campus = campusInstitution?.display_name ?? location?.source?.host_organization_name ?? null;
+  const campusId = shortId(campusInstitution?.id ?? null);
+  const { degree, source } = detectDegree(fileUrl, title, location?.raw_type);
+  const subfieldId = (work.primary_topic?.subfield?.id ?? "").replace(/^https?:\/\/openalex\.org\/subfields\//i, "");
+  const subfieldName = work.primary_topic?.subfield?.display_name ?? "";
 
   return {
     id,
@@ -324,6 +406,7 @@ export function mapThesis(work: OpenAlexThesisWork, now: Date = new Date()): The
     publicationDate: work.publication_date ?? null,
     authors,
     campus,
+    campusId: isInstitutionId(campusId) ? campusId : null,
     repositoryName: cleanRepositoryName(location?.source?.display_name),
     repositoryId: shortId(location?.source?.id ?? null),
     recordUrl,
@@ -332,18 +415,24 @@ export function mapThesis(work: OpenAlexThesisWork, now: Date = new Date()): The
     abstract: reconstructAbstract(work.abstract_inverted_index),
     degree,
     degreeSource: source,
+    subfield: isSubfieldId(subfieldId) && subfieldName ? { id: subfieldId, label: subfieldName } : null,
   };
 }
 
-export function parseGroups(data: unknown, kind: "repository" | "year"): ThesisFacet[] {
+export function parseGroups(data: unknown, kind: ThesisFacetKind): ThesisFacet[] {
   const groups = (data as { group_by?: Array<{ key?: string; key_display_name?: string; count?: number }> })?.group_by ?? [];
   const items: ThesisFacet[] = [];
   for (const group of groups) {
-    const id = kind === "repository" ? shortId(group.key) : group.key ?? null;
-    if (!id || typeof group.count !== "number") continue;
-    if (kind === "repository" && !isRepositoryId(id)) continue;
-    // The campus filter lists campus repositories only, not general archives such as Zenodo.
-    if (kind === "repository" && !isCampusSourceName(group.key_display_name)) continue;
+    if (typeof group.count !== "number" || !group.key) continue;
+    const id =
+      kind === "campus"
+        ? shortId(group.key)
+        : kind === "subfield"
+          ? group.key.replace(/^https?:\/\/openalex\.org\/subfields\//i, "")
+          : group.key;
+    if (!id) continue;
+    if (kind === "campus" && !isInstitutionId(id)) continue;
+    if (kind === "subfield" && !isSubfieldId(id)) continue;
     if (kind === "year" && !isRecentPublication(id)) continue;
     items.push({ id, label: group.key_display_name || id, count: group.count });
   }

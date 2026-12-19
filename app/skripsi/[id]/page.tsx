@@ -10,6 +10,7 @@ import { getI18n } from "@/lib/i18n";
 import { intentFromQuery } from "@/lib/marketing";
 import { getThesis, relatedTheses } from "@/lib/providers/openalex-theses";
 import { absoluteUrl, pageMetadata } from "@/lib/seo";
+import { subfieldLabel } from "@/lib/subfield-labels";
 import { ABSTRACT_DETAIL_CHARS, isThesisId, thesisJsonLd, truncate } from "@/lib/theses";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +47,7 @@ function Fact({ label, value }: { label: string; value: ReactNode }) {
 export default async function ThesisPage({ params }: ThesisPageProps) {
   const { id } = await params;
   if (!isThesisId(id)) notFound();
-  const { t } = await getI18n();
+  const { locale, t } = await getI18n();
   const record = await getThesis(id);
 
   if (record === "unavailable") {
@@ -70,8 +71,8 @@ export default async function ThesisPage({ params }: ThesisPageProps) {
         <Breadcrumbs
           items={[
             { label: t.theses.backToList, href: "/skripsi" },
-            ...(record.repositoryId && record.campus
-              ? [{ label: record.campus, href: `/skripsi?kampus=${record.repositoryId}` }]
+            ...(record.campus && (record.campusId || record.repositoryId)
+              ? [{ label: record.campus, href: `/skripsi?kampus=${record.campusId ?? record.repositoryId}` }]
               : []),
             { label: record.title },
           ]}
@@ -137,6 +138,9 @@ export default async function ThesisPage({ params }: ThesisPageProps) {
                     : t.theses.degree.unknown
                 }
               />
+              {record.subfield ? (
+                <Fact label={t.theses.major} value={subfieldLabel(record.subfield.id, record.subfield.label, locale)} />
+              ) : null}
             </dl>
 
             {related.length ? (
