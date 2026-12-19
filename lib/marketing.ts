@@ -47,6 +47,7 @@ export type SponsorContext =
   | "sources"
   | "institutions"
   | "repositories"
+  | "theses"
   | "empty";
 
 export const CONTEXT_ROTATION: Record<SponsorContext, readonly SponsorCreative[]> = {
@@ -59,6 +60,7 @@ export const CONTEXT_ROTATION: Record<SponsorContext, readonly SponsorCreative[]
   sources: ["jurnal"],
   institutions: ["institusi"],
   repositories: ["naskah-lama", "skripsi"],
+  theses: ["skripsi", "tesis", "disertasi"],
   empty: ["cari-lagi", "ide"],
 };
 
@@ -116,7 +118,7 @@ export function pickCreative(
   context: SponsorContext,
   options: { query?: string | null; random?: () => number } = {},
 ): SponsorCreative {
-  if (context === "works" || context === "empty") {
+  if (context === "works" || context === "empty" || context === "theses") {
     const intent = intentFromQuery(options.query);
     if (intent) return intent;
   }
@@ -144,6 +146,7 @@ export function creativeForPage(pathname: string, params: { type?: string | null
   if (pathname.startsWith("/authors/")) return "peneliti";
   if (pathname.startsWith("/repositories")) return intentFromQuery(params.q) ?? "naskah-lama";
   if (pathname.startsWith("/works/")) return "kutip";
+  if (pathname === "/skripsi" || pathname.startsWith("/skripsi/")) return intentFromQuery(params.q) ?? "skripsi";
   return "umum";
 }
 

@@ -93,6 +93,18 @@ Use the same command with `reference-database.ts` for the database check; `.env`
 - `GET /api/repositories/[slug]/publications` exposes the same list and returns 503 with a nullable total if unavailable; out-of-range year requests return 400.
 - `tests/integration/repository-directory.ts` verifies bounded metrics, source/profile URL distinctions, localized metadata, sorting/facets and source-scoped retrieval. The PostgreSQL integration check also covers local directory counts.
 
+## Campus theses (/skripsi)
+
+`/skripsi` lists Indonesian skripsi, tesis and disertasi read live from OpenAlex (metadata CC0): `type:dissertation`, `authorships.institutions.country_code:ID`, inside the active five-year window. On 19 Dec 2026 OpenAlex reported 140,724 such records for 2022–2026; the page shows the live count, never a stored figure.
+
+- Metadata only. Every record links back to the campus repository; full texts are never copied or hosted. EPrints/DSpace file links are turned into their record page only for those fixed URL shapes (`lib/theses.ts`, `recordUrlFromFileUrl`).
+- Degree level is shown only when the file name or title says SKRIPSI, TESIS or DISERTASI, with that source named; otherwise "Jenjang belum diketahui".
+- Filters: year and campus repository (OpenAlex `group_by`). Paging is capped at OpenAlex's 10,000-result limit. An OpenAlex outage is shown as unavailable, not as zero results. Reads are cached for one hour.
+- `/skripsi/[id]` takes an OpenAlex work id, returns 404 outside the Indonesian-thesis filter or the five-year window, and carries schema.org `Thesis` JSON-LD. Only the unfiltered `/skripsi` hub is in the sitemap; filtered views are `noindex`.
+- Ads: `theses` sponsor context rotates the skripsi/tesis/disertasi creatives; the query topic picks one. Fixed UTM only.
+- Not done yet: storing records in Supabase (needed for per-record sitemap entries) and harvesting campus OAI-PMH directly. Default EPrints `robots.txt` disallows `/cgi/`, which covers `/cgi/oai2`, so direct harvesting needs each campus's permission.
+- Test: `tests/integration/campus-theses.ts` (mocked OpenAlex), run like the other integration entries.
+
 ## Cumlaude conversion placements
 
 EDULIB is a discovery channel for **https://cumlaude.cc/**. `SponsoredBanner` is visibly labelled as an ad and appears in the shared page header and footer, on the homepage under the search/coverage area, and inline after four organic results (or the last item of a shorter list). Empty searches also have a labelled promotion. Search counts, pagination and ranking exclude advertisements.
