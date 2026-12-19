@@ -95,14 +95,14 @@ export default async function ThesisPage({ params }: ThesisPageProps) {
             <div className="mt-6 flex flex-wrap gap-2">
               {record.recordUrl ? (
                 <a href={record.recordUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-md">
-                  {t.theses.openRecord}
+                  {record.linkIsCampus ? t.theses.openRecord : t.theses.openSource}
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 </a>
               ) : null}
               {record.fileUrl && record.fileUrl !== record.recordUrl ? (
                 <a href={record.fileUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-md">
                   <FileText className="h-4 w-4" aria-hidden="true" />
-                  {t.theses.openFile}
+                  {record.linkIsCampus ? t.theses.openFile : t.theses.openFileOther}
                 </a>
               ) : null}
             </div>

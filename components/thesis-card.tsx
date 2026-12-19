@@ -56,7 +56,7 @@ export function ThesisCard({ record, t }: { record: ThesisRecord; t: Dictionary 
           rel="noopener noreferrer"
           className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-orange-hover hover:underline"
         >
-          {t.theses.openRecord}
+          {record.linkIsCampus ? t.theses.openRecord : t.theses.openSource}
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       ) : null}

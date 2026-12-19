@@ -4,6 +4,7 @@ import { getThesis, relatedTheses, searchTheses } from "@/lib/providers/openalex
 import {
   clampPage,
   detectDegree,
+  isCampusLink,
   mapThesis,
   normalizeYears,
   recordUrlFromFileUrl,
@@ -53,6 +54,17 @@ const stiesia = {
     source: { id: "https://openalex.org/S4306400003", display_name: "Stiesia Repositories" },
   },
   authorships: [{ author: { display_name: "ANISAH FAUZIYYAH" }, institutions: [{ display_name: "Sekolah Tinggi Ilmu Ekonomi Indonesia Surabaya", country_code: "ID" }] }],
+};
+const zenodo = {
+  id: "https://openalex.org/W4410000007",
+  display_name: "Nguyen Minh Tri - Appendix",
+  publication_year: 2026,
+  type: "dissertation",
+  primary_location: {
+    landing_page_url: "https://doi.org/10.5281/zenodo.25016356",
+    source: { id: "https://openalex.org/S4306400099", display_name: "Zenodo (CERN European Organization for Nuclear Research)" },
+  },
+  authorships: [{ author: { display_name: "Nguyen Minh Tri" }, institutions: [{ display_name: "Padjadjaran University", country_code: "ID" }] }],
 };
 const old2019 = { ...umm, id: "https://openalex.org/W4410000004", publication_year: 2019 };
 
@@ -104,6 +116,16 @@ async function main() {
   assert.equal(mapThesis(old2019, NOW), null, "outside the five-year window");
   assert.equal(mapThesis({ ...umm, type: "article" }, NOW), null);
 
+  // Link labels: "campus repository" only for academic hosts.
+  assert.equal(mapped.linkIsCampus, true);
+  assert.equal(mapThesis(stiesia, NOW)!.linkIsCampus, true);
+  assert.equal(mapThesis(zenodo, NOW)!.linkIsCampus, false, "a DOI to Zenodo is not a campus repository");
+  assert.equal(isCampusLink("https://repository.upi.edu/123/"), true);
+  assert.equal(isCampusLink("https://zenodo.org/records/1"), false);
+  assert.equal(isCampusLink("https://doi.org/10.33612/diss.0000125383"), false);
+  assert.equal(isCampusLink("https://example.com/handle/1/2"), false);
+  assert.equal(isCampusLink("not a url"), false);
+
   const ld = thesisJsonLd(mapped, "https://edulib.cc/skripsi/W4410000001");
   assert.equal(ld["@type"], "Thesis");
   assert.equal(ld.sameAs, "https://eprints.umm.ac.id/id/eprint/18089/");
@@ -117,6 +139,7 @@ async function main() {
       return json({ group_by: [
         { key: "https://openalex.org/S4306400001", key_display_name: "UMM Institutional Repository", count: 8113 },
         { key: "unknown", key_display_name: "unknown", count: 5 },
+        { key: "https://openalex.org/S4306400099", key_display_name: "Zenodo (CERN European Organization for Nuclear Research)", count: 900 },
       ] });
     }
     if (url.searchParams.get("group_by") === "publication_year") {
@@ -138,7 +161,7 @@ async function main() {
   assert.equal(result.items.length, 3, "the old record is dropped");
   assert.deepEqual(result.years, ["2025"]);
   assert.equal(result.repository, "S4306400001");
-  assert.deepEqual(result.repositories.map((r) => r.id), ["S4306400001"]);
+  assert.deepEqual(result.repositories.map((r) => r.id), ["S4306400001"], "Zenodo is not listed as a campus");
   assert.deepEqual(result.yearCounts.map((y) => y.id), ["2026", "2025"]);
   assert.equal(result.totalPages, THESES_MAX_PAGE, "paging is capped at OpenAlex's 10,000-result limit");
   assert.equal(calls.length, 3);

@@ -33,6 +33,8 @@ export interface ThesisRecord {
   recordUrl: string | null;
   /** Direct file link as published by the campus repository, if any. */
   fileUrl: string | null;
+  /** True only when the link points at a campus site; otherwise the page says "original source". */
+  linkIsCampus: boolean;
   abstract: string;
   degree: ThesisDegree | null;
   /** Where the degree label came from; null when unknown. */
@@ -196,6 +198,31 @@ export function recordUrlFromFileUrl(raw: string | null | undefined): string | n
   return url.toString();
 }
 
+/** General-purpose hosts that are never a campus repository. */
+const NON_CAMPUS_HOSTS = /(^|\.)(doi\.org|zenodo\.org|figshare\.com|osf\.io|researchgate\.net|academia\.edu|archive\.org)$/i;
+const NON_CAMPUS_SOURCE = /\b(zenodo|figshare|osf|researchgate|internet archive)\b/i;
+
+/**
+ * A link is called a campus repository link only when its host is an academic
+ * domain (.ac.id or .edu) and not a general archive. Anything else is labelled
+ * as the original source, which is true either way.
+ */
+export function isCampusLink(url: string | null | undefined): boolean {
+  if (!url) return false;
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  if (NON_CAMPUS_HOSTS.test(host)) return false;
+  return /\.ac\.id$/.test(host) || /\.edu(\.[a-z]{2})?$/.test(host);
+}
+
+export function isCampusSourceName(name: string | null | undefined): boolean {
+  return !name || !NON_CAMPUS_SOURCE.test(name);
+}
+
 const DEGREE_PATTERNS: ReadonlyArray<{ degree: ThesisDegree; pattern: RegExp }> = [
   { degree: "disertasi", pattern: /(^|[^a-z])disertasi([^a-z]|$)/i },
   { degree: "tesis", pattern: /(^|[^a-z])tesis([^a-z]|$)/i },
@@ -301,6 +328,7 @@ export function mapThesis(work: OpenAlexThesisWork, now: Date = new Date()): The
     repositoryId: shortId(location?.source?.id ?? null),
     recordUrl,
     fileUrl,
+    linkIsCampus: isCampusLink(recordUrl) && isCampusSourceName(location?.source?.display_name),
     abstract: reconstructAbstract(work.abstract_inverted_index),
     degree,
     degreeSource: source,
@@ -314,6 +342,8 @@ export function parseGroups(data: unknown, kind: "repository" | "year"): ThesisF
     const id = kind === "repository" ? shortId(group.key) : group.key ?? null;
     if (!id || typeof group.count !== "number") continue;
     if (kind === "repository" && !isRepositoryId(id)) continue;
+    // The campus filter lists campus repositories only, not general archives such as Zenodo.
+    if (kind === "repository" && !isCampusSourceName(group.key_display_name)) continue;
     if (kind === "year" && !isRecentPublication(id)) continue;
     items.push({ id, label: group.key_display_name || id, count: group.count });
   }
