@@ -10,7 +10,6 @@ import {
   normalizeYears,
   parseGroups,
   thesisFacetPath,
-  thesisFilter,
   thesisSearchPath,
   THESIS_SELECT,
   type OpenAlexThesisWork,
@@ -123,13 +122,20 @@ export async function getThesis(
   const fetcher = options.fetcher ?? (fetch as Fetcher);
   const now = options.now ?? new Date();
   try {
-    const usp = new URLSearchParams();
-    usp.set("filter", `openalex:${id},${thesisFilter({}, now)}`);
-    usp.set("select", THESIS_SELECT);
-    usp.set("per-page", "1");
-    const data = (await getJson(`/works?${usp.toString()}`, fetcher)) as { results?: OpenAlexThesisWork[] };
-    const work = data.results?.[0];
-    return work ? mapThesis(work, now) : null;
+    const url = withCredentials(`/works/${id}?select=${THESIS_SELECT}`);
+    const res = await fetcher(url, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(10_000),
+      next: { revalidate: REVALIDATE_SECONDS },
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`OpenAlex HTTP ${res.status}`);
+    const work = (await res.json()) as OpenAlexThesisWork;
+    // A single-record read has no list filter, so the thesis rules are checked here.
+    if (work.type !== "dissertation") return null;
+    const indonesian = (work.authorships ?? []).some((a) => (a.institutions ?? []).some((i) => i.country_code === "ID"));
+    if (!indonesian) return null;
+    return mapThesis(work, now);
   } catch {
     return "unavailable";
   }

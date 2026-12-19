@@ -122,8 +122,12 @@ async function main() {
     if (url.searchParams.get("group_by") === "publication_year") {
       return json({ group_by: [{ key: "2025", count: 39802 }, { key: "2019", count: 1 }, { key: "2026", count: 47902 }] });
     }
-    if ((url.searchParams.get("filter") ?? "").startsWith("openalex:")) {
-      return json({ results: url.searchParams.get("filter")!.includes("W4410000001") ? [umm] : [] });
+    const single = url.pathname.match(/^\/works\/(W\d+)$/);
+    if (single) {
+      if (single[1] === "W4410000001") return json(umm);
+      if (single[1] === "W4410000005") return json({ ...umm, id: "https://openalex.org/W4410000005", type: "article" });
+      if (single[1] === "W4410000006") return json({ ...umm, id: "https://openalex.org/W4410000006", authorships: [{ author: { display_name: "A" }, institutions: [{ display_name: "MIT", country_code: "US" }] }] });
+      return json({ error: "not found" }, 404);
     }
     return json({ meta: { count: 140724 }, results: [umm, unpas, stiesia, old2019] });
   };
@@ -145,7 +149,9 @@ async function main() {
   assert.equal(down.total, 0);
 
   assert.equal((await getThesis("W4410000001", { fetcher, now: NOW }) as { id: string }).id, "W4410000001");
-  assert.equal(await getThesis("W4410000009", { fetcher, now: NOW }), null);
+  assert.equal(await getThesis("W4410000009", { fetcher, now: NOW }), null, "unknown id is 404");
+  assert.equal(await getThesis("W4410000005", { fetcher, now: NOW }), null, "a journal article is not a thesis");
+  assert.equal(await getThesis("W4410000006", { fetcher, now: NOW }), null, "a foreign thesis is not listed");
   assert.equal(await getThesis("../etc", { fetcher, now: NOW }), null);
   assert.equal(await getThesis("W4410000001", { fetcher: async () => json({}, 500), now: NOW }), "unavailable");
   const related = await relatedTheses(mapped, { fetcher, now: NOW });
