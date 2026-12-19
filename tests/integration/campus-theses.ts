@@ -117,6 +117,8 @@ async function main() {
   assert.equal(degreeFromRawType("doctoral thesis"), "disertasi");
   assert.equal(degreeFromRawType("Thesis"), null, "plain 'Thesis' does not say the level");
   assert.deepEqual(detectDegree("https://x.ac.id/1/1/COVER.pdf", "Judul", "Tesis"), { degree: "tesis", source: "repository-type" });
+  assert.deepEqual(detectDegree(null, "Judul", "Thesis", "ABSTRAK Nama, 2022. Skripsi Program Studi Manajemen ..."), { degree: "skripsi", source: "abstract" });
+  assert.deepEqual(detectDegree(null, "Judul", null, "Skripsi ini mengutip tesis dan disertasi"), { degree: null, source: null }, "an abstract naming several levels says nothing");
   // Degree only from explicit words.
   assert.deepEqual(detectDegree("https://x.ac.id/1/1/TESIS.pdf", "Judul"), { degree: "tesis", source: "file-name" });
   assert.deepEqual(detectDegree("https://x.ac.id/1/1/COVER.pdf", "Judul biasa"), { degree: null, source: null });
@@ -205,6 +207,7 @@ async function main() {
   assert.equal(ignored.available, false, "a whole-index total means a filter was ignored, not 300 million theses");
   const tesis = await searchTheses({ q: "hukum" }, { fetcher, now: NOW, degree: "tesis" });
   assert.equal(tesis.degree, "tesis");
+  assert.ok(tesis.items.every((item) => !item.degree || item.degree === "tesis"), "records stating another level are left out");
   assert.ok(calls.some((call) => new URL(call).searchParams.get("search") === "tesis AND (hukum)"));
 
   const down = await searchTheses({}, { fetcher: async () => json({}, 503), now: NOW });

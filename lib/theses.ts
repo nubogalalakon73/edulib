@@ -40,7 +40,7 @@ export interface ThesisRecord {
   abstract: string;
   degree: ThesisDegree | null;
   /** Where the degree label came from; null when unknown. */
-  degreeSource: "repository-type" | "file-name" | "title" | null;
+  degreeSource: "repository-type" | "file-name" | "title" | "abstract" | null;
   /** OpenAlex's automatic subject classification (subfield), shown as an estimate of the major. */
   subfield: { id: string; label: string } | null;
 }
@@ -307,6 +307,7 @@ export function detectDegree(
   fileUrl: string | null,
   title: string,
   rawType?: string | null,
+  abstract?: string | null,
 ): { degree: ThesisDegree | null; source: ThesisRecord["degreeSource"] } {
   const fromType = degreeFromRawType(rawType);
   if (fromType) return { degree: fromType, source: "repository-type" };
@@ -322,6 +323,10 @@ export function detectDegree(
   }
   const titleMatch = DEGREE_PATTERNS.find(({ pattern }) => pattern.test(title));
   if (titleMatch) return { degree: titleMatch.degree, source: "title" };
+  // Indonesian abstracts usually name the work in their opening ("Skripsi ini ...", "Tesis yang berjudul ...").
+  const opening = (abstract ?? "").slice(0, 400);
+  const abstractMatches = DEGREE_PATTERNS.filter(({ pattern }) => pattern.test(opening));
+  if (abstractMatches.length === 1) return { degree: abstractMatches[0].degree, source: "abstract" };
   return { degree: null, source: null };
 }
 
@@ -395,7 +400,8 @@ export function mapThesis(work: OpenAlexThesisWork, now: Date = new Date()): The
     .find((i) => i.display_name && (!i.country_code || i.country_code === "ID"));
   const campus = campusInstitution?.display_name ?? location?.source?.host_organization_name ?? null;
   const campusId = shortId(campusInstitution?.id ?? null);
-  const { degree, source } = detectDegree(fileUrl, title, location?.raw_type);
+  const abstract = reconstructAbstract(work.abstract_inverted_index);
+  const { degree, source } = detectDegree(fileUrl, title, location?.raw_type, abstract);
   const subfieldId = (work.primary_topic?.subfield?.id ?? "").replace(/^https?:\/\/openalex\.org\/subfields\//i, "");
   const subfieldName = work.primary_topic?.subfield?.display_name ?? "";
 
@@ -412,7 +418,7 @@ export function mapThesis(work: OpenAlexThesisWork, now: Date = new Date()): The
     recordUrl,
     fileUrl,
     linkIsCampus: isCampusLink(recordUrl) && isCampusSourceName(location?.source?.display_name),
-    abstract: reconstructAbstract(work.abstract_inverted_index),
+    abstract,
     degree,
     degreeSource: source,
     subfield: isSubfieldId(subfieldId) && subfieldName ? { id: subfieldId, label: subfieldName } : null,
