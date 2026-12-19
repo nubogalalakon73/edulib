@@ -120,7 +120,9 @@ export async function searchTheses(
     if (total > THESES_SANITY_MAX_TOTAL) return empty;
     const items = (data.results ?? [])
       .map((work) => mapThesis(work, now))
-      .filter((item): item is ThesisRecord => item !== null);
+      .filter((item): item is ThesisRecord => item !== null)
+      // On a degree page, drop records that state another degree outright.
+      .filter((item) => !degree || !item.degree || item.degree === degree);
     return {
       ...empty,
       items,
