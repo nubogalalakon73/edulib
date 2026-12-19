@@ -102,7 +102,7 @@ async function main() {
   assert.equal(thesisSearchText('kepuasan OR "pelanggan" (x)', "tesis"), "tesis AND (kepuasan or pelanggan x)");
   assert.equal(thesisSearchText("kepuasan", null), "kepuasan");
   const degreePath = thesisSearchPath({ degree: "disertasi" }, NOW);
-  assert.ok(degreePath.includes("search=disertasi") && degreePath.includes("sort=publication_date%3Adesc"));
+  assert.ok(degreePath.includes("search=disertasi") && !degreePath.includes("sort="), "degree pages rank by relevance");
 
   // Record pages come from fixed EPrints/DSpace shapes; other links stay as they are.
   assert.equal(recordUrlFromFileUrl("https://eprints.umm.ac.id/id/eprint/18089/1/TESIS.pdf"), "https://eprints.umm.ac.id/id/eprint/18089/");
