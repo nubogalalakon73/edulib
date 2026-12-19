@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import type { Dictionary } from "@/lib/dictionaries";
+import { subfieldLabel } from "@/lib/subfield-labels";
 import { ABSTRACT_SNIPPET_CHARS, truncate, type ThesisRecord } from "@/lib/theses";
+import type { Locale } from "@/lib/types";
 
 export function DegreeBadge({ record, t }: { record: ThesisRecord; t: Dictionary }) {
   const label = record.degree ? t.theses.degree[record.degree] : t.theses.degree.unknown;
@@ -19,12 +21,17 @@ export function DegreeBadge({ record, t }: { record: ThesisRecord; t: Dictionary
 }
 
 /** One thesis in a result list: metadata here, full text only at the campus. */
-export function ThesisCard({ record, t }: { record: ThesisRecord; t: Dictionary }) {
+export function ThesisCard({ record, t, locale }: { record: ThesisRecord; t: Dictionary; locale: Locale }) {
   return (
     <article className="border-b border-line py-6 first:pt-0 last:border-b-0" data-thesis-id={record.id}>
       <div className="flex flex-wrap items-center gap-2">
         <DegreeBadge record={record} t={t} />
         {record.campus ? <span className="text-[12px] font-medium text-charcoal">{record.campus}</span> : null}
+        {record.subfield ? (
+          <span className="text-[12px] text-muted" title={t.theses.majorNote}>
+            · {subfieldLabel(record.subfield.id, record.subfield.label, locale)}
+          </span>
+        ) : null}
       </div>
       <h3 className="mt-2.5 text-pretty text-[18px] font-bold leading-snug tracking-[-0.02em] text-ink font-heading">
         <Link href={`/skripsi/${record.id}`} className="transition-colors hover:text-orange-hover">
@@ -56,7 +63,7 @@ export function ThesisCard({ record, t }: { record: ThesisRecord; t: Dictionary 
           rel="noopener noreferrer"
           className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-orange-hover hover:underline"
         >
-          {t.theses.openRecord}
+          {record.linkIsCampus ? t.theses.openRecord : t.theses.openSource}
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       ) : null}

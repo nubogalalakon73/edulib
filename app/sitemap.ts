@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default function sitemap(): MetadataRoute.Sitemap {
   refreshPublicReferenceWindow();
   const paths = [
-    "/", "/about", "/repositories", "/skripsi", "/privacy", "/terms", "/legal", "/contact", "/help", "/faq",
+    "/", "/about", "/repositories", "/skripsi", "/tesis", "/disertasi", "/privacy", "/terms", "/legal", "/contact", "/help", "/faq",
     ...works.map(work => `/works/${encodeURIComponent(work.id)}`),
     ...authors.map(author => `/authors/${encodeURIComponent(author.id)}`),
     ...sources.map(source => `/sources/${encodeURIComponent(source.id)}`),
@@ -17,6 +17,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [...new Set(paths)].map(path => ({
     url: absoluteUrl(path),
     changeFrequency: path === "/" ? "daily" : "weekly",
-    priority: path === "/" ? 1 : path === "/repositories" || path === "/skripsi" ? 0.9 : 0.6,
+    priority: path === "/" ? 1 : ["/repositories", "/skripsi", "/tesis", "/disertasi"].includes(path) ? 0.9 : 0.6,
   }));
 }

@@ -2,8 +2,11 @@ import { OPENALEX_BASE_URL, OPENALEX_MAILTO_ENV } from "./openalex";
 import {
   THESES_MAX_PAGE,
   THESES_PER_PAGE,
+  THESES_SANITY_MAX_TOTAL,
   clampPage,
+  isInstitutionId,
   isRepositoryId,
+  isSubfieldId,
   isThesisId,
   mapThesis,
   normalizeQuery,
@@ -13,6 +16,7 @@ import {
   thesisSearchPath,
   THESIS_SELECT,
   type OpenAlexThesisWork,
+  type ThesisDegree,
   type ThesisRecord,
   type ThesisSearchResult,
 } from "@/lib/theses";
@@ -52,6 +56,7 @@ export interface RawThesisParams {
   q?: string | string[];
   year?: string | string[];
   kampus?: string | string[];
+  jurusan?: string | string[];
   page?: string | string[];
 }
 
@@ -61,16 +66,29 @@ function first(value: string | string[] | undefined): string | undefined {
 
 export async function searchTheses(
   raw: RawThesisParams,
-  options: { fetcher?: Fetcher; now?: Date } = {},
+  options: { fetcher?: Fetcher; now?: Date; degree?: ThesisDegree } = {},
 ): Promise<ThesisSearchResult> {
   const fetcher = options.fetcher ?? (fetch as Fetcher);
   const now = options.now ?? new Date();
   const q = normalizeQuery(first(raw.q));
   const years = normalizeYears(raw.year, now);
   const kampus = first(raw.kampus);
+  // kampus takes an institution id (I...); repository ids (S...) from earlier links still work.
+  const campus = isInstitutionId(kampus) ? kampus : null;
   const repository = isRepositoryId(kampus) ? kampus : null;
+  const jurusan = first(raw.jurusan);
+  const subfield = isSubfieldId(jurusan) ? jurusan : null;
+  const degree = options.degree ?? null;
   const page = clampPage(first(raw.page));
-  const params = { q, years, repository: repository ?? undefined, page };
+  const params = {
+    q,
+    years,
+    repository: repository ?? undefined,
+    campus: campus ?? undefined,
+    subfield: subfield ?? undefined,
+    degree: degree ?? undefined,
+    page,
+  };
 
   const empty: ThesisSearchResult = {
     items: [],
@@ -80,28 +98,36 @@ export async function searchTheses(
     q,
     years,
     repository,
-    repositories: [],
+    campus,
+    subfield,
+    degree,
+    campuses: [],
+    subfields: [],
     yearCounts: [],
     available: false,
   };
 
   try {
-    const [list, byRepository, byYear] = await Promise.all([
+    const [list, byCampus, bySubfield, byYear] = await Promise.all([
       getJson(thesisSearchPath(params, now), fetcher),
-      getJson(thesisFacetPath("primary_location.source.id", params, now), fetcher).catch(() => null),
-      getJson(thesisFacetPath("publication_year", params, now), fetcher).catch(() => null),
+      getJson(thesisFacetPath("campus", params, now), fetcher).catch(() => null),
+      getJson(thesisFacetPath("subfield", params, now), fetcher).catch(() => null),
+      getJson(thesisFacetPath("year", params, now), fetcher).catch(() => null),
     ]);
     const data = list as { meta?: { count?: number }; results?: OpenAlexThesisWork[] };
+    const total = typeof data.meta?.count === "number" ? data.meta.count : 0;
+    // A total this large means a filter was ignored upstream; never show it as theses.
+    if (total > THESES_SANITY_MAX_TOTAL) return empty;
     const items = (data.results ?? [])
       .map((work) => mapThesis(work, now))
       .filter((item): item is ThesisRecord => item !== null);
-    const total = typeof data.meta?.count === "number" ? data.meta.count : items.length;
     return {
       ...empty,
       items,
-      total,
-      totalPages: Math.max(1, Math.min(THESES_MAX_PAGE, Math.ceil(total / THESES_PER_PAGE))),
-      repositories: byRepository ? parseGroups(byRepository, "repository") : [],
+      total: total || items.length,
+      totalPages: Math.max(1, Math.min(THESES_MAX_PAGE, Math.ceil((total || items.length) / THESES_PER_PAGE))),
+      campuses: byCampus ? parseGroups(byCampus, "campus") : [],
+      subfields: bySubfield ? parseGroups(bySubfield, "subfield") : [],
       yearCounts: byYear ? parseGroups(byYear, "year") : [],
       available: true,
     };
