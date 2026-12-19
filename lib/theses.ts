@@ -180,7 +180,8 @@ export function thesisSearchPath(params: ThesisSearchParams, now: Date = new Dat
   const usp = new URLSearchParams();
   usp.set("filter", thesisFilter(params, now));
   if (search) usp.set("search", search);
-  if (!q) usp.set("sort", "publication_date:desc");
+  // Degree pages keep OpenAlex relevance, which ranks records naming the degree in the title or abstract first.
+  if (!q && !params.degree) usp.set("sort", "publication_date:desc");
   usp.set("per-page", String(THESES_PER_PAGE));
   usp.set("page", String(clampPage(params.page ?? 1)));
   usp.set("select", THESIS_SELECT);
