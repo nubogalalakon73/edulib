@@ -212,7 +212,11 @@ export default async function RepositoryDetailPage({
                 {t.repoDetail.publicationsTitle}
               </h2>
               {!worksResult.unavailable ? <p className="mt-1 text-sm text-muted">
-                {format(t.repoDetail.publicationsSubtitle, { count: worksResult.total })} · {referenceWindow.label}
+                {repository.id.startsWith("openalex-")
+                  ? locale === "id"
+                    ? `${worksResult.total} publikasi ${referenceWindow.label} di indeks OpenAlex untuk repositori ini`
+                    : `${worksResult.total} publications for ${referenceWindow.label} in the OpenAlex index for this repository`
+                  : format(t.repoDetail.publicationsSubtitle, { count: worksResult.total })} · {referenceWindow.label}
               </p> : null}
               <p role="status" className="mt-2 text-xs leading-5 text-muted" data-publications-source={publicationResult ? "source-scoped" : "catalogue"}>{worksResult.sourceNotice}</p>
             </div>
@@ -296,7 +300,11 @@ export default async function RepositoryDetailPage({
               <div className="mt-6 rounded-lg border border-dashed border-line bg-soft/50 px-6 py-12 text-center">
                 <h3 className="text-base font-bold text-ink font-heading">{worksResult.unavailable ? (locale === "id" ? "Daftar publikasi belum dapat dimuat" : "Publication list temporarily unavailable") : t.repoDetail.noWorksTitle}</h3>
                 <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
-                  {worksResult.unavailable ? (locale === "id" ? "Gunakan tautan situs sumber. Gangguan API bukan berarti jumlah publikasinya nol." : "Visit the source website. An API outage does not mean zero publications.") : t.repoDetail.noWorksText}
+                  {worksResult.unavailable
+                    ? (locale === "id" ? "Gunakan tautan situs sumber. Gangguan API bukan berarti jumlah publikasinya nol." : "Visit the source website. An API outage does not mean zero publications.")
+                    : repository.id.startsWith("openalex-")
+                      ? (locale === "id" ? `Tidak ada publikasi ${referenceWindow.label} di indeks OpenAlex yang cocok dengan pencarian dan filter saat ini.` : `No ${referenceWindow.label} publications in the OpenAlex index match the current search and filters.`)
+                      : t.repoDetail.noWorksText}
                 </p>
                 <div className="mt-4">
                   <Link href={clearWorksHref} className="btn btn-dark btn-sm">
@@ -378,7 +386,7 @@ export default async function RepositoryDetailPage({
                       <span className="mt-1.5 block text-[11px] text-muted">
                         {locale === "id" ? "metadata publikasi" : "publication records"} {referenceWindow.label} · {repository.referencePublications?.source === "database" ? "Supabase" : "OpenAlex"}
                       </span>
-                    </>,
+                    </>
                   )}
                   {fact(
                     t.repoDetail.collectionTypes,

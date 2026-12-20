@@ -46,6 +46,7 @@ import {
   getWorkSearchFromDb,
 } from "@/lib/db/search";
 import { pageMetadata } from "@/lib/seo";
+import { getReferenceWindow } from "@/lib/reference-policy";
 import { getDb } from "@/lib/db";
 import { getSintaAccreditationsForIssns } from "@/lib/db/sinta";
 import type { SearchParams } from "@/lib/types";
@@ -352,19 +353,29 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                       }`}
                     >
                       {t.categories[key]}
-                      <span
-                        className={`text-[11px] tabular-nums ${
-                          active ? "text-white/60" : "text-muted"
-                        }`}
-                      >
-                        {baseCounts[key]}
-                      </span>
+                      {key !== "repositories" ? (
+                        <span
+                          className={`text-[11px] tabular-nums ${
+                            active ? "text-white/60" : "text-muted"
+                          }`}
+                        >
+                          {baseCounts[key]}
+                        </span>
+                      ) : null}
                     </Link>
                   </li>
                 );
               })}
             </ul>
           </nav>
+          <p className="mt-2.5 max-w-3xl text-[11px] leading-4 text-muted">
+            {locale === "id"
+              ? `Angka pada tab adalah jumlah catatan yang dapat dicari di katalog EDULIB (database Supabase) untuk ${getReferenceWindow().label}, bukan cakupan indeks OpenAlex.`
+              : `Tab counts are records searchable in the EDULIB catalogue (Supabase database) for ${getReferenceWindow().label}, not OpenAlex index coverage.`}{" "}
+            <Link href="/about" className="font-medium text-orange-hover underline underline-offset-2">
+              {locale === "id" ? "Lihat angka cakupan terverifikasi" : "See verified coverage figures"}
+            </Link>
+          </p>
         </div>
       </section>
 
