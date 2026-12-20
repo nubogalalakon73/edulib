@@ -75,6 +75,7 @@ export function CompactWorkList({ works, t, locale, cards }: CompactWorkListProp
                 <SaveButton
                   workId={work.id}
                   labels={t.workCard}
+                  iconOnly
                   title={work.title}
                   authors={authors.map((author) => author.name).join(", ")}
                   year={work.year}

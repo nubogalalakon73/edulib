@@ -28,9 +28,11 @@ interface SaveButtonProps {
   doi?: string | null;
   sourceId?: string;
   sourceName?: string;
+  /** Show only the bookmark icon; the label stays available as tooltip and aria-label. */
+  iconOnly?: boolean;
 }
 
-export function SaveButton({ workId, labels, size = "sm", title, authors, year, url, abstract, doi, sourceId, sourceName }: SaveButtonProps) {
+export function SaveButton({ workId, labels, size = "sm", title, authors, year, url, abstract, doi, sourceId, sourceName, iconOnly = false }: SaveButtonProps) {
   const [saved, setSaved] = useState(false);
   const [isMember, setIsMember] = useState(false);
   const [ready, setReady] = useState(false);
@@ -123,22 +125,32 @@ export function SaveButton({ workId, labels, size = "sm", title, authors, year, 
     }
   }
 
+  const sizeClass = iconOnly ? "h-9 w-9 px-0" : size === "md" ? "btn-md" : "btn-sm";
+
   if (!ready) {
     return (
-      <button type="button" className={`btn btn-sm ${size === "md" ? "btn-md" : ""} btn-outline`} disabled>
+      <button
+        type="button"
+        className={`btn ${sizeClass} btn-outline`}
+        disabled
+        aria-label={labels.save}
+        title={labels.save}
+      >
         <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{labels.save}</span>
+        {iconOnly ? null : <span>{labels.save}</span>}
       </button>
     );
   }
 
+  const label = saved ? labels.remove : labels.save;
   return (
     <button
       type="button"
       onClick={toggle}
       aria-pressed={saved}
-      title={saved ? labels.remove : labels.save}
-      className={`btn btn-sm ${size === "md" ? "btn-md" : ""} ${
+      aria-label={iconOnly ? label : undefined}
+      title={label}
+      className={`btn ${sizeClass} ${
         saved
           ? "border border-orange bg-orange-tint text-ink hover:border-orange-hover"
           : "btn-outline"
@@ -149,7 +161,7 @@ export function SaveButton({ workId, labels, size = "sm", title, authors, year, 
       ) : (
         <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
       )}
-      <span>{saved ? labels.saved : labels.save}</span>
+      {iconOnly ? null : <span>{saved ? labels.saved : labels.save}</span>}
     </button>
   );
 }
