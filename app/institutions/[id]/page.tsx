@@ -21,6 +21,7 @@ import {
 import { getInstitutionDetailFromDb } from "@/lib/db/search";
 import { getInstitutionMetrics } from "@/lib/queries";
 import { pageMetadata } from "@/lib/seo";
+import { isIndexableInstitutionProfile } from "@/lib/profile-index";
 
 interface InstitutionPageProps {
   params: Promise<{ id: string }>;
@@ -41,14 +42,18 @@ function monogramOf(shortName: string): string {
 
 export async function generateMetadata({ params }: InstitutionPageProps): Promise<Metadata> {
   const { id } = await params;
-  const institution = (await getInstitutionDetailFromDb(id))?.institution ?? getInstitution(id);
+  const dbDetail = await getInstitutionDetailFromDb(id);
+  const institution = dbDetail?.institution ?? getInstitution(id);
   if (!institution) return { title: "Institution not found" };
   const { locale, t } = await getI18n();
+  const workCount = (dbDetail?.metrics ?? getInstitutionMetrics(institution.id)).works.length;
   return pageMetadata({
     locale,
     title: institution.name,
     description: `${t.institutionDetail.eyebrow}: ${institution.name}. ${institution.description[locale]}`,
     path: `/institutions/${institution.id}`,
+    // Thin profiles stay reachable but are kept out of search results (lib/profile-index.ts).
+    noIndex: !isIndexableInstitutionProfile({ id: institution.id, website: institution.website, workCount }),
   });
 }
 
@@ -68,6 +73,11 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
       ? getRepositoryWorks(repository.id).length
       : 0;
   const authorWorksCountById = dbDetail?.authorWorksCountById;
+  const website = institution.website?.trim() ?? "";
+  const place = [institution.city, institution.province].map((part) => part?.trim()).filter(Boolean).join(", ");
+  const country = institution.country?.trim() ?? "";
+  const placeLine = [place, country].filter(Boolean).join(" · ");
+  const fieldKeys = institution.fieldKeys.filter((field) => Boolean(t.fields[field]));
 
   const fact = (label: string, children: ReactNode) => (
     <div className="px-5 py-3.5">
@@ -112,20 +122,17 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
                 <span className="inline-flex items-center rounded border border-line bg-soft px-2 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.08em] text-charcoal">
                   {t.institutionTypes[institution.type]}
                 </span>
-                <span>
-                  {institution.city}
-                  {institution.province ? `, ${institution.province}` : ""} · {institution.country}
-                </span>
-                {institution.website ? (
+                {placeLine ? <span>{placeLine}</span> : null}
+                {website ? (
                   <>
-                    <span aria-hidden="true">·</span>
+                    {placeLine ? <span aria-hidden="true">·</span> : null}
                     <a
-                      href={institution.website}
+                      href={website}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 font-medium text-orange-hover transition-colors hover:text-orange"
                     >
-                      {institution.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                      {website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   </>
@@ -139,7 +146,7 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
               ) : null}
 
               <div className="mt-4 flex flex-wrap gap-1.5">
-                {institution.fieldKeys.map((field) => (
+                {fieldKeys.map((field) => (
                   <Link
                     key={field}
                     href={`/search?q=${encodeURIComponent(t.fields[field])}&type=works`}
@@ -256,40 +263,38 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
               </h2>
               <dl className="divide-y divide-line">
                 {fact(t.institutionDetail.type, t.institutionTypes[institution.type])}
-                {fact(
-                  t.institutionDetail.location,
-                  `${institution.city}${institution.province ? `, ${institution.province}` : ""}`,
-                )}
-                {fact(t.institutionDetail.country, institution.country)}
+                {place ? fact(t.institutionDetail.location, place) : null}
+                {country ? fact(t.institutionDetail.country, country) : null}
                 {institution.foundingYear
                   ? fact(t.institutionDetail.founded, institution.foundingYear)
                   : null}
-                {fact(
-                  t.institutionDetail.website,
-                  institution.website ? (
-                    <a
-                      href={institution.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 break-all text-xs font-medium text-orange-hover hover:text-orange"
-                    >
-                      {institution.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    </a>
-                  ) : (
-                    "—"
-                  ),
-                )}
-                {fact(
-                  t.institutionDetail.researchFields,
-                  <div className="flex flex-wrap gap-1.5">
-                    {institution.fieldKeys.map((field) => (
-                      <span key={field} className="chip cursor-default hover:border-line hover:text-charcoal">
-                        {t.fields[field]}
-                      </span>
-                    ))}
-                  </div>,
-                )}
+                {/* Rows with no value are hidden instead of showing a dash with no link. */}
+                {website
+                  ? fact(
+                      t.institutionDetail.website,
+                      <a
+                        href={website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 break-all text-xs font-medium text-orange-hover hover:text-orange"
+                      >
+                        {website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      </a>,
+                    )
+                  : null}
+                {fieldKeys.length > 0
+                  ? fact(
+                      t.institutionDetail.researchFields,
+                      <div className="flex flex-wrap gap-1.5">
+                        {fieldKeys.map((field) => (
+                          <span key={field} className="chip cursor-default hover:border-line hover:text-charcoal">
+                            {t.fields[field]}
+                          </span>
+                        ))}
+                      </div>,
+                    )
+                  : null}
                 {repository
                   ? fact(
                       t.institutionDetail.repositoryLink,

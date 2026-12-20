@@ -23,6 +23,7 @@ import {
   institutionById,
 } from "@/lib/data";
 import { pageMetadata } from "@/lib/seo";
+import { isIndexableAuthorProfile } from "@/lib/profile-index";
 
 interface AuthorPageProps {
   params: Promise<{ id: string }>;
@@ -50,6 +51,13 @@ export async function generateMetadata({ params }: AuthorPageProps): Promise<Met
     }. ${t.authorDetail.profileNote}`,
     path: `/authors/${author.id}`,
     type: "profile",
+    // Thin profiles stay reachable but are kept out of search results (lib/profile-index.ts).
+    noIndex: !isIndexableAuthorProfile({
+      id: author.id,
+      orcid: author.orcid,
+      affiliationCount: author.affiliationIds.length,
+      workCount: dbDetail ? dbDetail.works.length : getAuthorWorks(author.id).length,
+    }),
   });
 }
 
@@ -67,6 +75,10 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
   const openAccessCount = dbDetail?.openAccessCount ?? getAuthorOpenAccessCount(author.id);
   const coAuthors = dbDetail?.coAuthors ?? getCoAuthors(author.id);
   const institutionNameById = dbDetail?.institutionNameById;
+  const orcid = author.orcid?.trim() ?? "";
+  const topics = author.topics.filter((topic) => topic?.trim());
+  const hasProfileFacts =
+    Boolean(orcid) || author.affiliationIds.length > 0 || topics.length > 0 || coAuthors.length > 0;
 
   const fact = (label: string, children: ReactNode) => (
     <div className="px-5 py-3.5">
@@ -108,24 +120,26 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted">
-                {author.orcid ? (
+                {orcid ? (
                   <>
                     <a
-                      href={`https://orcid.org/${author.orcid}`}
+                      href={`https://orcid.org/${orcid}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 font-mono text-xs text-orange-hover transition-colors hover:text-orange"
                     >
-                      ORCID {author.orcid}
+                      ORCID {orcid}
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </a>
-                    <span className="hidden h-3 w-px bg-line sm:block" aria-hidden="true" />
+                    {author.affiliationIds.length > 0 ? (
+                      <span className="hidden h-3 w-px bg-line sm:block" aria-hidden="true" />
+                    ) : null}
                   </>
                 ) : null}
+                {author.affiliationIds.length > 0 ? (
                 <span>
                   {t.authorDetail.affiliation}:{" "}
-                  {author.affiliationIds.length > 0
-                    ? author.affiliationIds.map((affiliationId, index) => (
+                  {author.affiliationIds.map((affiliationId, index) => (
                         <span key={affiliationId}>
                           <Link
                             href={`/institutions/${affiliationId}`}
@@ -135,13 +149,13 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
                           </Link>
                           {index < author.affiliationIds.length - 1 ? "; " : ""}
                         </span>
-                      ))
-                    : "—"}
+                      ))}
                 </span>
+                ) : null}
               </div>
 
               <div className="mt-4 flex flex-wrap gap-1.5">
-                {author.topics.map((topic) => (
+                {topics.map((topic) => (
                   <Link
                     key={topic}
                     href={`/search?q=${encodeURIComponent(topic)}&type=works`}
@@ -201,31 +215,31 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
           </section>
 
           <aside className="min-w-0 lg:col-span-4">
+            {hasProfileFacts ? (
             <div className="overflow-hidden rounded-lg border border-line bg-white lg:sticky lg:top-24">
               <h2 className="border-b border-line px-5 py-4 text-sm font-bold text-ink font-heading">
                 {t.authorDetail.eyebrow}
               </h2>
               <dl className="divide-y divide-line">
-                {fact(
-                  t.authorDetail.orcid,
-                  author.orcid ? (
-                    <a
-                      href={`https://orcid.org/${author.orcid}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 font-mono text-xs text-orange-hover hover:text-orange"
-                    >
-                      {author.orcid}
-                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                    </a>
-                  ) : (
-                    "—"
-                  ),
-                )}
-                {fact(
-                  t.authorDetail.affiliation,
-                  author.affiliationIds.length > 0
-                    ? author.affiliationIds.map((affiliationId, index) => (
+                {/* Rows with no value are hidden instead of showing a dash with no link. */}
+                {orcid
+                  ? fact(
+                      t.authorDetail.orcid,
+                      <a
+                        href={`https://orcid.org/${orcid}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 font-mono text-xs text-orange-hover hover:text-orange"
+                      >
+                        {orcid}
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>,
+                    )
+                  : null}
+                {author.affiliationIds.length > 0
+                  ? fact(
+                      t.authorDetail.affiliation,
+                      author.affiliationIds.map((affiliationId, index) => (
                         <span key={affiliationId}>
                           <Link
                             href={`/institutions/${affiliationId}`}
@@ -235,41 +249,42 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
                           </Link>
                           {index < author.affiliationIds.length - 1 ? "; " : ""}
                         </span>
-                      ))
-                    : "—",
-                )}
-                {fact(
-                  t.authorDetail.researchTopics,
-                  <div className="flex flex-wrap gap-1.5">
-                    {author.topics.map((topic) => (
-                      <span key={topic} className="chip cursor-default hover:border-line hover:text-charcoal">
-                        {topic}
-                      </span>
-                    ))}
-                  </div>,
-                )}
-                {fact(
-                  t.authorDetail.coAuthors,
-                  coAuthors.length > 0 ? (
-                    <span>
-                      {coAuthors.map((coAuthor, index) => (
-                        <span key={coAuthor.id}>
-                          <Link
-                            href={`/authors/${coAuthor.id}`}
-                            className="transition-colors hover:text-orange-hover"
-                          >
-                            {coAuthor.name}
-                          </Link>
-                          {index < coAuthors.length - 1 ? ", " : ""}
-                        </span>
-                      ))}
-                    </span>
-                  ) : (
-                    "—"
-                  ),
-                )}
+                      )),
+                    )
+                  : null}
+                {topics.length > 0
+                  ? fact(
+                      t.authorDetail.researchTopics,
+                      <div className="flex flex-wrap gap-1.5">
+                        {topics.map((topic) => (
+                          <span key={topic} className="chip cursor-default hover:border-line hover:text-charcoal">
+                            {topic}
+                          </span>
+                        ))}
+                      </div>,
+                    )
+                  : null}
+                {coAuthors.length > 0
+                  ? fact(
+                      t.authorDetail.coAuthors,
+                      <span>
+                        {coAuthors.map((coAuthor, index) => (
+                          <span key={coAuthor.id}>
+                            <Link
+                              href={`/authors/${coAuthor.id}`}
+                              className="transition-colors hover:text-orange-hover"
+                            >
+                              {coAuthor.name}
+                            </Link>
+                            {index < coAuthors.length - 1 ? ", " : ""}
+                          </span>
+                        ))}
+                      </span>,
+                    )
+                  : null}
               </dl>
             </div>
+            ) : null}
           </aside>
         </div>
       </div>
