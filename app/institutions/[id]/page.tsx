@@ -21,6 +21,7 @@ import {
 import { getInstitutionDetailFromDb } from "@/lib/db/search";
 import { getInstitutionMetrics } from "@/lib/queries";
 import { pageMetadata } from "@/lib/seo";
+import { getReferenceWindow } from "@/lib/reference-policy";
 import { isIndexableInstitutionProfile } from "@/lib/profile-index";
 
 interface InstitutionPageProps {
@@ -169,7 +170,10 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
 
       <div className="container-edu py-8 lg:py-10">
         <MetricGrid>
-          <MetricCard label={t.institutionDetail.indexedWorks} value={workList.length} />
+          <MetricCard
+            label={dbDetail?.dataNotice && institution.indexWorksCount !== undefined ? (locale === "id" ? "Publikasi di OpenAlex (semua tahun)" : "Works in OpenAlex (all years)") : t.institutionDetail.indexedWorks}
+            value={dbDetail?.dataNotice && institution.indexWorksCount !== undefined ? institution.indexWorksCount : workList.length}
+          />
           <MetricCard label={t.institutionDetail.authorsCount} value={metrics.authors.length} />
           <MetricCard label={t.institutionDetail.citationCount} value={metrics.citations} />
           <MetricCard label={t.institutionDetail.fieldsCount} value={metrics.fields.length} />
@@ -189,7 +193,11 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
                   {t.institutionDetail.publications}
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  {format(t.authorDetail.publicationsCount, { count: workList.length })}
+                  {dbDetail?.dataNotice
+                    ? locale === "id"
+                      ? `${workList.length} publikasi terbaru ${getReferenceWindow().label} dari OpenAlex`
+                      : `${workList.length} latest publications for ${getReferenceWindow().label} from OpenAlex`
+                    : format(t.authorDetail.publicationsCount, { count: workList.length })}
                 </p>
               </div>
               <div className="mt-5">
@@ -320,4 +328,3 @@ export default async function InstitutionDetailPage({ params }: InstitutionPageP
     </>
   );
 }
-

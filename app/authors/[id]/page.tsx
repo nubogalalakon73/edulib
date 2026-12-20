@@ -23,6 +23,7 @@ import {
   institutionById,
 } from "@/lib/data";
 import { pageMetadata } from "@/lib/seo";
+import { getReferenceWindow } from "@/lib/reference-policy";
 import { isIndexableAuthorProfile } from "@/lib/profile-index";
 
 interface AuthorPageProps {
@@ -178,7 +179,10 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
 
       <div className="container-edu py-8 lg:py-10">
         <MetricGrid>
-          <MetricCard label={t.authorDetail.indexedWorks} value={workList.length} />
+          <MetricCard
+            label={dbDetail?.dataNotice && author.indexWorksCount !== undefined ? (locale === "id" ? "Publikasi di OpenAlex (semua tahun)" : "Works in OpenAlex (all years)") : t.authorDetail.indexedWorks}
+            value={dbDetail?.dataNotice && author.indexWorksCount !== undefined ? author.indexWorksCount : workList.length}
+          />
           <MetricCard label={t.authorDetail.citedByTotal} value={citations} />
           <MetricCard label={t.authorDetail.openAccessWorks} value={openAccessCount} />
           <MetricCard label={t.authorDetail.coAuthors} value={coAuthors.length} />
@@ -199,7 +203,11 @@ export default async function AuthorDetailPage({ params }: AuthorPageProps) {
                 {t.authorDetail.publications}
               </h2>
               <p className="mt-1 text-sm text-muted">
-                {format(t.authorDetail.publicationsCount, { count: workList.length })}
+                {dbDetail?.dataNotice
+                  ? locale === "id"
+                    ? `${workList.length} publikasi terbaru ${getReferenceWindow().label} dari OpenAlex`
+                    : `${workList.length} latest publications for ${getReferenceWindow().label} from OpenAlex`
+                  : format(t.authorDetail.publicationsCount, { count: workList.length })}
               </p>
             </div>
             <div className="mt-5">
