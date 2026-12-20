@@ -86,8 +86,23 @@ export function buildMembersXml(rows: MemberListRow[], meta: MemberExportMeta): 
   ].join(" ");
   const members = rows
     .map(
-      (row) => `  <member>\n    <email>${escapeXml(row.email)}</email>\n    <name>${escapeXml(row.name)}</name>\n    <affiliation>${escapeXml(row.affiliation)}</affiliation>\n    <status>${escapeXml(row.status)}</status>\n    <orcid>${escapeXml(row.orcid)}</orcid>\n    <publicProfile>${row.publicProfile ? "true" : "false"}</publicProfile>\n    <createdAt>${escapeXml(row.createdAt)}</createdAt>\n    <updatedAt>${escapeXml(row.updatedAt)}</updatedAt>\n    <suspendedAt>${escapeXml(row.suspendedAt)}</suspendedAt>\n    <suspendedReason>${escapeXml(row.suspendedReason)}</suspendedReason>\n    <id>${escapeXml(row.id)}</id>\n  </member>`,
+      (row) => `  <member>
+    <email>${escapeXml(row.email)}</email>
+    <name>${escapeXml(row.name)}</name>
+    <affiliation>${escapeXml(row.affiliation)}</affiliation>
+    <status>${escapeXml(row.status)}</status>
+    <orcid>${escapeXml(row.orcid)}</orcid>
+    <publicProfile>${row.publicProfile ? "true" : "false"}</publicProfile>
+    <createdAt>${escapeXml(row.createdAt)}</createdAt>
+    <updatedAt>${escapeXml(row.updatedAt)}</updatedAt>
+    <suspendedAt>${escapeXml(row.suspendedAt)}</suspendedAt>
+    <suspendedReason>${escapeXml(row.suspendedReason)}</suspendedReason>
+    <id>${escapeXml(row.id)}</id>
+  </member>`,
     )
     .join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<members ${rootAttrs}>\n${members}${members ? "\n" : ""}</members>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<members ${rootAttrs}>
+${members}${members ? "\n" : ""}</members>
+`;
 }
