@@ -9,7 +9,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { DataSourceBar } from "@/components/data-source-bar";
 import { getI18n } from "@/lib/i18n";
-import { SITE_NAME, SITE_URL, languageAlternates } from "@/lib/seo";
+import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, languageAlternates } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -37,11 +37,13 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: SITE_NAME,
       locale: locale === "id" ? "id_ID" : "en_US",
       type: "website",
+      images: [DEFAULT_OG_IMAGE],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: t.meta.title,
       description: t.meta.description,
+      images: [DEFAULT_OG_IMAGE.url],
     },
   };
 }

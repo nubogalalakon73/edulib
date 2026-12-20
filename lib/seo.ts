@@ -6,6 +6,14 @@ export const SITE_NAME = "EDULIB";
 // navigation relative and do not redirect the working Vercel site before DNS.
 export const SITE_URL = "https://edulib.cc";
 
+// Link-preview image (1200 × 630) built from the official edulib logo.
+export const DEFAULT_OG_IMAGE = {
+  url: "/brand/edulib-og.png",
+  width: 1200,
+  height: 630,
+  alt: "edulib",
+};
+
 export function absoluteUrl(path: string): string {
   const relative = `/${path.replace(/^[\\/]+/, "")}`;
   return new URL(relative, `${SITE_URL}/`).toString();
@@ -41,7 +49,11 @@ export function pageMetadata({ locale, title, description, path, type = "website
     openGraph: {
       title: `${title} — ${SITE_NAME}`, description, url: absoluteUrl(path),
       siteName: SITE_NAME, locale: locale === "id" ? "id_ID" : "en_US", type,
+      images: [DEFAULT_OG_IMAGE],
     },
-    twitter: { card: "summary", title: `${title} — ${SITE_NAME}`, description },
+    twitter: {
+      card: "summary_large_image", title: `${title} — ${SITE_NAME}`, description,
+      images: [DEFAULT_OG_IMAGE.url],
+    },
   };
 }
