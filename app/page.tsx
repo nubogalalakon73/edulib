@@ -89,7 +89,7 @@ export default async function HomePage() {
             </p>
 
             <div className="mt-6 sm:mt-7">
-              <Wordmark className="text-[64px] leading-none sm:text-[88px] lg:text-[104px]" />
+              <Wordmark className="text-[64px] leading-none sm:text-[88px] lg:text-[104px]" priority />
             </div>
 
             <h1 className="mt-5 text-balance text-[24px] font-bold tracking-[-0.04em] text-ink sm:text-[32px] font-heading">
