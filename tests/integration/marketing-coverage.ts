@@ -7,7 +7,7 @@ import { allowedToShow, creativeForPath } from "@/components/sponsor-nudge";
 import { SponsoredBanner } from "@/components/sponsored-banner";
 import { getDictionary } from "@/lib/dictionaries";
 import { SITE_URL, absoluteUrl, languageAlternates, pageMetadata } from "@/lib/seo";
-import sitemap from "@/app/sitemap";
+import { staticSitemapEntries } from "@/lib/sitemap";
 import robots from "@/app/robots";
 
 async function main() {
@@ -151,7 +151,7 @@ async function main() {
   }
   assert.equal(languageAlternates("/")["id-ID"], "https://edulib.cc/?lang=id");
   assert.equal(pageMetadata({ locale: "id", title: "Title", description: "Description", path: "/repositories" }).alternates?.canonical, "https://edulib.cc/repositories");
-  assert.ok(sitemap().every(entry => entry.url.startsWith(`${SITE_URL}/`)));
+  assert.ok(staticSitemapEntries().every(entry => entry.loc.startsWith(`${SITE_URL}/`)));
   assert.equal(robots().sitemap, `${SITE_URL}/sitemap.xml`);
   assert.equal(robots().host, SITE_URL);
   console.log("Launch domain: canonical/hreflang/sitemap/robots use edulib.cc without a forced runtime redirect");
