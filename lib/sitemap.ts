@@ -81,9 +81,10 @@ export function urlsetXml(urls: readonly SitemapUrl[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</urlset>\n`;
 }
 
-export function sitemapIndexXml(locs: readonly string[]): string {
+export function sitemapIndexXml(locs: readonly string[], notes: readonly string[] = []): string {
   const rows = [...new Set(locs)].map(loc => `<sitemap><loc>${escapeXml(loc)}</loc></sitemap>`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</sitemapindex>\n`;
+  const comments = notes.map(note => `<!-- ${escapeXml(note).replace(/--/g, "- -")} -->\n`).join("");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n${comments}<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</sitemapindex>\n`;
 }
 
 export function sitemapFileName(file: SitemapFile): string {
@@ -126,8 +127,14 @@ export function xmlResponse(body: string, cacheSeconds: number = SITEMAP_CACHE_S
   });
 }
 
-export function unavailableResponse(): Response {
-  return new Response("Sitemap temporarily unavailable", {
+/** A short, safe reason for logs and the 503 body: no URLs, keys or stack traces. */
+export function sitemapErrorReason(error: unknown): string {
+  const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  return raw.replace(/https?:\/\/\S+/g, "[url]").replace(/(api_key|mailto)=\S+/gi, "$1=[hidden]").replace(/[<>&-]{2,}/g, " ").slice(0, 160);
+}
+
+export function unavailableResponse(reason?: string): Response {
+  return new Response(reason ? `Sitemap temporarily unavailable (${reason})` : "Sitemap temporarily unavailable", {
     status: 503,
     headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "3600", "Cache-Control": "no-store" },
   });
