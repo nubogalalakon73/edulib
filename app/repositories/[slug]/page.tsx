@@ -386,7 +386,7 @@ export default async function RepositoryDetailPage({
                       <span className="mt-1.5 block text-[11px] text-muted">
                         {locale === "id" ? "metadata publikasi" : "publication records"} {referenceWindow.label} · {repository.referencePublications?.source === "database" ? "Supabase" : "OpenAlex"}
                       </span>
-                    </>
+                    </>,
                   )}
                   {fact(
                     t.repoDetail.collectionTypes,
