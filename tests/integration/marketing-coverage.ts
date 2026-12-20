@@ -100,6 +100,15 @@ async function main() {
     assert.ok(markup.includes("https://cumlaude.cc/solusi/jurnal-ilmiah?utm_source=edulib"));
     assert.ok(markup.includes("utm_content=detail-page.jurnal"));
     assert.ok(markup.includes(t.sponsored.label));
+    assert.ok(markup.includes(t.sponsored.freeTag), "every ad button carries the try-free tag");
+  }
+  {
+    // The "umum" button already reads "Coba gratis", so it gets no second tag.
+    const t = getDictionary("id");
+    assert.equal(t.sponsored.freeTag, "Coba gratis");
+    const markup = renderToStaticMarkup(createElement(SponsoredBanner, { t, variant: "inline", placement: "home-search", creative: "umum" }));
+    const umumSlide = markup.split('aria-hidden="false"')[1]?.split("</a>")[0] ?? "";
+    assert.equal(umumSlide.split("Coba gratis").length - 1, 1, "no doubled try-free label");
   }
   const now = Date.UTC(2026, 11, 18);
   const day = 24 * 60 * 60 * 1000;

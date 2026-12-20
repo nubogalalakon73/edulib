@@ -18,6 +18,8 @@ interface PageSponsorProps {
   label: string;
   partner: string;
   note: string;
+  /** Small "try free" tag shown on every ad button. */
+  freeTag: string;
   creatives: Dictionary["sponsored"]["creatives"];
 }
 
@@ -27,7 +29,7 @@ interface PageSponsorProps {
  * the skripsi one, and so on). The footer leads with the page's first follow-up
  * so the two slots never show the same copy at once.
  */
-export function PageSponsor({ placement, variant, label, partner, note, creatives }: PageSponsorProps) {
+export function PageSponsor({ placement, variant, label, partner, note, freeTag, creatives }: PageSponsorProps) {
   const pathname = usePathname() ?? "/";
   const params = useSearchParams();
   const pageLead = creativeForPage(pathname, { type: params?.get("type"), q: params?.get("q") });
@@ -49,6 +51,7 @@ export function PageSponsor({ placement, variant, label, partner, note, creative
       label={label}
       partner={partner}
       note={note}
+      freeTag={freeTag}
     />
   );
 }

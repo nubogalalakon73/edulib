@@ -68,6 +68,7 @@ export function SiteFooter({ locale, t }: SiteFooterProps) {
               label={t.sponsored.label}
               partner={t.sponsored.partner}
               note={t.sponsored.note}
+              freeTag={t.sponsored.freeTag}
               creatives={t.sponsored.creatives}
             />
           </Suspense>

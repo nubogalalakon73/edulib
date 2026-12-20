@@ -260,6 +260,7 @@ export const en = {
     description: "Draft manuscripts, organize references and PDFs, and revise with AI assistance. You stay in control of every decision.",
     footerHeading: "Your next step: turn references into a manuscript.",
     cta: "Try Cumlaude",
+    freeTag: "Try free",
     note: "Partner promotion. Organic results and ranking remain independent.",
     nudge: {
       close: "Close",
@@ -1165,6 +1166,7 @@ export const id: Dictionary = {
     description: "Susun naskah, kelola referensi dan PDF, lalu revisi dengan bantuan AI. Setiap keputusan tetap di tangan Anda.",
     footerHeading: "Langkah berikutnya: ubah referensi menjadi naskah.",
     cta: "Coba Cumlaude",
+    freeTag: "Coba gratis",
     note: "Promosi mitra. Tidak mengubah urutan maupun peringkat hasil organik.",
     nudge: {
       close: "Tutup",
