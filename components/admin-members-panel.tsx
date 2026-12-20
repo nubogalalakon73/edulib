@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { RefreshCw, Search, ShieldAlert, ShieldCheck, UserRound, X } from "lucide-react";
+import { Download, RefreshCw, Search, ShieldAlert, ShieldCheck, UserRound, X } from "lucide-react";
 
 function memberErrorMessage(code: string | undefined, status: number): string {
   if (code === "unauthorized") return "Sesi tidak valid atau sudah berakhir. Silakan masuk lagi.";
@@ -247,6 +247,16 @@ export function AdminMembersPanel() {
     setActionError(null);
   }
 
+  function exportHref(format: "xlsx" | "xml"): string {
+    const search = new URLSearchParams({
+      format,
+      q: q.trim(),
+      status: statusFilter,
+      period: periodFilter,
+    });
+    return `/api/admin/members/export?${search.toString()}`;
+  }
+
   async function runAction(action: "suspend" | "reactivate") {
     if (!detail) return;
     setActionBusy(action);
@@ -354,11 +364,28 @@ export function AdminMembersPanel() {
       </div>
 
       <div className="rounded-lg border border-line bg-white p-5 sm:p-6">
-        <h2 className="text-[18px] font-bold tracking-[-0.02em] text-ink font-heading">
-          Daftar anggota
-        </h2>
-        <p className="mt-1 text-[12px] text-muted">
-          Cari berdasarkan email, nama, atau afiliasi. Filter status dan periode pendaftaran.
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-[18px] font-bold tracking-[-0.02em] text-ink font-heading">
+              Daftar anggota
+            </h2>
+            <p className="mt-1 text-[12px] text-muted">
+              Cari berdasarkan email, nama, atau afiliasi. Filter status dan periode pendaftaran.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href={exportHref("xlsx")} className="btn btn-outline btn-sm">
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Ekspor Excel
+            </a>
+            <a href={exportHref("xml")} className="btn btn-outline btn-sm">
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Ekspor XML
+            </a>
+          </div>
+        </div>
+        <p className="mt-2 text-[12px] text-muted">
+          Ekspor mengikuti filter yang sedang aktif dan memuat semua halaman hasil.
         </p>
         <form onSubmit={handleSearch} className="mt-4 flex flex-wrap items-end gap-3">
           <label className="min-w-[220px] flex-1 text-[13px] font-medium text-charcoal">
