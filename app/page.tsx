@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     locale,
     title: t.home.heading,
-    description: t.home.supporting,
+    description: t.meta.description,
     path: "/",
     manualLanguageAlternates: true,
   });

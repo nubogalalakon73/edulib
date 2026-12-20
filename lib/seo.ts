@@ -6,12 +6,16 @@ export const SITE_NAME = "EDULIB";
 // navigation relative and do not redirect the working Vercel site before DNS.
 export const SITE_URL = "https://edulib.cc";
 
-// Link-preview image (1200 × 630) built from the official edulib logo.
+// Social share thumbnail (1200 × 630, PNG): a capture of the homepage hero, for Facebook, LinkedIn, X and
+// WhatsApp link previews. Used on every page that has no image of its own.
+// A new file name forces platforms to fetch the new image instead of a cached one.
 export const DEFAULT_OG_IMAGE = {
-  url: "/brand/edulib-og.png",
+  url: "/brand/edulib-share.png",
+  secureUrl: "https://edulib.cc/brand/edulib-share.png",
+  type: "image/png",
   width: 1200,
   height: 630,
-  alt: "edulib",
+  alt: "Tampilan beranda EDULIB: logo, Mesin Pencari Akademik, kotak pencarian dan cakupan indeks OpenAlex",
 };
 
 export function absoluteUrl(path: string): string {
@@ -53,7 +57,7 @@ export function pageMetadata({ locale, title, description, path, type = "website
     },
     twitter: {
       card: "summary_large_image", title: `${title} — ${SITE_NAME}`, description,
-      images: [DEFAULT_OG_IMAGE.url],
+      images: [{ url: DEFAULT_OG_IMAGE.url, alt: DEFAULT_OG_IMAGE.alt }],
     },
   };
 }

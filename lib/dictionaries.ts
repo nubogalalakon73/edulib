@@ -3,7 +3,7 @@ export const en = {
   meta: {
     title: "EDULIB — Academic Search Engine",
     description:
-      "Discover scholarly publications, authors, journals, institutions, and Indonesian academic repositories with EDULIB.",
+      "Search scholarly publications, Indonesian theses, journals, authors, institutions and campus repositories in one place with EDULIB.",
   },
   demoBar:
     "Data sources — Academic metadata from OpenAlex, Crossref, DOAJ, and OAI-PMH repositories. Check the original source before citing.",
@@ -908,7 +908,7 @@ export const id: Dictionary = {
   meta: {
     title: "EDULIB — Mesin Pencari Akademik",
     description:
-      "Temukan publikasi ilmiah, penulis, jurnal, institusi, dan repositori akademik Indonesia dengan EDULIB.",
+      "Cari publikasi ilmiah, skripsi, tesis, jurnal, penulis, institusi, dan repositori kampus Indonesia dalam satu pencarian di EDULIB.",
   },
   demoBar:
     "Sumber data — Metadata akademik dari OpenAlex, Crossref, DOAJ, dan repositori OAI-PMH. Periksa sumber asli sebelum mengutip.",
