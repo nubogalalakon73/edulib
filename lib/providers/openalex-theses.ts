@@ -24,7 +24,7 @@ import {
 /** Live OpenAlex reads are cached for an hour to stay polite to the public API. */
 const REVALIDATE_SECONDS = 3600;
 
-type Fetcher = (input: string, init?: RequestInit & { next?: { revalidate?: number } }) => Promise<Response>;
+export type Fetcher = (input: string, init?: RequestInit & { next?: { revalidate?: number } }) => Promise<Response>;
 
 function withCredentials(path: string): string {
   const url = new URL(`${OPENALEX_BASE_URL}${path}`);
@@ -35,12 +35,12 @@ function withCredentials(path: string): string {
   return url.toString();
 }
 
-async function getJson(path: string, fetcher: Fetcher): Promise<unknown> {
+export async function getJson(path: string, fetcher: Fetcher, revalidate: number = REVALIDATE_SECONDS): Promise<unknown> {
   const url = withCredentials(path);
   const init = {
     headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(10_000),
-    next: { revalidate: REVALIDATE_SECONDS },
+    next: { revalidate },
   };
   let res = await fetcher(url, init);
   if (!res.ok && url.includes("api_key=") && [401, 403, 429].includes(res.status)) {

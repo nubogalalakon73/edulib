@@ -10,7 +10,7 @@ import { CONTACT_EMAIL } from "@/lib/site-contact";
 import { getDictionary } from "@/lib/dictionaries";
 import { cumlaudeInfoUrl } from "@/lib/marketing";
 import { footerLinkGroups } from "@/components/site-footer";
-import sitemap from "@/app/sitemap";
+import { staticSitemapEntries } from "@/lib/sitemap";
 
 /** In-memory stand-in for the exact SQL statements lib/password-reset.ts issues. */
 function fakeDb() {
@@ -177,7 +177,7 @@ async function main() {
   }
   assert.equal(getDictionary("id").terms.title, "Syarat dan Ketentuan");
   assert.equal(new URL(cumlaudeInfoUrl("about", "site-footer-about")).pathname, "/tentang");
-  const urls = sitemap().map(entry => new URL(entry.url).pathname);
+  const urls = staticSitemapEntries().map(entry => new URL(entry.loc).pathname);
   for (const path of ["/contact", "/legal", "/help", "/faq"]) assert.ok(urls.includes(path), `sitemap has ${path}`);
   console.log("Pages: footer groups, contact address, Cumlaude about link and sitemap entries in both languages");
 }
