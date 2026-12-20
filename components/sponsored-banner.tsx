@@ -38,6 +38,7 @@ export function SponsoredBanner({ t, placement = "home-search", variant = "full"
       label={t.sponsored.label}
       partner={t.sponsored.partner}
       note={t.sponsored.note}
+      freeTag={t.sponsored.freeTag}
     />
   );
 }

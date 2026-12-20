@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
 import { creativeForPage, cumlaudeReferralUrl, type SponsorCreative } from "@/lib/marketing";
+import { FreeTag, sameText } from "@/components/sponsor-slides";
 import type { Dictionary } from "@/lib/dictionaries";
 
 /**
@@ -85,10 +86,11 @@ interface SponsorNudgeProps {
   label: string;
   close: string;
   dialogLabel: string;
+  freeTag: string;
   creatives: Dictionary["sponsored"]["creatives"];
 }
 
-export function SponsorNudge({ label, close, dialogLabel, creatives }: SponsorNudgeProps) {
+export function SponsorNudge({ label, close, dialogLabel, freeTag, creatives }: SponsorNudgeProps) {
   const pathname = usePathname() ?? "/";
   const [creative, setCreative] = useState<SponsorCreative | null>(null);
   const [count, setCount] = useState(0);
@@ -228,6 +230,7 @@ export function SponsorNudge({ label, close, dialogLabel, creatives }: SponsorNu
             className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-ink px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-orange-hover"
           >
             {copy.cta}
+            {sameText(copy.cta, freeTag) ? null : <FreeTag text={freeTag} />}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>

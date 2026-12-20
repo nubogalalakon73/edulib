@@ -67,6 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             label={t.sponsored.label}
             partner={t.sponsored.partner}
             note={t.sponsored.note}
+            freeTag={t.sponsored.freeTag}
             creatives={t.sponsored.creatives}
           />
         </Suspense>
@@ -78,6 +79,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           label={t.sponsored.label}
           close={t.sponsored.nudge.close}
           dialogLabel={t.sponsored.nudge.dialogLabel}
+          freeTag={t.sponsored.freeTag}
           creatives={t.sponsored.creatives}
         />
       </body>

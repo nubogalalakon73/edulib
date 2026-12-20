@@ -19,6 +19,8 @@ interface SponsorSlidesProps {
   label: string;
   partner: string;
   note: string;
+  /** Small "try free" tag shown on every button; skipped when the button already says it. */
+  freeTag: string;
 }
 
 /**
@@ -27,7 +29,7 @@ interface SponsorSlidesProps {
  * Rotation pauses on hover/focus, in background tabs, and stops entirely when
  * the visitor prefers reduced motion. The first slide is rendered on the server.
  */
-export function SponsorSlides({ slides, placement, variant, label, partner, note }: SponsorSlidesProps) {
+export function SponsorSlides({ slides, placement, variant, label, partner, note, freeTag }: SponsorSlidesProps) {
   const [active, setActive] = useState(0);
   const paused = useRef(false);
 
@@ -45,6 +47,10 @@ export function SponsorSlides({ slides, placement, variant, label, partner, note
   const resume = () => { paused.current = false; };
   const dark = variant === "footer";
   const current = slides[active] ?? slides[0];
+  const tag = (cta: string, size: "sm" | "md") =>
+    sameText(cta, freeTag) ? null : (
+      <FreeTag text={freeTag} dark={dark} size={size} />
+    );
 
   const dots = slides.length > 1 ? (
     <div className="flex items-center gap-1" aria-hidden="true">
@@ -89,7 +95,7 @@ export function SponsorSlides({ slides, placement, variant, label, partner, note
               tabIndex={index === active ? undefined : -1}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-ink px-3 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-orange-hover sm:px-4 sm:text-xs"
             >
-              {slide.cta}<ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              {slide.cta}{tag(slide.cta, "sm")}<ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </div>
         ))}
@@ -131,12 +137,28 @@ export function SponsorSlides({ slides, placement, variant, label, partner, note
               tabIndex={index === active ? undefined : -1}
               className={`inline-flex items-center gap-2 rounded-md px-5 py-3 text-sm font-semibold transition-colors ${dark ? "bg-orange text-ink hover:bg-white" : "bg-ink text-white hover:bg-orange-hover"}`}
             >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />{slide.cta}<ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              <Sparkles className="h-4 w-4" aria-hidden="true" />{slide.cta}{tag(slide.cta, "md")}<ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </a>
             <p className={`text-[10px] leading-4 sm:text-right ${dark ? "text-white/45" : "text-muted"}`}>{note}</p>
           </div>
         </div>
       ))}
     </aside>
+  );
+}
+
+/** True when two labels read the same, ignoring case and spacing. */
+export function sameText(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/** The "Coba gratis" pill inside an ad button. */
+export function FreeTag({ text, dark = false, size = "sm" }: { text: string; dark?: boolean; size?: "sm" | "md" }) {
+  return (
+    <span
+      className={`rounded-full font-bold uppercase tracking-[0.08em] ${size === "md" ? "px-2 py-0.5 text-[10px]" : "px-1.5 py-px text-[9px]"} ${dark ? "bg-ink text-orange" : "bg-orange text-ink"}`}
+    >
+      {text}
+    </span>
   );
 }
