@@ -1,24 +1,30 @@
 import type { DbClient } from "@/lib/db";
 import { referenceYearSql } from "@/lib/reference-policy";
 import { absoluteUrl } from "@/lib/seo";
+import { MIN_PROFILE_WORKS_FOR_INDEX } from "@/lib/profile-index";
 import { DB_SITEMAP_CHUNK, type DbSitemapEntity, type SitemapUrl } from "@/lib/sitemap";
 
 /**
  * Read-only queries for the sitemap. Each returns the public ids of pages the
  * detail loaders can render: non-demo works in the reference window and the
- * authors, journals and institutions linked to them.
+ * authors, journals and institutions linked to them. Author and institution
+ * profiles with no ORCID/affiliation (or website) and fewer than
+ * MIN_PROFILE_WORKS_FOR_INDEX works are left out, matching the noindex rule in
+ * lib/profile-index.ts.
  */
+const MIN_WORKS = Number(MIN_PROFILE_WORKS_FOR_INDEX);
+
 function idSql(entity: DbSitemapEntity): string {
   const recent = referenceYearSql("w.year");
   switch (entity) {
     case "works":
       return `SELECT w.id AS id FROM works w WHERE w.is_demo = 0 AND ${recent}`;
     case "authors":
-      return `SELECT DISTINCT wa.author_id AS id FROM work_authors wa JOIN works w ON w.id = wa.work_id WHERE w.is_demo = 0 AND ${recent}`;
+      return `SELECT wa.author_id AS id FROM work_authors wa JOIN works w ON w.id = wa.work_id JOIN authors a ON a.id = wa.author_id WHERE w.is_demo = 0 AND ${recent} AND wa.author_id <> 'author-' GROUP BY wa.author_id HAVING MAX(COALESCE(TRIM(a.orcid), '')) <> '' OR EXISTS (SELECT 1 FROM author_affiliations aa WHERE aa.author_id = wa.author_id) OR COUNT(DISTINCT w.id) >= ${MIN_WORKS}`;
     case "sources":
       return `SELECT DISTINCT w.source_id AS id FROM works w WHERE w.source_id IS NOT NULL AND w.is_demo = 0 AND ${recent}`;
     case "institutions":
-      return `SELECT DISTINCT wi.institution_id AS id FROM work_institutions wi JOIN works w ON w.id = wi.work_id WHERE w.is_demo = 0 AND ${recent}`;
+      return `SELECT wi.institution_id AS id FROM work_institutions wi JOIN works w ON w.id = wi.work_id JOIN institutions i ON i.id = wi.institution_id WHERE w.is_demo = 0 AND ${recent} AND wi.institution_id <> 'institution-' GROUP BY wi.institution_id HAVING MAX(COALESCE(TRIM(i.website), '')) <> '' OR COUNT(DISTINCT w.id) >= ${MIN_WORKS}`;
   }
 }
 

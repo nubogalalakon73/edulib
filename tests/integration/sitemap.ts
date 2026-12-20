@@ -15,6 +15,9 @@ import {
   urlsetXml,
 } from "@/lib/sitemap";
 import { listSitemapFiles, sitemapFileUrls } from "@/lib/sitemap-files";
+import { countDbSitemapEntity } from "@/lib/db/sitemap";
+import { isIndexableAuthorProfile, isIndexableInstitutionProfile, MIN_PROFILE_WORKS_FOR_INDEX } from "@/lib/profile-index";
+import { authors, institutions } from "@/lib/data";
 
 const NOW = new Date("2026-12-20T00:00:00Z");
 
@@ -126,6 +129,34 @@ async function main() {
   const staticPaths = staticSitemapEntries().map(entry => new URL(entry.loc).pathname);
   for (const path of ["/", "/skripsi", "/tesis", "/disertasi", "/repositories", "/faq"]) assert.ok(staticPaths.includes(path), path);
   assert.ok(staticSitemapEntries().every(entry => entry.loc.startsWith("https://edulib.cc/")));
+
+  // Thin author/institution profiles (no ORCID, affiliation or website, under 3 works) stay out of the sitemap.
+  assert.equal(MIN_PROFILE_WORKS_FOR_INDEX, 3);
+  assert.equal(isIndexableAuthorProfile({ id: "author-x", orcid: "", affiliationCount: 0, workCount: 1 }), false);
+  assert.equal(isIndexableAuthorProfile({ id: "author-x", orcid: "0000-0002-1635-1249", affiliationCount: 0, workCount: 1 }), true);
+  assert.equal(isIndexableAuthorProfile({ id: "author-x", orcid: null, affiliationCount: 1, workCount: 1 }), true);
+  assert.equal(isIndexableAuthorProfile({ id: "author-x", orcid: "  ", affiliationCount: 0, workCount: 3 }), true);
+  assert.equal(isIndexableAuthorProfile({ id: "author-", orcid: "0000-0002-1635-1249", affiliationCount: 2, workCount: 9 }), false, "empty slug");
+  assert.equal(isIndexableInstitutionProfile({ id: "institution-i1", website: "", workCount: 2 }), false);
+  assert.equal(isIndexableInstitutionProfile({ id: "institution-i1", website: "https://www.mmu.ac.uk", workCount: 1 }), true);
+  assert.equal(isIndexableInstitutionProfile({ id: "institution-i1", website: "", workCount: 3 }), true);
+  const thinAuthorPaths = new Set(authors.filter(a => !a.orcid && a.affiliationIds.length === 0).map(a => `/authors/${encodeURIComponent(a.id)}`));
+  const thinInstitutionPaths = new Set(institutions.filter(i => !i.website).map(i => `/institutions/${encodeURIComponent(i.id)}`));
+  const bundledAuthorCount = staticPaths.filter(path => path.startsWith("/authors/")).length;
+  const bundledInstitutionCount = staticPaths.filter(path => path.startsWith("/institutions/")).length;
+  // The bundled catalogue has no ORCID, affiliation, website or 3-work profile, so none is listed.
+  assert.equal(bundledAuthorCount, 0, `bundled authors listed: ${bundledAuthorCount} (thin: ${thinAuthorPaths.size})`);
+  assert.equal(bundledInstitutionCount, 0, `bundled institutions listed: ${bundledInstitutionCount} (thin: ${thinInstitutionPaths.size})`);
+  assert.ok(staticPaths.some(path => path.startsWith("/works/")), "works stay listed");
+
+  // The database queries carry the same rule.
+  const seen: string[] = [];
+  const spyDb = { prepare: (query: string) => { seen.push(query); return { bind: () => spyDb.prepare(query), first: async () => ({ total: 0 }), all: async () => ({ results: [] }) }; } } as unknown as DbClient;
+  await countDbSitemapEntity(spyDb, "authors");
+  await countDbSitemapEntity(spyDb, "institutions");
+  assert.match(seen[0], /HAVING MAX\(COALESCE\(TRIM\(a\.orcid\), ''\)\) <> '' OR EXISTS \(SELECT 1 FROM author_affiliations aa WHERE aa\.author_id = wa\.author_id\) OR COUNT\(DISTINCT w\.id\) >= 3/);
+  assert.match(seen[0], /wa\.author_id <> 'author-'/);
+  assert.match(seen[1], /HAVING MAX\(COALESCE\(TRIM\(i\.website\), ''\)\) <> '' OR COUNT\(DISTINCT w\.id\) >= 3/);
 
   // Thesis groups: one file per year and subfield, cursor paging, unknown subfield skipped.
   const calls: string[] = [];

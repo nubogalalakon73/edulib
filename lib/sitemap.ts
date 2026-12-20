@@ -2,6 +2,7 @@ import { absoluteUrl } from "@/lib/seo";
 import { authors, institutions, refreshPublicReferenceWindow, repositories, sources, works } from "@/lib/data";
 import { isRecentPublication } from "@/lib/reference-policy";
 import { isSubfieldId } from "@/lib/theses";
+import { isIndexableAuthorProfile, isIndexableInstitutionProfile } from "@/lib/profile-index";
 
 /** Google accepts at most 50,000 URLs per sitemap file. */
 export const SITEMAP_MAX_URLS = 50_000;
@@ -38,12 +39,29 @@ const HUB_PATHS = new Set(["/repositories", "/skripsi", "/tesis", "/disertasi"])
 /** Static pages plus the bundled public catalogue (always available, no network). */
 export function staticSitemapEntries(): SitemapUrl[] {
   refreshPublicReferenceWindow();
+  const authorWorks = new Map<string, number>();
+  const institutionWorks = new Map<string, number>();
+  for (const work of works) {
+    for (const id of new Set(work.authorIds)) authorWorks.set(id, (authorWorks.get(id) ?? 0) + 1);
+    for (const id of new Set(work.institutionIds)) institutionWorks.set(id, (institutionWorks.get(id) ?? 0) + 1);
+  }
+  const indexableAuthors = authors.filter(author => isIndexableAuthorProfile({
+    id: author.id,
+    orcid: author.orcid,
+    affiliationCount: author.affiliationIds.length,
+    workCount: authorWorks.get(author.id) ?? 0,
+  }));
+  const indexableInstitutions = institutions.filter(institution => isIndexableInstitutionProfile({
+    id: institution.id,
+    website: institution.website,
+    workCount: institutionWorks.get(institution.id) ?? 0,
+  }));
   const paths = [
     ...STATIC_PATHS,
     ...works.map(work => `/works/${encodeURIComponent(work.id)}`),
-    ...authors.map(author => `/authors/${encodeURIComponent(author.id)}`),
+    ...indexableAuthors.map(author => `/authors/${encodeURIComponent(author.id)}`),
     ...sources.map(source => `/sources/${encodeURIComponent(source.id)}`),
-    ...institutions.map(institution => `/institutions/${encodeURIComponent(institution.id)}`),
+    ...indexableInstitutions.map(institution => `/institutions/${encodeURIComponent(institution.id)}`),
     ...repositories.map(repository => `/repositories/${encodeURIComponent(repository.slug)}`),
   ];
   return [...new Set(paths)].map(path => ({
