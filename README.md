@@ -56,13 +56,15 @@ SINTA accreditation is imported from uploaded ministry-decree Excel/CSV files (`
 
 ## Admin backend dashboard (initial version)
 
-The protected `/dashboard` page has three tabs:
+The protected `/dashboard` page has four tabs:
 
 1. **Status database & sumber** (`GET /api/admin/status`, optional `?probe=1`): database connectivity, schema migration status, catalog mode, active publication window, demo vs real counts, last sync status, per-source configuration/last-run status, metadata warnings, and freeze-time caveats. Every count includes its scope, source and update time. Source status without `probe=1` is based on configuration and stored run records, not a live check.
 2. **Impor Excel SINTA**: upload → preview → review warnings → check confirmation → import. Preview returns a 30-minute HMAC token bound to the file's SHA-256 and filename (`POST /api/admin/sinta/preview`). `POST /api/admin/sinta/import` requires that token and `confirm=1`; otherwise it returns 428/409/400. Rows with missing or suspicious fields are flagged for review, not silently dropped, and conflicting rows are never merged. Limits: 5 MB, 5,000 rows per import, 5 imports/minute per operator channel.
 3. **Laporan & provenance** (`GET /api/admin/sinta`): stored accreditations, recent import batches with inserted/updated/skipped/failed counts and failure reasons, batch ID, file hash/size, sheet, actor, duration, plus an audit trail.
 
-Import runs go to `sinta_import_runs`; preview and import actions go to `admin_audit_log` (no passwords, tokens or secrets are stored). `/api/admin/ingest` and `/api/db/migrate` remain authenticated and now also have in-memory rate limits. Member management, catalog correction, duplicate review and OAI-PMH configuration are planned for later phases.
+4. **Anggota** (`GET /api/admin/members`, `GET/PATCH /api/admin/members/[id]`): total registered accounts with active/suspended split, new accounts for the last 7/30/90/365 days (UTC, shown with scope and time), searchable list by email/name/affiliation with status and registration-period filters, profile detail with saved works/collections/search history/active session counts, and suspend/reactivate. Suspending revokes every member session and blocks login (`account_suspended`, HTTP 403); both actions are stored in `admin_audit_log` as `member.suspend` / `member.reactivate` with actor, target and reason. The `status`, `suspended_at` and `suspended_reason` member columns are added on first use by `lib/member-schema.ts`.
+
+Import runs go to `sinta_import_runs`; preview, import and member status actions go to `admin_audit_log` (no passwords, tokens or secrets are stored). `/api/admin/ingest` and `/api/db/migrate` remain authenticated and now also have in-memory rate limits. Catalog correction, duplicate review and OAI-PMH configuration are planned for later phases.
 
 ### Optional policy integration checks
 

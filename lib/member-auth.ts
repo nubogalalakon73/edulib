@@ -14,6 +14,7 @@ export interface Member {
   bio: string | null;
   orcid: string | null;
   publicProfile: boolean;
+  status: "active" | "suspended";
   createdAt: string;
 }
 
@@ -75,7 +76,7 @@ export async function createMemberAccount(
     .run();
   const row = (await db
     .prepare(
-      "SELECT id, email, name, affiliation, interests, bio, orcid, public_profile, created_at FROM members WHERE id = ?",
+      "SELECT id, email, name, affiliation, interests, bio, orcid, public_profile, status, created_at FROM members WHERE id = ?",
     )
     .bind(id)
     .first()) as Record<string, unknown> | null;
@@ -93,13 +94,16 @@ export async function authenticateMember(
   const normalized = normalizeEmail(email);
   const row = (await db
     .prepare(
-      "SELECT id, email, password_hash, name, affiliation, interests, bio, orcid, public_profile, created_at FROM members WHERE email = ?",
+      "SELECT id, email, password_hash, name, affiliation, interests, bio, orcid, public_profile, status, created_at FROM members WHERE email = ?",
     )
     .bind(normalized)
     .first()) as Record<string, unknown> | null;
   if (!row) return { ok: false, error: "invalid_credentials" };
   if (!verifyPassword(password, String(row.password_hash))) {
     return { ok: false, error: "invalid_credentials" };
+  }
+  if (String(row.status ?? "active") === "suspended") {
+    return { ok: false, error: "account_suspended" };
   }
   return { ok: true, member: rowToMember(row) };
 }
@@ -120,6 +124,7 @@ function rowToMember(row: Record<string, unknown>): Member {
     bio: row.bio ? String(row.bio) : null,
     orcid: row.orcid ? String(row.orcid) : null,
     publicProfile: Number(row.public_profile ?? 0) === 1,
+    status: String(row.status ?? "active") === "suspended" ? "suspended" : "active",
     createdAt: String(row.created_at ?? ""),
   };
 }
@@ -149,13 +154,13 @@ export async function verifyMemberSession(
   await ensureMemberColumns(db);
   const row = (await db
     .prepare(
-      "SELECT m.id, m.email, m.name, m.affiliation, m.interests, m.bio, m.orcid, m.public_profile, m.created_at, s.expires_at FROM members m JOIN member_sessions s ON s.member_id = m.id WHERE s.token = ?",
+      "SELECT m.id, m.email, m.name, m.affiliation, m.interests, m.bio, m.orcid, m.public_profile, m.status, m.created_at, s.expires_at FROM members m JOIN member_sessions s ON s.member_id = m.id WHERE s.token = ?",
     )
     .bind(token)
     .first()) as Record<string, unknown> | null;
   if (!row) return null;
   const expires = new Date(String(row.expires_at).replace(" ", "T") + "Z").getTime();
-  if (!Number.isFinite(expires) || expires <= Date.now()) {
+  if (!Number.isFinite(expires) || expires <= Date.now() || String(row.status ?? "active") === "suspended") {
     await db.prepare("DELETE FROM member_sessions WHERE token = ?").bind(token).run();
     return null;
   }

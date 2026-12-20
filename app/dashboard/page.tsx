@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     locale,
     title: "Dashboard Admin",
-    description: "Status database dan sumber, impor Excel SINTA, laporan impor, dan provenance.",
+    description: "Status database dan sumber, impor Excel SINTA, anggota, laporan impor, dan provenance.",
     path: "/dashboard",
     noIndex: true,
   });

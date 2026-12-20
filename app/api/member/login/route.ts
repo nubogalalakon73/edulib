@@ -23,7 +23,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "login_failed" }, { status: 500 });
   }
   if (!result.ok) {
-    const status = result.error === "database_unavailable" ? 503 : 401;
+    const status =
+      result.error === "database_unavailable" ? 503 : result.error === "account_suspended" ? 403 : 401;
     return NextResponse.json({ ok: false, error: result.error }, { status });
   }
   let token: string | null = null;

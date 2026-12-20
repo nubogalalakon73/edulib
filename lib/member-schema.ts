@@ -16,6 +16,9 @@ create table if not exists members (
   bio text,
   orcid text,
   public_profile integer not null default 0,
+  status text not null default 'active',
+  suspended_at text,
+  suspended_reason text,
   created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
   updated_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))
 );
@@ -24,6 +27,9 @@ alter table members add column if not exists interests text not null default '[]
 alter table members add column if not exists bio text;
 alter table members add column if not exists orcid text;
 alter table members add column if not exists public_profile integer not null default 0;
+alter table members add column if not exists status text not null default 'active';
+alter table members add column if not exists suspended_at text;
+alter table members add column if not exists suspended_reason text;
 alter table members add column if not exists created_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'));
 alter table members add column if not exists updated_at text not null default (to_char(now(), 'YYYY-MM-DD HH24:MI:SS'));
 

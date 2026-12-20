@@ -12,7 +12,9 @@ import {
   RefreshCw,
   ShieldCheck,
   Upload,
+  Users,
 } from "lucide-react";
+import { AdminMembersPanel } from "@/components/admin-members-panel";
 
 function adminErrorMessage(code: string | undefined, status: number, fallback?: string): string {
   if (code === "unauthorized") return "Sesi tidak valid atau sudah berakhir. Silakan masuk lagi.";
@@ -278,6 +280,7 @@ const TOTAL_LABELS: Array<{ key: keyof NonNullable<StatusResponse["catalog"]>["t
 const TABS = [
   { id: "status", label: "Status database & sumber", icon: Database },
   { id: "sinta", label: "Impor Excel SINTA", icon: FileSpreadsheet },
+  { id: "anggota", label: "Anggota", icon: Users },
   { id: "riwayat", label: "Laporan & provenance", icon: History },
 ] as const;
 
@@ -437,8 +440,9 @@ export function AdminSintaDashboard() {
               Dashboard Backend EDULIB
             </h1>
             <p className="mt-3 max-w-3xl text-[15px] leading-7 text-charcoal">
-              Status database dan sumber, impor Excel akreditasi jurnal SINTA, laporan hasil impor,
-              dan jejak provenance. Setiap angka mengikuti cakupan dan waktu pembaruannya.
+              Status database dan sumber, impor Excel akreditasi jurnal SINTA, anggota terdaftar,
+              laporan hasil impor, dan jejak provenance. Setiap angka mengikuti cakupan dan waktu
+              pembaruannya.
             </p>
           </div>
           <button type="button" onClick={handleSignOut} className="btn btn-outline btn-sm">
@@ -922,6 +926,12 @@ export function AdminSintaDashboard() {
           </section>
         ) : null}
 
+        {tab === "anggota" ? (
+          <section className="mt-6" role="tabpanel">
+            <AdminMembersPanel />
+          </section>
+        ) : null}
+
         {tab === "riwayat" ? (
           <section className="mt-6 space-y-6" role="tabpanel">
             {summaryError ? (
@@ -994,8 +1004,8 @@ export function AdminSintaDashboard() {
                 Jejak audit tindakan admin
               </h2>
               <p className="mt-1 text-[12px] text-muted">
-                Mencatat pratinjau, impor, dan kegagalannya. Token, kata sandi, dan secret tidak
-                disimpan dalam log.
+                Mencatat pratinjau, impor, aksi anggota (tangguhkan/aktifkan kembali), dan
+                kegagalannya. Token, kata sandi, dan secret tidak disimpan dalam log.
               </p>
               {summary?.recentAudit && summary.recentAudit.length > 0 ? (
                 <div className="mt-4 overflow-x-auto">
