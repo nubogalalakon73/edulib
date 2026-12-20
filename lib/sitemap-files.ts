@@ -6,6 +6,7 @@ import type { Fetcher } from "@/lib/providers/openalex-theses";
 import {
   DB_SITEMAP_ENTITIES,
   dbChunkCount,
+  sitemapErrorReason,
   staticSitemapEntries,
   type SitemapFile,
   type SitemapUrl,
@@ -28,20 +29,24 @@ export interface SitemapListing {
   files: SitemapFile[];
   /** True when a part could not be read; the index is then cached briefly. */
   partial: boolean;
+  /** Safe reasons for the parts left out, written as XML comments. */
+  notes: string[];
 }
 
 /** Every sitemap file, in index order. Parts that fail are left out, not faked. */
 export async function listSitemapFiles(sources: SitemapSources): Promise<SitemapListing> {
   const files: SitemapFile[] = [{ kind: "pages" }];
   let partial = false;
+  const notes: string[] = [];
 
   if (sources.catalogDb) {
     for (const entity of DB_SITEMAP_ENTITIES) {
       try {
         const chunks = dbChunkCount(await countDbSitemapEntity(sources.catalogDb, entity));
         for (let chunk = 1; chunk <= chunks; chunk++) files.push({ kind: "db", entity, chunk });
-      } catch {
+      } catch (error) {
         partial = true;
+        notes.push(`${entity} left out: ${sitemapErrorReason(error)}`);
       }
     }
   }
@@ -49,8 +54,9 @@ export async function listSitemapFiles(sources: SitemapSources): Promise<Sitemap
   if (sources.db) {
     try {
       if ((await sintaIssns(sources.db)).length > 0) files.push({ kind: "journals" });
-    } catch {
+    } catch (error) {
       partial = true;
+      notes.push(`journals left out: ${sitemapErrorReason(error)}`);
     }
   }
 
@@ -58,11 +64,13 @@ export async function listSitemapFiles(sources: SitemapSources): Promise<Sitemap
     for (const group of await thesisSitemapGroups(sources.fetcher, sources.now)) {
       files.push({ kind: "theses", year: group.year, subfield: group.subfield });
     }
-  } catch {
+  } catch (error) {
     partial = true;
+    notes.push(`theses left out: ${sitemapErrorReason(error)}`);
   }
 
-  return { files, partial };
+  if (notes.length) console.error("[sitemap] partial index:", notes.join("; "));
+  return { files, partial, notes };
 }
 
 /** URLs of one file, or null when the file does not exist (404). Errors propagate (503). */

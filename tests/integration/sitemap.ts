@@ -9,6 +9,7 @@ import {
   parseSitemapFile,
   sitemapFileName,
   sitemapFileUrl,
+  sitemapErrorReason,
   sitemapIndexXml,
   staticSitemapEntries,
   urlsetXml,
@@ -40,23 +41,33 @@ function mockOpenAlex(calls: string[]): Fetcher {
     assert.match(filter, /authorships\.institutions\.country_code:ID/);
     if (url.searchParams.get("group_by")) {
       assert.equal(url.searchParams.get("group_by"), "primary_topic.subfield.id");
-      if (!filter.includes("publication_year:2025")) return json({ meta: { count: 0, next_cursor: null }, group_by: [] });
-      if (cursor === "*") return json({ meta: { count: 30000, next_cursor: "g2" }, group_by: [
-        { key: "https://openalex.org/subfields/3304", count: 4000 },
-        { key: "unknown", count: 3 },
-      ] });
-      if (cursor === "g2") return json({ meta: { count: 30000, next_cursor: "g3" }, group_by: [{ key: "https://openalex.org/subfields/1402", count: 900 }] });
-      return json({ meta: { count: 30000, next_cursor: null }, group_by: [] });
+      if (filter.includes("publication_year:2025")) {
+        assert.equal(cursor, null, "first request matches the search facets: no cursor");
+        return json({ meta: { count: 30000 }, group_by: [
+          { key: "https://openalex.org/subfields/3304", count: 4000 },
+          { key: "unknown", count: 3 },
+          { key: "https://openalex.org/subfields/1402", count: 900 },
+        ] });
+      }
+      if (filter.includes("publication_year:2024")) {
+        // 2024 reaches the 200-group cap, so cursor pages add the rest; a failing cursor keeps the first page.
+        if (cursor === null) return json({ meta: { count: 20000 }, group_by: Array.from({ length: 200 }, (_, i) => ({ key: `https://openalex.org/subfields/${2000 + i}`, count: 5 })) });
+        if (cursor === "*") return json({ meta: { count: 20000, next_cursor: "c2" }, group_by: [{ key: "https://openalex.org/subfields/2000", count: 5 }, { key: "https://openalex.org/subfields/3999", count: 2 }] });
+        return json({}, 500);
+      }
+      return json({ meta: { count: 0 }, group_by: [] });
     }
     assert.match(filter, /primary_topic\.subfield\.id:3304/);
     assert.match(filter, /publication_year:2025/);
-    assert.equal(url.searchParams.get("select"), "id,updated_date");
-    if (cursor === "*") return json({ meta: { count: 3, next_cursor: "w2" }, results: [
-      { id: "https://openalex.org/W4410000001", updated_date: "2026-11-02T10:00:00.000000" },
-      { id: "https://openalex.org/W4410000002", updated_date: "2026-11-03T10:00:00.000000" },
+    assert.equal(url.searchParams.get("select"), "id");
+    assert.equal(cursor, null, "page-based paging like the search pages");
+    const page = url.searchParams.get("page");
+    if (page === "1") return json({ meta: { count: 250 }, results: [
+      { id: "https://openalex.org/W4410000001" },
+      { id: "https://openalex.org/W4410000002" },
     ] });
-    if (cursor === "w2") return json({ meta: { count: 3, next_cursor: "w3" }, results: [{ id: "https://openalex.org/W4410000003" }, { id: "not-an-id" }] });
-    return json({ meta: { count: 3, next_cursor: null }, results: [] });
+    if (page === "2") return json({ meta: { count: 250 }, results: [{ id: "https://openalex.org/W4410000003" }, { id: "not-an-id" }] });
+    throw new Error(`unexpected page ${page}`);
   };
 }
 
@@ -120,8 +131,12 @@ async function main() {
   const calls: string[] = [];
   const fetcher = mockOpenAlex(calls);
   const groups = await thesisSitemapGroups(fetcher, NOW);
-  assert.deepEqual(groups, [{ year: "2025", subfield: "3304", count: 4000 }, { year: "2025", subfield: "1402", count: 900 }]);
-  assert.equal(calls.filter(c => c.includes("group_by")).length, 4 + 3, "5 years, 2025 walks three cursor pages");
+  const g2025 = groups.filter(g => g.year === "2025");
+  assert.deepEqual(g2025, [{ year: "2025", subfield: "3304", count: 4000 }, { year: "2025", subfield: "1402", count: 900 }]);
+  const g2024 = groups.filter(g => g.year === "2024");
+  assert.equal(g2024.length, 201, "200 from the first request plus one new subfield from the cursor page, no duplicates");
+  assert.ok(g2024.some(g => g.subfield === "3999"));
+  assert.equal(calls.filter(c => c.includes("group_by") && !c.includes("cursor")).length, 5, "one facet-style request per year");
 
   const urls = await thesisSitemapUrls("2025", "3304", fetcher, NOW);
   assert.deepEqual(urls.map(u => u.loc), [
@@ -129,7 +144,7 @@ async function main() {
     "https://edulib.cc/skripsi/W4410000002",
     "https://edulib.cc/skripsi/W4410000003",
   ]);
-  assert.equal(urls[0].lastmod, "2026-11-02");
+  assert.equal(calls.filter(c => /[?&]page=/.test(c)).length, 2, "two pages for 250 titles");
 
   // An ignored filter (whole index returned) is an error, never a giant sitemap.
   const ignoring: Fetcher = async () => json({ meta: { count: 300_000_000, next_cursor: "x" }, results: [{ id: "https://openalex.org/W1234567" }] });
@@ -147,10 +162,11 @@ async function main() {
   const sources = { db, catalogDb: db, fetcher, now: NOW };
   const listing = await listSitemapFiles(sources);
   assert.equal(listing.partial, false);
-  assert.deepEqual(listing.files.map(sitemapFileName), [
+  assert.deepEqual(listing.files.map(sitemapFileName).slice(0, 8), [
     "pages.xml", "works-1.xml", "works-2.xml", "authors-1.xml", "institutions-1.xml", "journals.xml",
     "theses-2025-3304.xml", "theses-2025-1402.xml",
   ]);
+  assert.equal(listing.files.filter(f => f.kind === "theses" && f.year === "2024").length, 201);
   const works2 = await sitemapFileUrls({ kind: "db", entity: "works", chunk: 2 }, sources);
   assert.equal(works2?.[0].loc, `https://edulib.cc/works/works-${DB_SITEMAP_CHUNK}`);
   assert.equal(await sitemapFileUrls({ kind: "db", entity: "works", chunk: 3 }, sources), null, "past the last chunk is a 404");
@@ -161,6 +177,9 @@ async function main() {
   const noDb = await listSitemapFiles({ db: null, catalogDb: null, fetcher: failing, now: NOW });
   assert.deepEqual(noDb.files.map(sitemapFileName), ["pages.xml"]);
   assert.equal(noDb.partial, true);
+  assert.match(noDb.notes[0], /^theses left out: Error: OpenAlex HTTP 500$/);
+  assert.match(sitemapIndexXml(["https://edulib.cc/sitemaps/pages.xml"], ["theses left out: x -- y"]), /<!-- theses left out: x - - y -->\n<sitemapindex/);
+  assert.equal(sitemapErrorReason(new Error("bad https://api.openalex.org/works?api_key=secret")), "Error: bad [url]");
   await assert.rejects(sitemapFileUrls({ kind: "theses", year: "2025", subfield: "3304" }, { db: null, catalogDb: null, fetcher: failing, now: NOW }));
 
   console.log("Sitemap: index, static pages, database chunks, Sinta journals and thesis files per year and subfield passed");

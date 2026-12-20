@@ -1,5 +1,5 @@
 import { defaultSitemapSources, sitemapFileUrls } from "@/lib/sitemap-files";
-import { parseSitemapFile, unavailableResponse, urlsetXml, xmlResponse } from "@/lib/sitemap";
+import { parseSitemapFile, sitemapErrorReason, unavailableResponse, urlsetXml, xmlResponse } from "@/lib/sitemap";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -12,8 +12,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
     const urls = await sitemapFileUrls(file, await defaultSitemapSources());
     if (!urls) return new Response("Not found", { status: 404 });
     return xmlResponse(urlsetXml(urls));
-  } catch {
+  } catch (error) {
     // Never serve an empty sitemap when an upstream fails: search engines retry a 503.
-    return unavailableResponse();
+    const reason = sitemapErrorReason(error);
+    console.error(`[sitemap] ${name} unavailable:`, reason);
+    return unavailableResponse(reason);
   }
 }

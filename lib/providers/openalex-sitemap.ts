@@ -1,11 +1,13 @@
 import { getReferenceWindow } from "@/lib/reference-policy";
 import { absoluteUrl } from "@/lib/seo";
-import { SITEMAP_CACHE_SECONDS, SITEMAP_MAX_URLS, type SitemapUrl } from "@/lib/sitemap";
+import { SITEMAP_CACHE_SECONDS, type SitemapUrl } from "@/lib/sitemap";
 import { isSubfieldId, isThesisId, thesisFilter, THESES_SANITY_MAX_TOTAL } from "@/lib/theses";
 import { getJson, type Fetcher } from "./openalex-theses";
 
 const PER_PAGE = 200;
-const MAX_PAGES = Math.ceil(SITEMAP_MAX_URLS / PER_PAGE);
+/** Page-based paging reaches the first 10,000 results of a query. */
+const MAX_PAGES = 50;
+const GROUP_CAP = 200;
 /** OpenAlex accepts up to 100 OR values in one filter; 50 keeps URLs short. */
 const ISSN_BATCH = 50;
 
@@ -17,7 +19,7 @@ export interface ThesisSitemapGroup {
 
 interface OpenAlexPage {
   meta?: { count?: number; next_cursor?: string | null };
-  results?: Array<{ id?: string; updated_date?: string; issn?: string[] | null }>;
+  results?: Array<{ id?: string; issn?: string[] | null }>;
   group_by?: Array<{ key?: string; count?: number }>;
 }
 
@@ -33,7 +35,10 @@ function shortId(value: string | undefined): string {
 
 /**
  * One sitemap file per publication year and OpenAlex subfield keeps every file
- * far below 50,000 URLs (the largest group is a few thousand titles).
+ * far below 50,000 URLs (the largest group is a few thousand titles). The first
+ * request is the same group_by the search facets use; cursor pages are only
+ * tried for years that reach OpenAlex's 200-group cap, and a failure there
+ * keeps the groups already found.
  */
 export async function thesisSitemapGroups(
   fetcher: Fetcher = fetch,
@@ -41,30 +46,39 @@ export async function thesisSitemapGroups(
 ): Promise<ThesisSitemapGroup[]> {
   const { fromYear, toYear } = getReferenceWindow(now);
   const groups: ThesisSitemapGroup[] = [];
+  const add = (year: string, data: OpenAlexPage) => {
+    for (const group of data.group_by ?? []) {
+      const subfield = (group.key ?? "").replace(/^https?:\/\/openalex\.org\/subfields\//i, "");
+      if (isSubfieldId(subfield) && typeof group.count === "number" && group.count > 0 && !groups.some(g => g.year === year && g.subfield === subfield)) {
+        groups.push({ year, subfield, count: group.count });
+      }
+    }
+  };
   for (let y = toYear; y >= fromYear; y--) {
     const year = String(y);
-    let cursor: string | null = "*";
-    for (let page = 0; cursor && page < 10; page++) {
-      const usp = new URLSearchParams({
-        filter: thesisFilter({ years: [year] }, now),
-        group_by: "primary_topic.subfield.id",
-        "per-page": String(PER_PAGE),
-        cursor,
-      });
-      const data = guard((await getJson(`/works?${usp}`, fetcher, SITEMAP_CACHE_SECONDS)) as OpenAlexPage);
-      for (const group of data.group_by ?? []) {
-        const subfield = (group.key ?? "").replace(/^https?:\/\/openalex\.org\/subfields\//i, "");
-        if (isSubfieldId(subfield) && typeof group.count === "number" && group.count > 0) {
-          groups.push({ year, subfield, count: group.count });
-        }
+    const filter = thesisFilter({ years: [year] }, now);
+    const firstPage = guard((await getJson(`/works?${new URLSearchParams({ filter, group_by: "primary_topic.subfield.id" })}`, fetcher, SITEMAP_CACHE_SECONDS)) as OpenAlexPage);
+    add(year, firstPage);
+    if ((firstPage.group_by?.length ?? 0) < GROUP_CAP) continue;
+    try {
+      let cursor: string | null = "*";
+      for (let page = 0; cursor && page < 10; page++) {
+        const usp = new URLSearchParams({ filter, group_by: "primary_topic.subfield.id", "per-page": String(GROUP_CAP), cursor });
+        const data = guard((await getJson(`/works?${usp}`, fetcher, SITEMAP_CACHE_SECONDS)) as OpenAlexPage);
+        add(year, data);
+        cursor = data.group_by?.length ? data.meta?.next_cursor ?? null : null;
       }
-      cursor = data.group_by?.length ? data.meta?.next_cursor ?? null : null;
+    } catch {
+      // The groups from the first request still cover nearly every title.
     }
   }
   return groups;
 }
 
-/** Detail-page URLs for one year and subfield, walked with OpenAlex cursor paging. */
+/**
+ * Detail-page URLs for one year and subfield, with the same page-based paging
+ * the search pages use (OpenAlex serves up to 10,000 results this way).
+ */
 export async function thesisSitemapUrls(
   year: string,
   subfield: string,
@@ -72,21 +86,17 @@ export async function thesisSitemapUrls(
   now: Date = new Date(),
 ): Promise<SitemapUrl[]> {
   const urls: SitemapUrl[] = [];
-  let cursor: string | null = "*";
-  for (let page = 0; cursor && page < MAX_PAGES; page++) {
-    const usp = new URLSearchParams({
-      filter: thesisFilter({ years: [year], subfield }, now),
-      select: "id,updated_date",
-      "per-page": String(PER_PAGE),
-      cursor,
-    });
+  const filter = thesisFilter({ years: [year], subfield }, now);
+  let pages = 1;
+  for (let page = 1; page <= pages && page <= MAX_PAGES; page++) {
+    const usp = new URLSearchParams({ filter, select: "id", "per-page": String(PER_PAGE), page: String(page) });
     const data = guard((await getJson(`/works?${usp}`, fetcher, SITEMAP_CACHE_SECONDS)) as OpenAlexPage);
+    if (page === 1) pages = Math.ceil((data.meta?.count ?? 0) / PER_PAGE);
     for (const item of data.results ?? []) {
       const id = shortId(item.id);
-      if (!isThesisId(id)) continue;
-      urls.push({ loc: absoluteUrl(`/skripsi/${id}`), lastmod: item.updated_date?.slice(0, 10), changefreq: "monthly", priority: 0.5 });
+      if (isThesisId(id)) urls.push({ loc: absoluteUrl(`/skripsi/${id}`), changefreq: "monthly", priority: 0.5 });
     }
-    cursor = data.results?.length ? data.meta?.next_cursor ?? null : null;
+    if (!data.results?.length) break;
   }
   return urls;
 }
