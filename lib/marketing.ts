@@ -164,6 +164,7 @@ export function cumlaudeReferralUrl(placement: SponsorPlacement, creative?: Spon
 
 /** Fixed Cumlaude info pages linked from EDULIB's footer and contact page. */
 export const CUMLAUDE_INFO_PAGES = {
+  home: "/",
   about: "/tentang",
   contact: "/kontak",
 } as const;
