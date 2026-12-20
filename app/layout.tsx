@@ -23,6 +23,9 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: t.meta.description,
     applicationName: SITE_NAME,
+    verification: {
+      google: "G_-JYahZR8Xo6tMvYuZwCR0tUMajRoxFWvl7H1_l0gE",
+    },
     alternates: {
       canonical: `${SITE_URL}/`,
       languages: languageAlternates("/"),
