@@ -118,18 +118,22 @@ export async function getMemberSummary(db: DbClient): Promise<MemberSummary> {
   };
 }
 
-export async function listMembers(
-  db: DbClient,
-  input: { q?: string; status?: "all" | MemberStatus; period?: MemberPeriod; page?: number; pageSize?: number },
-): Promise<MemberListResult> {
-  await ensureMemberTables(db);
+interface MemberFilterInput {
+  q?: string;
+  status?: "all" | MemberStatus;
+  period?: MemberPeriod;
+}
+
+function buildMemberFilter(input: MemberFilterInput): {
+  where: string;
+  bindings: unknown[];
+  q: string;
+  status: "all" | MemberStatus;
+  period: MemberPeriod;
+} {
   const q = (input.q ?? "").trim().slice(0, 120);
   const status = input.status === "active" || input.status === "suspended" ? input.status : "all";
-  const period: MemberPeriod =
-    input.period && input.period in PERIOD_DAYS ? input.period : input.period === "all" ? "all" : "all";
-  const page = Math.max(1, Math.trunc(input.page ?? 1) || 1);
-  const pageSize = Math.min(Math.max(Math.trunc(input.pageSize ?? 20) || 20, 1), 50);
-
+  const period: MemberPeriod = input.period && input.period in PERIOD_DAYS ? input.period : "all";
   const clauses: string[] = [];
   const bindings: unknown[] = [];
   if (q) {
@@ -147,11 +151,27 @@ export async function listMembers(
     clauses.push("created_at >= ?");
     bindings.push(threshold);
   }
-  const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
+  return {
+    where: clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "",
+    bindings,
+    q,
+    status,
+    period,
+  };
+}
+
+export async function listMembers(
+  db: DbClient,
+  input: MemberFilterInput & { page?: number; pageSize?: number },
+): Promise<MemberListResult> {
+  await ensureMemberTables(db);
+  const filter = buildMemberFilter(input);
+  const page = Math.max(1, Math.trunc(input.page ?? 1) || 1);
+  const pageSize = Math.min(Math.max(Math.trunc(input.pageSize ?? 20) || 20, 1), 50);
 
   const totalRow = (await db
-    .prepare(`SELECT count(*) AS total FROM members ${where}`)
-    .bind(...bindings)
+    .prepare(`SELECT count(*) AS total FROM members ${filter.where}`)
+    .bind(...filter.bindings)
     .first()) as Record<string, unknown> | null;
   const total = toInt(totalRow?.total);
 
@@ -159,14 +179,45 @@ export async function listMembers(
   const result = await db
     .prepare(
       `SELECT id, email, name, affiliation, orcid, public_profile, status, suspended_at, suspended_reason, created_at, updated_at
-       FROM members ${where}
+       FROM members ${filter.where}
        ORDER BY created_at DESC, id DESC
        LIMIT ? OFFSET ?`,
     )
-    .bind(...bindings, pageSize, offset)
+    .bind(...filter.bindings, pageSize, offset)
     .all();
   const rows = ((result.results ?? []) as Array<Record<string, unknown>>).map(rowToMember);
   return { rows, total, page, pageSize, hasMore: offset + rows.length < total };
+}
+
+export interface MemberExportResult {
+  rows: MemberListRow[];
+  total: number;
+  generatedAt: string;
+  filters: { q: string; status: "all" | MemberStatus; period: MemberPeriod };
+}
+
+/** Every member that matches the current filters, without pagination, for admin export. */
+export async function listMembersForExport(db: DbClient, input: MemberFilterInput): Promise<MemberExportResult> {
+  await ensureMemberTables(db);
+  const filter = buildMemberFilter(input);
+  const result = await db
+    .prepare(
+      `SELECT id, email, name, affiliation, orcid, public_profile, status, suspended_at, suspended_reason, created_at, updated_at
+       FROM members ${filter.where}
+       ORDER BY created_at DESC, id DESC`,
+    )
+    .bind(...filter.bindings)
+    .all();
+  const rows = ((result.results ?? []) as Array<Record<string, unknown>>).map(rowToMember);
+  const generated = (await db
+    .prepare("SELECT to_char(now() at time zone 'utc', 'YYYY-MM-DD HH24:MI:SS') AS now_utc")
+    .first()) as Record<string, unknown> | null;
+  return {
+    rows,
+    total: rows.length,
+    generatedAt: String(generated?.now_utc ?? new Date().toISOString().slice(0, 19).replace("T", " ")),
+    filters: { q: filter.q, status: filter.status, period: filter.period },
+  };
 }
 
 export async function getMemberDetail(db: DbClient, id: string): Promise<MemberDetail | null> {
