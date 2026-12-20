@@ -17,6 +17,7 @@ import { getSourceDetailFromDb } from "@/lib/db/search";
 import { getDb } from "@/lib/db";
 import { getSintaAccreditationForIssn } from "@/lib/db/sinta";
 import { getSourceMetrics } from "@/lib/queries";
+import { getReferenceWindow } from "@/lib/reference-policy";
 import { pageMetadata } from "@/lib/seo";
 import type { SearchParams } from "@/lib/types";
 
@@ -164,7 +165,11 @@ export default async function SourceDetailPage({ params, searchParams }: SourceP
                 {t.sourceDetail.publicationRecords}
               </h2>
               <p className="mt-1 text-sm text-muted">
-                {format(t.sourceDetail.publicationCountLabel, { count: totalWorks })}
+                {source.provenance.provider === "openalex"
+                  ? locale === "id"
+                    ? `${totalWorks} publikasi ${getReferenceWindow().label} di indeks OpenAlex (bukan jumlah record tersimpan di EDULIB)`
+                    : `${totalWorks} publications for ${getReferenceWindow().label} in the OpenAlex index (not records stored in EDULIB)`
+                  : format(t.sourceDetail.publicationCountLabel, { count: totalWorks })}
               </p>
             </div>
             <div className="mt-5">

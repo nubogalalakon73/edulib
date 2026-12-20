@@ -110,8 +110,11 @@ export default async function RepositoriesPage({ searchParams }: RepositoriesPag
                 </p>
                 <p className="mt-1.5 max-w-xl text-[11px] leading-4 text-muted">
                   {locale === "id"
-                    ? `Angka dan filter jumlah hanya mencakup metadata ${getReferenceWindow().label}. Sumber: OpenAlex atau katalog Supabase, sesuai provenance. OAI-PMH tetap belum diverifikasi.`
-                    : `Counts and size filters cover ${getReferenceWindow().label} metadata only. Sources: OpenAlex or Supabase, as recorded in provenance. OAI-PMH remains unverified.`}
+                    ? `Jumlah repositori mengikuti sumber direktori (direktori OpenAlex untuk repositori Indonesia, atau katalog Supabase). Angka publikasi tiap repositori dan filter jumlah hanya mencakup publikasi ${getReferenceWindow().label}. OAI-PMH tetap belum diverifikasi.`
+                    : `The repository total follows its directory source (the OpenAlex directory for Indonesian repositories, or the Supabase catalogue). Each repository's publication count and the size filters cover ${getReferenceWindow().label} publications only. OAI-PMH remains unverified.`}{" "}
+                  <Link href="/about" className="font-medium text-orange-hover underline underline-offset-2">
+                    {locale === "id" ? "Lihat angka cakupan terverifikasi" : "See verified coverage figures"}
+                  </Link>
                 </p>
               </div>
               <SortSelect
