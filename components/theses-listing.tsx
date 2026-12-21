@@ -1,11 +1,14 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { ChevronDown, CloudOff, Search, SearchX, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, CloudOff, ExternalLink, Search, SearchX, SlidersHorizontal } from "lucide-react";
 import { FiltersAutoOpen } from "@/components/filters-auto-open";
 import { Pagination } from "@/components/pagination";
 import { SponsoredBanner } from "@/components/sponsored-banner";
 import { ThesisCard } from "@/components/thesis-card";
 import { getI18n, format } from "@/lib/i18n";
+import { campusPath } from "@/lib/campus-theses";
+import { campusDirectoryCopy } from "@/lib/campus-theses-copy";
+import { campusThesisDirectory } from "@/lib/providers/openalex-campus";
 import { pickCreative } from "@/lib/marketing";
 import { searchTheses } from "@/lib/providers/openalex-theses";
 import { compactHref } from "@/lib/queries";
@@ -60,6 +63,15 @@ export async function ThesesListing({ params, basePath }: { params: SearchParams
   const state = { q: result.q || undefined, year: selectedYear, kampus, jurusan };
   const activeFilterCount = (kampus ? 1 : 0) + (selectedYear ? 1 : 0) + (jurusan ? 1 : 0);
   const creative = pickCreative("theses", { query: [degree, result.q].filter(Boolean).join(" ") });
+  const campusDirectoryEntries = await campusThesisDirectory();
+  const campusPageByLabel = new Map<string, string>();
+  if (Array.isArray(campusDirectoryEntries)) {
+    for (const entry of campusDirectoryEntries) {
+      campusPageByLabel.set(entry.campusName.trim().toLowerCase(), entry.slug);
+      if (entry.repositoryName) campusPageByLabel.set(entry.repositoryName.trim().toLowerCase(), entry.slug);
+    }
+  }
+  const campusDirectoryLabel = campusDirectoryCopy(locale).title;
   const title = degree === "tesis" ? t.theses.tesisTitle : degree === "disertasi" ? t.theses.disertasiTitle : t.theses.title;
   const description =
     degree === "tesis" ? t.theses.tesisDescription : degree === "disertasi" ? t.theses.disertasiDescription : t.theses.description;
@@ -145,16 +157,38 @@ export async function ThesesListing({ params, basePath }: { params: SearchParams
                     <h2 className="text-[12px] font-bold uppercase tracking-[0.08em] text-muted font-heading">{t.theses.filterCampus}</h2>
                     <ul className="mt-2 space-y-0.5">
                       <FacetLink href={compactHref(basePath, { ...state, kampus: undefined })} active={!kampus} label={t.theses.allCampuses} />
-                      {result.campuses.map((campus) => (
-                        <FacetLink
-                          key={campus.id}
-                          href={compactHref(basePath, { ...state, kampus: campus.id })}
-                          active={kampus === campus.id}
-                          label={campus.label}
-                          count={campus.count}
-                        />
-                      ))}
+                      {result.campuses.map((campus) => {
+                        const campusPageSlug = campusPageByLabel.get(campus.label.trim().toLowerCase());
+                        return (
+                          <li key={campus.id} className="flex items-center gap-2">
+                            <Link
+                              href={compactHref(basePath, { ...state, kampus: campus.id })}
+                              aria-current={kampus === campus.id ? "true" : undefined}
+                              className={`flex min-w-0 flex-1 items-start justify-between gap-3 rounded-md px-2 py-1.5 text-[13px] leading-5 transition-colors ${
+                                kampus === campus.id ? "bg-soft font-semibold text-ink" : "text-charcoal hover:text-orange-hover"
+                              }`}
+                            >
+                              <span className="min-w-0">{campus.label}</span>
+                              {typeof campus.count === "number" ? (
+                                <span className="shrink-0 tabular-nums text-[12px] text-muted">{campus.count.toLocaleString("id-ID")}</span>
+                              ) : null}
+                            </Link>
+                            {campusPageSlug ? (
+                              <Link
+                                href={campusPath(campusPageSlug)}
+                                className="shrink-0 text-muted transition-colors hover:text-orange-hover"
+                                aria-label={campusDirectoryCopy(locale).viewCampus}
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                              </Link>
+                            ) : null}
+                          </li>
+                        );
+                      })}
                     </ul>
+                    <Link href="/skripsi/kampus" className="mt-2 inline-block text-[12px] font-medium text-orange-hover hover:text-orange">
+                      {campusDirectoryLabel}
+                    </Link>
                   </div>
                 ) : null}
 

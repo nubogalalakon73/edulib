@@ -3,6 +3,7 @@ import { PageSponsor } from "@/components/page-sponsor";
 import Link from "next/link";
 import { Wordmark } from "@/components/logo";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { campusDirectoryCopy } from "@/lib/campus-theses-copy";
 import type { Dictionary } from "@/lib/dictionaries";
 import { cumlaudeInfoUrl } from "@/lib/marketing";
 import type { Locale } from "@/lib/types";
@@ -48,12 +49,14 @@ export function footerLinkGroups(t: Dictionary): FooterLinkGroup[] {
 }
 
 export function SiteFooter({ locale, t }: SiteFooterProps) {
+  const campusDirectoryLabel = campusDirectoryCopy(locale).title;
   const exploreLinks = [
     { href: "/search?type=works", label: t.nav.works },
     { href: "/search?type=authors", label: t.nav.authors },
     { href: "/search?type=sources", label: t.nav.sources },
     { href: "/search?type=institutions", label: t.nav.institutions },
     { href: "/repositories", label: t.nav.repositories },
+    { href: "/skripsi/kampus", label: campusDirectoryLabel },
   ];
   const linkGroups = footerLinkGroups(t);
 
