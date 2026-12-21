@@ -89,6 +89,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const rawCategory = (Array.isArray(params.type) ? params.type[0] : params.type) ?? "works";
   const category = resolveCategory(rawCategory);
 
+  if (rawCategory === "theses") {
+    redirect(compactHref("/skripsi", { q: q || undefined }));
+  }
   if (category === "repositories") {
     redirect(compactHref("/repositories", { q: q || undefined }));
   }
