@@ -27,7 +27,8 @@ export type SitemapFile =
   | { kind: "pages" }
   | { kind: "journals" }
   | { kind: "db"; entity: DbSitemapEntity; chunk: number }
-  | { kind: "theses"; year: string; subfield: string };
+  | { kind: "theses"; year: string; subfield: string }
+  | { kind: "campuses" };
 
 export const STATIC_PATHS = [
   "/", "/about", "/repositories", "/skripsi", "/tesis", "/disertasi",
@@ -94,6 +95,8 @@ export function urlsetXml(urls: readonly SitemapUrl[]): string {
     if (isDate(url.lastmod)) parts.push(`<lastmod>${url.lastmod}</lastmod>`);
     if (url.changefreq) parts.push(`<changefreq>${url.changefreq}</changefreq>`);
     if (typeof url.priority === "number") parts.push(`<priority>${url.priority.toFixed(1)}</priority>`);
+    if (url.changefreq) parts.push(`<changefreq>${url.changefreq}</changefreq>`);
+    if (typeof url.priority === "number") parts.push(`<priority>${url.priority.toFixed(1)}</priority>`);
     rows.push(`<url>${parts.join("")}</url>`);
   }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</urlset>\n`;
@@ -111,6 +114,7 @@ export function sitemapFileName(file: SitemapFile): string {
     case "journals": return "journals.xml";
     case "db": return `${file.entity}-${file.chunk}.xml`;
     case "theses": return `theses-${file.year}-${file.subfield}.xml`;
+    case "campuses": return "campuses.xml";
   }
 }
 
@@ -122,6 +126,7 @@ export function sitemapFileUrl(file: SitemapFile): string {
 export function parseSitemapFile(name: string, now: Date = new Date()): SitemapFile | null {
   if (name === "pages.xml") return { kind: "pages" };
   if (name === "journals.xml") return { kind: "journals" };
+  if (name === "campuses.xml") return { kind: "campuses" };
   const db = name.match(/^(works|authors|sources|institutions)-([1-9]\d{0,3})\.xml$/);
   if (db) return { kind: "db", entity: db[1] as DbSitemapEntity, chunk: Number(db[2]) };
   const thesis = name.match(/^theses-(\d{4})-(\d{4})\.xml$/);
@@ -149,6 +154,13 @@ export function xmlResponse(body: string, cacheSeconds: number = SITEMAP_CACHE_S
 export function sitemapErrorReason(error: unknown): string {
   const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
   return raw.replace(/https?:\/\/\S+/g, "[url]").replace(/(api_key|mailto)=\S+/gi, "$1=[hidden]").replace(/[<>&-]{2,}/g, " ").slice(0, 160);
+}
+
+export function unavailableResponse(reason?: string): Response {
+  return new Response(reason ? `Sitemap temporarily unavailable (${reason})` : "Sitemap temporarily unavailable", {
+    status: 200,
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "3600", "Cache-Control": "no-store" },
+  });
 }
 
 export function unavailableResponse(reason?: string): Response {

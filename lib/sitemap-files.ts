@@ -1,6 +1,8 @@
 import { getCatalogMode } from "@/lib/catalog-mode";
 import { getDb, type DbClient } from "@/lib/db";
 import { countDbSitemapEntity, dbSitemapUrls, sintaIssns } from "@/lib/db/sitemap";
+import { campusSitemapEntries } from "@/lib/campus-theses";
+import { campusThesisSitemapGroups } from "@/lib/providers/openalex-campus";
 import { journalSitemapUrls, thesisSitemapGroups, thesisSitemapUrls } from "@/lib/providers/openalex-sitemap";
 import type { Fetcher } from "@/lib/providers/openalex-theses";
 import {
@@ -69,6 +71,14 @@ export async function listSitemapFiles(sources: SitemapSources): Promise<Sitemap
     notes.push(`theses left out: ${sitemapErrorReason(error)}`);
   }
 
+  try {
+    // One file, only campuses with enough theses in the window (see CAMPUS_THESES_MIN_FOR_INDEX).
+    if ((await campusThesisSitemapGroups(sources.fetcher, sources.now)).length > 0) files.push({ kind: "campuses" });
+  } catch (error) {
+    partial = true;
+    notes.push(`campuses left out: ${sitemapErrorReason(error)}`);
+  }
+
   if (notes.length) console.error("[sitemap] partial index:", notes.join("; "));
   return { files, partial, notes };
 }
@@ -90,6 +100,10 @@ export async function sitemapFileUrls(file: SitemapFile, sources: SitemapSources
     }
     case "theses": {
       const urls = await thesisSitemapUrls(file.year, file.subfield, sources.fetcher, sources.now);
+      return urls.length ? urls : null;
+    }
+    case "campuses": {
+      const urls = campusSitemapEntries(await campusThesisSitemapGroups(sources.fetcher, sources.now));
       return urls.length ? urls : null;
     }
   }
