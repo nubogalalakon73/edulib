@@ -24,10 +24,11 @@ export default async function AboutPage() {
   const coverage = await readDiscoveryCoverage(indexWindow.fromYear, indexWindow.toYear);
   const isId = locale === "id";
   const indexLabels: Record<CoverageId, string> = isId
-    ? { works: "Publikasi ilmiah", authors: "Profil penulis", journals: "Jurnal", repositories: "Repositori" }
-    : { works: "Scholarly publications", authors: "Author profiles", journals: "Journals", repositories: "Repositories" };
+    ? { works: "Publikasi ilmiah", theses: "Skripsi", authors: "Profil penulis", journals: "Jurnal", repositories: "Repositori" }
+    : { works: "Scholarly publications", theses: "Theses", authors: "Author profiles", journals: "Journals", repositories: "Repositories" };
   const indexHrefs: Record<CoverageId, string> = {
     works: "/search?type=works",
+    theses: "/skripsi",
     authors: "/search?type=authors",
     journals: "/search?type=sources",
     repositories: "/repositories",
@@ -171,8 +172,8 @@ export default async function AboutPage() {
                 </dl>
                 <p className="border-t border-line px-5 py-3 text-[10px] leading-4 text-muted">
                   {isId
-                    ? "Angka adalah cakupan indeks OpenAlex, bukan jumlah data tersimpan di EDULIB. Publikasi memakai batas 5 tahun; direktori penulis, jurnal, dan repositori mencakup semua tahun."
-                    : "Figures describe OpenAlex source-index coverage, not records stored in EDULIB. Publications use a five-year window; author, journal and repository directory totals cover all years."}
+                    ? "Angka adalah cakupan indeks OpenAlex, bukan jumlah data tersimpan di EDULIB. Publikasi dan skripsi memakai batas 5 tahun; direktori penulis, jurnal, dan repositori mencakup semua tahun."
+                    : "Figures describe OpenAlex source-index coverage, not records stored in EDULIB. Publications and theses use a five-year window; author, journal and repository directory totals cover all years."}
                   {coverageRetrieved ? ` ${isId ? "Data per" : "As of"} ${coverageRetrieved}. ` : " "}
                   <a
                     href="/api/discovery/coverage"
