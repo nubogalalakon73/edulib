@@ -13,6 +13,7 @@ import {
   campusThesesJsonLd,
   isCampusPageIndexable,
 } from "@/lib/campus-theses";
+import { campusThesisCopy } from "@/lib/campus-theses-copy";
 import { getI18n, format } from "@/lib/i18n";
 import { pickCreative } from "@/lib/marketing";
 import { getCampusRepository } from "@/lib/providers/openalex-campus";
@@ -33,6 +34,7 @@ export async function generateMetadata({ params, searchParams }: CampusPageProps
   const { slug } = await params;
   const query = await searchParams;
   const { locale, t } = await getI18n();
+  const copy = campusThesisCopy(locale);
   const campus = await getCampusRepository(slug);
   if (!campus || campus === "unavailable") {
     return pageMetadata({
@@ -48,8 +50,8 @@ export async function generateMetadata({ params, searchParams }: CampusPageProps
   const total = result.total.toLocaleString(locale === "id" ? "id-ID" : "en-US");
   return pageMetadata({
     locale,
-    title: format(t.theses.campusTitle, { campus: campus.campusName, window: window.label }),
-    description: format(t.theses.campusDescription, {
+    title: format(copy.campusTitle, { campus: campus.campusName, window: window.label }),
+    description: format(copy.campusDescription, {
       total,
       campus: campus.campusName,
       window: window.label,
@@ -67,6 +69,7 @@ export default async function CampusThesesPage({ params, searchParams }: CampusP
   const { slug } = await params;
   const query = await searchParams;
   const { locale, t } = await getI18n();
+  const copy = campusThesisCopy(locale);
   const campus = await getCampusRepository(slug);
   if (!campus) notFound();
 
@@ -104,14 +107,14 @@ export default async function CampusThesesPage({ params, searchParams }: CampusP
   const filtered = campusFilteredView(query);
   const indexable = isCampusPageIndexable({ available: result.available, total: result.total, filtered });
   const creative = pickCreative("theses", { query: campus.campusName });
-  const heading = format(t.theses.campusHeading, { campus: campus.campusName });
-  const intro = format(t.theses.campusIntro, {
+  const heading = format(copy.campusHeading, { campus: campus.campusName });
+  const intro = format(copy.campusIntro, {
     repository: campus.repositoryName,
     campus: campus.campusName,
     window: window.label,
   });
   const totalLabel = result.total.toLocaleString(locale === "id" ? "id-ID" : "en-US");
-  const description = format(t.theses.campusDescription, {
+  const description = format(copy.campusDescription, {
     total: totalLabel,
     campus: campus.campusName,
     window: window.label,
@@ -146,7 +149,7 @@ export default async function CampusThesesPage({ params, searchParams }: CampusP
           <p className="mt-3 max-w-2xl text-pretty text-[15px] leading-7 text-muted">{intro}</p>
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
             <Link href={`/repositories/${campus.slug}`} className="inline-flex items-center gap-1.5 font-medium text-orange-hover hover:text-orange">
-              {t.theses.campusRepositoryLink}
+              {copy.campusRepositoryLink}
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
             <Link href="/skripsi" className="font-medium text-charcoal hover:text-orange-hover">{t.theses.backToList}</Link>
@@ -162,7 +165,7 @@ export default async function CampusThesesPage({ params, searchParams }: CampusP
             </p>
           ) : null}
           <p className="mt-1.5 max-w-xl text-[11px] leading-4 text-muted">{format(t.theses.countNote, { window: window.label })}</p>
-          <p className="mt-1 max-w-xl text-[11px] leading-4 text-muted">{t.theses.campusScopeNote}</p>
+          <p className="mt-1 max-w-xl text-[11px] leading-4 text-muted">{copy.campusScopeNote}</p>
 
           {result.available && result.total > 0 ? (
             <nav aria-label={t.theses.filterYear} className="mt-4">
