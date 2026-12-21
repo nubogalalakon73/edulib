@@ -405,25 +405,59 @@ export function MemberDashboard({ memberName }: { memberName: string }) {
     );
   }
 
+  function oneLine(value: string): string {
+    return value.replace(/\s+/g, " ").trim();
+  }
+
   function exportBibtex() {
     const lines = saved.map((w, i) => {
       const key = `edulib${i + 1}`;
+      const meta = w.metadata ?? {};
       const authors = w.authors.split(/,\s*/).map((a) => a.trim()).filter(Boolean).join(" and ");
-      return `@article{${key},
-  title = {${w.title}},
-  author = {${authors}},
-  year = {${w.year ?? ""}},
-  url = {${w.url ?? ""}}
-}`;
+      const doi = meta.doi?.trim();
+      const fields: Array<[string, string | null | undefined]> = [
+        ["title", w.title],
+        ["author", authors],
+        ["journal", meta.sourceName],
+        ["year", w.year != null ? String(w.year) : undefined],
+        ["volume", meta.volume],
+        ["number", meta.issue],
+        ["pages", meta.pages],
+        ["doi", doi],
+        ["url", w.url || (doi ? `https://doi.org/${doi}` : undefined)],
+        ["abstract", meta.abstract],
+      ];
+      const body = fields
+        .filter((entry): entry is [string, string] => Boolean(entry[1] && entry[1].trim()))
+        .map(([name, value]) => `  ${name} = {${oneLine(value)}},`)
+        .join("\n");
+      return `@article{${key},\n${body}\n}`;
     });
     download("edulib-saved.bib", lines.join("\n\n"));
   }
 
   function exportRis() {
+    const risLine = (tag: string, value: string | null | undefined): string | null =>
+      value && value.trim() ? `${tag}  - ${oneLine(value)}` : null;
     const blocks = saved.map((w) => {
+      const meta = w.metadata ?? {};
       const authors = w.authors.split(/,\s*/).map((a) => a.trim()).filter(Boolean);
-      const au = authors.map((a) => `AU  - ${a}`).join("\n");
-      return `TY  - JOUR\nTI  - ${w.title}\n${au}\nPY  - ${w.year ?? ""}\nUR  - ${w.url ?? ""}\nER  - `;
+      const doi = meta.doi?.trim();
+      const lines = [
+        "TY  - JOUR",
+        risLine("TI", w.title),
+        ...authors.map((a) => `AU  - ${oneLine(a)}`),
+        risLine("JO", meta.sourceName),
+        risLine("PY", w.year != null ? String(w.year) : undefined),
+        risLine("VL", meta.volume),
+        risLine("IS", meta.issue),
+        risLine("SP", meta.pages),
+        risLine("DO", doi),
+        risLine("AB", meta.abstract),
+        risLine("UR", w.url || (doi ? `https://doi.org/${doi}` : undefined)),
+        "ER  - ",
+      ].filter((line): line is string => Boolean(line));
+      return lines.join("\n");
     });
     download("edulib-saved.ris", blocks.join("\n\n"));
   }
