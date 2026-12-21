@@ -100,7 +100,7 @@ export default async function HomePage() {
             </p>
 
             <div className="mt-8 sm:mt-9">
-              <HomeSearchForm t={t} />
+              <HomeSearchForm t={t} locale={locale} />
             </div>
 
             <DiscoveryCoverageStats initial={coverage} locale={locale} />

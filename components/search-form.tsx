@@ -1,14 +1,19 @@
+import Link from "next/link";
 import { Search } from "lucide-react";
 import type { Dictionary } from "@/lib/dictionaries";
+import type { Locale } from "@/lib/types";
+import { HOME_TOPICS, HOME_TOPIC_LABEL } from "@/lib/home-topics";
 
 const HOME_CATEGORIES = ["works", "authors", "sources", "institutions", "repositories"] as const;
 
 export function HomeSearchForm({
   t,
   defaultType = "works",
+  locale = "id",
 }: {
   t: Dictionary;
   defaultType?: string;
+  locale?: Locale;
 }) {
   return (
     <form
@@ -61,6 +66,21 @@ export function HomeSearchForm({
               {t.categories[key]}
             </span>
           </label>
+        ))}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-2">
+        <span className="mr-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+          {HOME_TOPIC_LABEL[locale]}
+        </span>
+        {HOME_TOPICS[locale].map((topic) => (
+          <Link
+            key={topic.query}
+            href={`/search?q=${encodeURIComponent(topic.query)}&type=works`}
+            className="inline-flex items-center rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-charcoal transition-colors hover:border-orange hover:text-orange-hover"
+          >
+            {topic.label}
+          </Link>
         ))}
       </div>
     </form>
