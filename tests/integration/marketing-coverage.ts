@@ -18,6 +18,7 @@ async function main() {
   assert.ok(snapshot.metrics.every(metric => typeof metric.count === "number" && metric.count > 1000));
   assert.equal(snapshot.metrics.find(metric => metric.id === "works")?.scope, "reference-window");
   assert.equal(snapshot.metrics.find(metric => metric.id === "journals")?.scope, "global");
+  assert.equal(snapshot.metrics.find(metric => metric.id === "theses")?.scope, "reference-window");
   const paths: string[] = [];
   const fake: typeof fetch = async input => {
     const url = new URL(String(input)); paths.push(url.toString());
@@ -27,8 +28,9 @@ async function main() {
     return new Response(JSON.stringify({ meta: { count: 1234567 } }), { headers: { "Content-Type": "application/json" } });
   };
   const refreshed = await fetchDiscoveryCoverage(fake, fixed);
-  assert.equal(paths.length, 4);
+  assert.equal(paths.length, 5);
   assert.ok(paths.some(path => new URL(path).searchParams.get("filter") === "publication_year:2022-2026"));
+  assert.ok(paths.some(path => new URL(path).searchParams.get("filter") === "type:dissertation,authorships.institutions.country_code:ID,publication_year:2022-2026"));
   assert.ok(paths.some(path => new URL(path).searchParams.get("filter") === "type:journal"));
   assert.ok(paths.some(path => new URL(path).searchParams.get("filter") === "type:repository"));
   assert.ok(refreshed.metrics.every(metric => metric.origin === "live" && metric.count === 1234567));
@@ -40,6 +42,8 @@ async function main() {
   const nextYear = getCoverageSnapshot(new Date("2027-01-01T00:00:00Z"));
   assert.equal(nextYear.metrics.find(metric => metric.id === "works")?.count, null);
   assert.equal(nextYear.metrics.find(metric => metric.id === "works")?.origin, "unavailable");
+  assert.equal(nextYear.metrics.find(metric => metric.id === "theses")?.count, null);
+  assert.equal(nextYear.metrics.find(metric => metric.id === "theses")?.origin, "unavailable");
   assert.ok(!JSON.stringify(refreshed).includes("api_key="));
   console.log("Coverage: true source snapshots, publication/global scopes, real refresh, outage and New Year guards passed");
 
