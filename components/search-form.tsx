@@ -4,7 +4,9 @@ import type { Dictionary } from "@/lib/dictionaries";
 import type { Locale } from "@/lib/types";
 import { HOME_TOPICS, HOME_TOPIC_LABEL } from "@/lib/home-topics";
 
-const HOME_CATEGORIES = ["works", "authors", "sources", "institutions", "repositories"] as const;
+const HOME_CATEGORIES = ["works", "theses", "authors", "sources", "institutions", "repositories"] as const;
+
+const THESES_LABEL: Record<Locale, string> = { id: "Skripsi", en: "Theses" };
 
 export function HomeSearchForm({
   t,
@@ -63,7 +65,7 @@ export function HomeSearchForm({
               className="peer sr-only"
             />
             <span className="inline-flex items-center rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-charcoal transition-colors hover:border-orange peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-orange peer-focus-visible:ring-offset-2">
-              {t.categories[key]}
+              {key === "theses" ? THESES_LABEL[locale] : t.categories[key]}
             </span>
           </label>
         ))}
