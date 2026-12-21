@@ -246,6 +246,15 @@ create table if not exists admin_audit_log (
   created_at text not null default (to_char(now() at time zone 'utc', 'YYYY-MM-DD HH24:MI:SS'))
 );
 
+create table if not exists outbound_clicks (
+  day text not null,
+  placement text not null,
+  creative text not null,
+  clicks integer not null default 0 check (clicks >= 0),
+  updated_at text not null default (to_char(now() at time zone 'utc', 'YYYY-MM-DD HH24:MI:SS')),
+  primary key (day, placement, creative)
+);
+
 create index if not exists sinta_import_runs_batch_idx on sinta_import_runs (batch_id);
 create index if not exists admin_audit_log_created_idx on admin_audit_log (id desc);
 create index if not exists sinta_journal_accreditations_issn_idx on sinta_journal_accreditations (issn);
