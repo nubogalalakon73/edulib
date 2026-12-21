@@ -169,13 +169,14 @@ async function main() {
       assert.ok(hrefs.includes(href), `${locale} footer links ${href}`);
     }
     const external = groups.flatMap(g => g.links).filter(l => l.external);
-    assert.deepEqual(external.map(l => l.href), [cumlaudeInfoUrl("about", "site-footer-about")]);
+    assert.deepEqual(external.map(l => l.href), [cumlaudeInfoUrl("home", "site-footer-about")]);
     assert.ok(groups.every(g => g.links.every(l => l.label.trim().length > 0)), `${locale} footer labels present`);
     assert.ok(JSON.stringify(t).includes(CONTACT_EMAIL));
     assert.ok(!JSON.stringify(t).includes("edulib.id"), "no address on a domain EDULIB does not use");
     assert.ok(t.faq.items.length >= 8 && t.help.topics.length >= 4);
   }
   assert.equal(getDictionary("id").terms.title, "Syarat dan Ketentuan");
+  assert.equal(new URL(cumlaudeInfoUrl("home", "site-footer-about")).pathname, "/");
   assert.equal(new URL(cumlaudeInfoUrl("about", "site-footer-about")).pathname, "/tentang");
   const urls = staticSitemapEntries().map(entry => new URL(entry.loc).pathname);
   for (const path of ["/contact", "/legal", "/help", "/faq"]) assert.ok(urls.includes(path), `sitemap has ${path}`);
