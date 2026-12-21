@@ -54,12 +54,13 @@ interface CampusFacetItemProps {
   basePath: ThesesBasePath;
   state: { q?: string; year?: string; kampus?: string; jurusan?: string };
   kampus?: string;
-  campusPageByLabel: Map<string, string>;
+  campusPageByKey: Map<string, string>;
   locale: Locale;
 }
 
-function CampusFacetItem({ campus, basePath, state, kampus, campusPageByLabel, locale }: CampusFacetItemProps) {
-  const campusPageSlug = campusPageByLabel.get(campus.label.trim().toLowerCase());
+function CampusFacetItem({ campus, basePath, state, kampus, campusPageByKey, locale }: CampusFacetItemProps) {
+  const campusPageSlug =
+    campusPageByKey.get(campus.id) ?? campusPageByKey.get(campus.label.trim().toLowerCase());
   return (
     <li className="flex items-center gap-2">
       <Link
@@ -102,11 +103,19 @@ export async function ThesesListing({ params, basePath }: { params: SearchParams
   const activeFilterCount = (kampus ? 1 : 0) + (selectedYear ? 1 : 0) + (jurusan ? 1 : 0);
   const creative = pickCreative("theses", { query: [degree, result.q].filter(Boolean).join(" ") });
   const campusDirectoryEntries = await campusThesisDirectory();
-  const campusPageByLabel = new Map<string, string>();
+  const campusPageByKey = new Map<string, string>();
   if (Array.isArray(campusDirectoryEntries)) {
     for (const entry of campusDirectoryEntries) {
-      campusPageByLabel.set(entry.campusName.trim().toLowerCase(), entry.slug);
-      if (entry.repositoryName) campusPageByLabel.set(entry.repositoryName.trim().toLowerCase(), entry.slug);
+      if (entry.institutionId && !campusPageByKey.has(entry.institutionId)) {
+        campusPageByKey.set(entry.institutionId, entry.slug);
+      }
+      // Fallback for entries without an institution id or for stale facet labels.
+      const campusKey = entry.campusName.trim().toLowerCase();
+      if (!campusPageByKey.has(campusKey)) campusPageByKey.set(campusKey, entry.slug);
+      if (entry.repositoryName) {
+        const repositoryKey = entry.repositoryName.trim().toLowerCase();
+        if (!campusPageByKey.has(repositoryKey)) campusPageByKey.set(repositoryKey, entry.slug);
+      }
     }
   }
   const campusDirectoryLabel = campusDirectoryCopy(locale).title;
@@ -204,7 +213,7 @@ export async function ThesesListing({ params, basePath }: { params: SearchParams
                           basePath={basePath}
                           state={state}
                           kampus={kampus}
-                          campusPageByLabel={campusPageByLabel}
+                          campusPageByKey={campusPageByKey}
                           locale={locale}
                         />
                       ))}
@@ -222,7 +231,7 @@ export async function ThesesListing({ params, basePath }: { params: SearchParams
                                   basePath={basePath}
                                   state={state}
                                   kampus={kampus}
-                                  campusPageByLabel={campusPageByLabel}
+                                  campusPageByKey={campusPageByKey}
                                   locale={locale}
                                 />
                               ))}

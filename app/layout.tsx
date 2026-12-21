@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { VercelAnalytics } from "@/components/vercel-analytics";
 import { PageSponsor } from "@/components/page-sponsor";
 import { SponsorNudge } from "@/components/sponsor-nudge";
+import { CookieConsent } from "@/components/cookie-consent";
 import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
@@ -82,6 +83,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           close={t.sponsored.nudge.close}
           dialogLabel={t.sponsored.nudge.dialogLabel}
           creatives={t.sponsored.creatives}
+        />
+        <CookieConsent
+          title={t.cookieConsent.title}
+          body={t.cookieConsent.body}
+          accept={t.cookieConsent.accept}
+          reject={t.cookieConsent.reject}
+          learnMore={t.cookieConsent.learnMore}
+          privacyHref="/privacy"
         />
         <VercelAnalytics />
       </body>

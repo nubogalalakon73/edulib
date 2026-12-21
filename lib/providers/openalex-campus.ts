@@ -11,7 +11,7 @@ import { getJson, type Fetcher } from "./openalex-theses";
 
 /** Live OpenAlex reads are cached for an hour to stay polite to the public API. */
 const REVALIDATE_SECONDS = 3600;
-const SOURCE_SELECT = "id,display_name,host_organization_name,type,country_code";
+const SOURCE_SELECT = "id,display_name,host_organization,host_organization_name,type,country_code";
 const GROUP_BY = "primary_location.source.id";
 const GROUP_PER_PAGE = 200;
 const GROUP_MAX_PAGES = 5;
@@ -30,6 +30,8 @@ function withCredentials(path: string): string {
 export interface CampusRepository {
   slug: string;
   sourceId: string;
+  /** OpenAlex institution id of the campus that hosts this repository, when known. */
+  institutionId: string | null;
   campusName: string;
   repositoryName: string;
 }
@@ -51,6 +53,8 @@ function cleanRepositoryName(displayName: string, hostName: string): string {
 export interface CampusDirectoryEntry {
   slug: string;
   sourceId: string;
+  /** OpenAlex institution id of the campus that hosts this repository, when known. */
+  institutionId: string | null;
   campusName: string;
   repositoryName: string;
   thesisCount: number;
@@ -73,10 +77,12 @@ export async function getCampusRepository(
     if (!res.ok) throw new Error(`OpenAlex HTTP ${res.status}`);
     const raw = (await res.json()) as {
       display_name?: unknown;
+      host_organization?: unknown;
       host_organization_name?: unknown;
       type?: unknown;
       country_code?: unknown;
     };
+    const institutionId = typeof raw.host_organization === "string" ? raw.host_organization.replace(/^https?:\/\/openalex\.org\//i, "").trim() || null : null;
     if (raw.type !== "repository" || raw.country_code !== "ID") return null;
     const displayName = typeof raw.display_name === "string" ? raw.display_name.trim() : "";
     const hostName = typeof raw.host_organization_name === "string" ? raw.host_organization_name.trim() : "";
@@ -85,6 +91,7 @@ export async function getCampusRepository(
     return {
       slug: campusSlugForSource(sourceId)!,
       sourceId,
+      institutionId: institutionId && /^I\d{4,12}$/.test(institutionId) ? institutionId : null,
       campusName: hostName || repositoryName,
       repositoryName,
     };
@@ -190,7 +197,7 @@ export async function campusThesisDirectory(
 
   const ids = groups.map((group) => group.sourceId);
   const counts = new Map(groups.map((group) => [group.sourceId, group.count]));
-  const details = new Map<string, { displayName: string; hostName: string; type: string; countryCode: string }>();
+  const details = new Map<string, { displayName: string; hostName: string; hostOrganization: string | null; type: string; countryCode: string }>();
 
   const batches: string[][] = [];
   for (let i = 0; i < ids.length; i += ID_BATCH) batches.push(ids.slice(i, i + ID_BATCH));
@@ -209,6 +216,7 @@ export async function campusThesisDirectory(
             results?: Array<{
               id?: string | null;
               display_name?: unknown;
+              host_organization?: unknown;
               host_organization_name?: unknown;
               type?: unknown;
               country_code?: unknown;
@@ -224,9 +232,10 @@ export async function campusThesisDirectory(
           if (!id) continue;
           const displayName = typeof item.display_name === "string" ? item.display_name.trim() : "";
           const hostName = typeof item.host_organization_name === "string" ? item.host_organization_name.trim() : "";
+          const hostOrganization = typeof item.host_organization === "string" ? item.host_organization.replace(/^https?:\/\/openalex\.org\//i, "").trim() || null : null;
           const type = typeof item.type === "string" ? item.type : "";
           const countryCode = typeof item.country_code === "string" ? item.country_code : "";
-          details.set(id, { displayName, hostName, type, countryCode });
+          details.set(id, { displayName, hostName, hostOrganization, type, countryCode });
         }
       }
     }
@@ -242,9 +251,11 @@ export async function campusThesisDirectory(
     const campusName = detail.hostName || repositoryName;
     const slug = campusSlugForSource(id);
     if (!slug) continue;
+    const institutionId = detail.hostOrganization && /^I\d{4,12}$/.test(detail.hostOrganization) ? detail.hostOrganization : null;
     entries.push({
       slug,
       sourceId: id,
+      institutionId,
       campusName,
       repositoryName,
       thesisCount: counts.get(id) ?? 0,
