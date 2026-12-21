@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import { PageSponsor } from "@/components/page-sponsor";
 import { SponsorNudge } from "@/components/sponsor-nudge";
 import type { Metadata } from "next";
@@ -82,6 +83,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           dialogLabel={t.sponsored.nudge.dialogLabel}
           creatives={t.sponsored.creatives}
         />
+        <Analytics />
       </body>
     </html>
   );

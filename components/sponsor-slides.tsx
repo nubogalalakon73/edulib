@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, Sparkles } from "lucide-react";
-import { ROTATION_INTERVAL_MS } from "@/lib/marketing";
+import { ROTATION_INTERVAL_MS, type SponsorPlacement } from "@/lib/marketing";
+import { trackOutboundClick, type OutboundCreative } from "@/lib/outbound";
 
 export interface SponsorSlide {
-  creative: string;
+  creative: OutboundCreative;
   title: string;
   body: string;
   cta: string;
@@ -14,7 +15,7 @@ export interface SponsorSlide {
 
 interface SponsorSlidesProps {
   slides: SponsorSlide[];
-  placement: string;
+  placement: SponsorPlacement;
   variant: "full" | "strip" | "inline" | "footer";
   label: string;
   partner: string;
@@ -87,6 +88,7 @@ export function SponsorSlides({ slides, placement, variant, label, partner, note
               target="_blank"
               rel="sponsored noopener noreferrer"
               tabIndex={index === active ? undefined : -1}
+              onClick={() => trackOutboundClick(placement, slide.creative)}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-ink px-3 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-orange-hover sm:px-4 sm:text-xs"
             >
               {slide.cta}<ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -129,6 +131,7 @@ export function SponsorSlides({ slides, placement, variant, label, partner, note
               target="_blank"
               rel="sponsored noopener noreferrer"
               tabIndex={index === active ? undefined : -1}
+              onClick={() => trackOutboundClick(placement, slide.creative)}
               className={`inline-flex items-center gap-2 rounded-md px-5 py-3 text-sm font-semibold transition-colors ${dark ? "bg-orange text-ink hover:bg-white" : "bg-ink text-white hover:bg-orange-hover"}`}
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />{slide.cta}<ArrowUpRight className="h-4 w-4" aria-hidden="true" />
