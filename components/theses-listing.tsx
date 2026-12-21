@@ -72,6 +72,8 @@ export async function ThesesListing({ params, basePath }: { params: SearchParams
     }
   }
   const campusDirectoryLabel = campusDirectoryCopy(locale).title;
+  const visibleCampuses = result.campuses.slice(0, 6);
+  const hiddenCampuses = result.campuses.slice(6);
   const title = degree === "tesis" ? t.theses.tesisTitle : degree === "disertasi" ? t.theses.disertasiTitle : t.theses.title;
   const description =
     degree === "tesis" ? t.theses.tesisDescription : degree === "disertasi" ? t.theses.disertasiDescription : t.theses.description;
@@ -157,7 +159,7 @@ export async function ThesesListing({ params, basePath }: { params: SearchParams
                     <h2 className="text-[12px] font-bold uppercase tracking-[0.08em] text-muted font-heading">{t.theses.filterCampus}</h2>
                     <ul className="mt-2 space-y-0.5">
                       <FacetLink href={compactHref(basePath, { ...state, kampus: undefined })} active={!kampus} label={t.theses.allCampuses} />
-                      {result.campuses.map((campus) => {
+                      {visibleCampuses.map((campus) => {
                         const campusPageSlug = campusPageByLabel.get(campus.label.trim().toLowerCase());
                         return (
                           <li key={campus.id} className="flex items-center gap-2">
@@ -185,6 +187,45 @@ export async function ThesesListing({ params, basePath }: { params: SearchParams
                           </li>
                         );
                       })}
+                      {hiddenCampuses.length > 0 ? (
+                        <li>
+                          <details className="group">
+                            <summary className="cursor-pointer px-2 py-1.5 text-[12px] font-medium text-muted transition-colors hover:text-orange-hover">
+                              {locale === "id" ? `Lihat ${hiddenCampuses.length} kampus lainnya` : `Show ${hiddenCampuses.length} more campuses`}
+                            </summary>
+                            <ul className="mt-1 space-y-0.5">
+                              {hiddenCampuses.map((campus) => {
+                                const campusPageSlug = campusPageByLabel.get(campus.label.trim().toLowerCase());
+                                return (
+                                  <li key={campus.id} className="flex items-center gap-2">
+                                    <Link
+                                      href={compactHref(basePath, { ...state, kampus: campus.id })}
+                                      aria-current={kampus === campus.id ? "true" : undefined}
+                                      className={`flex min-w-0 flex-1 items-start justify-between gap-3 rounded-md px-2 py-1.5 text-[13px] leading-5 transition-colors ${
+                                        kampus === campus.id ? "bg-soft font-semibold text-ink" : "text-charcoal hover:text-orange-hover"
+                                      }`}
+                                    >
+                                      <span className="min-w-0">{campus.label}</span>
+                                      {typeof campus.count === "number" ? (
+                                        <span className="shrink-0 tabular-nums text-[12px] text-muted">{campus.count.toLocaleString("id-ID")}</span>
+                                      ) : null}
+                                    </Link>
+                                    {campusPageSlug ? (
+                                      <Link
+                                        href={campusPath(campusPageSlug)}
+                                        className="shrink-0 text-muted transition-colors hover:text-orange-hover"
+                                        aria-label={campusDirectoryCopy(locale).viewCampus}
+                                      >
+                                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                      </Link>
+                                    ) : null}
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </details>
+                        </li>
+                      ) : null}
                     </ul>
                     <Link href="/skripsi/kampus" className="mt-2 inline-block text-[12px] font-medium text-orange-hover hover:text-orange">
                       {campusDirectoryLabel}
