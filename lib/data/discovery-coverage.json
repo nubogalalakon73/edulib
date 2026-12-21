@@ -13,6 +13,16 @@
       "origin": "live"
     },
     {
+      "id": "theses",
+      "count": 140792,
+      "scope": "reference-window",
+      "fromYear": 2022,
+      "toYear": 2026,
+      "sourceUrl": "https://api.openalex.org/works?per_page=1&select=id&filter=type%3Adissertation%2Cauthorships.institutions.country_code%3AID%2Cpublication_year%3A2022-2026",
+      "checkedAt": "2026-12-21T02:15:00.000Z",
+      "origin": "live"
+    },
+    {
       "id": "authors",
       "count": 101115868,
       "scope": "global",
