@@ -42,7 +42,7 @@ export function DiscoveryCoverageStats({ initial, locale }: { initial: Discovery
           <div key={metric.id} className={`min-w-0 px-1 sm:px-3 ${index > 0 ? "lg:border-l lg:border-line" : ""}`} data-coverage-id={metric.id} data-coverage-count={metric.count ?? "unavailable"} data-coverage-scope={metric.scope}>
             <dt className="text-xs font-medium text-charcoal">{labels[metric.id]}</dt>
             <dd className="mt-2">
-              <span className="block whitespace-nowrap text-[clamp(1.35rem,3.3vw,2rem)] font-bold leading-none tracking-[-0.045em] text-ink" title={metric.count === null ? undefined : format.format(metric.count)}>{metric.count === null ? "—" : format.format(metric.count)}</span>
+              <span className="block whitespace-nowrap text-[clamp(1.35rem,3.3vw,2rem)] lg:text-[1.7rem] font-bold leading-none tracking-[-0.045em] text-ink" title={metric.count === null ? undefined : format.format(metric.count)}>{metric.count === null ? "—" : format.format(metric.count)}</span>
               <span className="mt-2 block text-[10px] leading-4 text-muted">{metric.scope === "reference-window" ? `${metric.fromYear}–${metric.toYear}` : (id ? "direktori global" : "global directory")} · OpenAlex</span>
             </dd>
           </div>
