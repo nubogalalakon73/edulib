@@ -48,6 +48,14 @@ function cleanRepositoryName(displayName: string, hostName: string): string {
  * Returns null for unknown or non-directory sources (404) and "unavailable"
  * when OpenAlex itself cannot be reached.
  */
+export interface CampusDirectoryEntry {
+  slug: string;
+  sourceId: string;
+  campusName: string;
+  repositoryName: string;
+  thesisCount: number;
+}
+
 export async function getCampusRepository(
   slug: string,
   options: { fetcher?: Fetcher } = {},
@@ -165,4 +173,83 @@ async function directoryRepositoryIds(ids: readonly string[], fetcher: Fetcher):
     }
   }
   return found;
+}
+
+export async function campusThesisDirectory(
+  options: { fetcher?: Fetcher; now?: Date } = {},
+): Promise<CampusDirectoryEntry[] | "unavailable"> {
+  const fetcher = options.fetcher ?? (fetch as Fetcher);
+  const now = options.now ?? new Date();
+  let groups: CampusSitemapGroup[];
+  try {
+    groups = await campusThesisSitemapGroups(fetcher, now);
+  } catch {
+    return "unavailable";
+  }
+  if (groups.length === 0) return [];
+
+  const ids = groups.map((group) => group.sourceId);
+  const counts = new Map(groups.map((group) => [group.sourceId, group.count]));
+  const details = new Map<string, { displayName: string; hostName: string; type: string; countryCode: string }>();
+
+  const batches: string[][] = [];
+  for (let i = 0; i < ids.length; i += ID_BATCH) batches.push(ids.slice(i, i + ID_BATCH));
+
+  try {
+    for (let i = 0; i < batches.length; i += 4) {
+      const pages = await Promise.all(
+        batches.slice(i, i + 4).map(async (batch) => {
+          const params = new URLSearchParams({
+            filter: `ids.openalex:${batch.join("|")},type:repository,country_code:ID`,
+            select: SOURCE_SELECT,
+            "per-page": String(ID_BATCH),
+          });
+          const data = (await getJson(`/sources?${params}`, fetcher, SITEMAP_CACHE_SECONDS)) as {
+            meta?: { count?: number };
+            results?: Array<{
+              id?: string | null;
+              display_name?: unknown;
+              host_organization_name?: unknown;
+              type?: unknown;
+              country_code?: unknown;
+            }>;
+          };
+          if ((data.meta?.count ?? 0) > batch.length) throw new Error("OpenAlex ignored the repository directory filter");
+          return data;
+        }),
+      );
+      for (const data of pages) {
+        for (const item of data.results ?? []) {
+          const id = (item.id ?? "").replace(/^https?:\/\/openalex\.org\//i, "");
+          if (!id) continue;
+          const displayName = typeof item.display_name === "string" ? item.display_name.trim() : "";
+          const hostName = typeof item.host_organization_name === "string" ? item.host_organization_name.trim() : "";
+          const type = typeof item.type === "string" ? item.type : "";
+          const countryCode = typeof item.country_code === "string" ? item.country_code : "";
+          details.set(id, { displayName, hostName, type, countryCode });
+        }
+      }
+    }
+  } catch {
+    return "unavailable";
+  }
+
+  const entries: CampusDirectoryEntry[] = [];
+  for (const id of ids) {
+    const detail = details.get(id);
+    if (!detail || detail.type !== "repository" || detail.countryCode !== "ID") continue;
+    const repositoryName = cleanRepositoryName(detail.displayName || detail.hostName, detail.hostName) || detail.hostName;
+    const campusName = detail.hostName || repositoryName;
+    const slug = campusSlugForSource(id);
+    if (!slug) continue;
+    entries.push({
+      slug,
+      sourceId: id,
+      campusName,
+      repositoryName,
+      thesisCount: counts.get(id) ?? 0,
+    });
+  }
+
+  return entries.sort((a, b) => b.thesisCount - a.thesisCount || a.campusName.localeCompare(b.campusName));
 }

@@ -36,3 +36,39 @@ const id: CampusThesisCopy = {
 export function campusThesisCopy(locale: "id" | "en"): CampusThesisCopy {
   return locale === "en" ? en : id;
 }
+export interface CampusDirectoryCopy {
+  title: string;
+  description: string;
+  count: string;
+  thesisCount: string;
+  viewCampus: string;
+  repositoryProfile: string;
+  emptyTitle: string;
+  emptyText: string;
+}
+
+const directoryEn: CampusDirectoryCopy = {
+  title: "Campuses with theses",
+  description: "Indonesian campus repositories with at least {min} theses in {window}.",
+  count: "{total} campuses",
+  thesisCount: "{count} theses",
+  viewCampus: "View campus theses",
+  repositoryProfile: "Repository profile",
+  emptyTitle: "No campus pages yet",
+  emptyText: "Campus pages appear when a repository has enough theses in the current window.",
+};
+
+const directoryId: CampusDirectoryCopy = {
+  title: "Kampus dengan skripsi dan tesis",
+  description: "Repositori kampus Indonesia dengan minimal {min} judul untuk tahun terbit {window}.",
+  count: "{total} kampus",
+  thesisCount: "{count} judul",
+  viewCampus: "Lihat skripsi kampus",
+  repositoryProfile: "Profil repositori",
+  emptyTitle: "Belum ada halaman kampus",
+  emptyText: "Halaman kampus muncul bila sebuah repositori memiliki cukup judul pada rentang tahun ini.",
+};
+
+export function campusDirectoryCopy(locale: "id" | "en"): CampusDirectoryCopy {
+  return locale === "en" ? directoryEn : directoryId;
+}

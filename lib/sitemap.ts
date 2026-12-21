@@ -31,11 +31,11 @@ export type SitemapFile =
   | { kind: "campuses" };
 
 export const STATIC_PATHS = [
-  "/", "/about", "/repositories", "/skripsi", "/tesis", "/disertasi",
+  "/", "/about", "/repositories", "/skripsi", "/skripsi/kampus", "/tesis", "/disertasi",
   "/privacy", "/terms", "/legal", "/contact", "/help", "/faq",
 ] as const;
 
-const HUB_PATHS = new Set(["/repositories", "/skripsi", "/tesis", "/disertasi"]);
+const HUB_PATHS = new Set(["/repositories", "/skripsi", "/skripsi/kampus", "/tesis", "/disertasi"]);
 
 /** Static pages plus the bundled public catalogue (always available, no network). */
 export function staticSitemapEntries(): SitemapUrl[] {
