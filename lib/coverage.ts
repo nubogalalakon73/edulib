@@ -1,7 +1,7 @@
 import snapshot from "@/lib/data/discovery-coverage.json";
 import { getReferenceWindow } from "@/lib/reference-policy";
 
-export const COVERAGE_IDS = ["works", "authors", "journals", "repositories"] as const;
+export const COVERAGE_IDS = ["works", "theses", "authors", "journals", "repositories"] as const;
 export type CoverageId = typeof COVERAGE_IDS[number];
 export interface CoverageMetric {
   id: CoverageId;
@@ -22,9 +22,12 @@ export interface DiscoveryCoverage {
 export function coverageQuery(id: CoverageId, fromYear: number, toYear: number): string {
   const params = new URLSearchParams({ per_page: "1", select: "id" });
   if (id === "works") params.set("filter", `publication_year:${fromYear}-${toYear}`);
+  // Same scope as lib/theses.ts thesisFilter: Indonesian campus theses in the window.
+  if (id === "theses") params.set("filter", `type:dissertation,authorships.institutions.country_code:ID,publication_year:${fromYear}-${toYear}`);
   if (id === "journals") params.set("filter", "type:journal");
   if (id === "repositories") params.set("filter", "type:repository");
-  return `https://api.openalex.org/${id === "journals" || id === "repositories" ? "sources" : id}?${params}`;
+  const path = id === "journals" || id === "repositories" ? "sources" : id === "theses" ? "works" : id;
+  return `https://api.openalex.org/${path}?${params}`;
 }
 
 export function getCoverageSnapshot(now: Date = new Date()): DiscoveryCoverage {
@@ -33,12 +36,13 @@ export function getCoverageSnapshot(now: Date = new Date()): DiscoveryCoverage {
     provider: "OpenAlex", storedByEdulib: false,
     metrics: COVERAGE_IDS.map(id => {
       const record = snapshot.metrics.find(metric => metric.id === id)!;
-      const current = id !== "works" || (record.fromYear === window.fromYear && record.toYear === window.toYear);
+      const windowed = id === "works" || id === "theses";
+      const current = !windowed || (record.fromYear === window.fromYear && record.toYear === window.toYear);
       return {
-        ...record, id, scope: id === "works" ? "reference-window" : "global",
+        ...record, id, scope: windowed ? "reference-window" : "global",
         count: current ? record.count : null,
-        fromYear: id === "works" ? window.fromYear : null,
-        toYear: id === "works" ? window.toYear : null,
+        fromYear: windowed ? window.fromYear : null,
+        toYear: windowed ? window.toYear : null,
         origin: current ? "snapshot" : "unavailable",
       };
     }),
