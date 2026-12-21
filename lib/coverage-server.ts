@@ -22,4 +22,4 @@ export const readDiscoveryCoverage = unstable_cache(async (fromYear: number, toY
     return response;
   };
   return fetchDiscoveryCoverage(fetcher);
-}, ["edulib-discovery-coverage-v1"], { revalidate: 3600 });
+}, ["edulib-discovery-coverage-v2"], { revalidate: 3600 });
