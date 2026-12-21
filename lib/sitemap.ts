@@ -95,8 +95,6 @@ export function urlsetXml(urls: readonly SitemapUrl[]): string {
     if (isDate(url.lastmod)) parts.push(`<lastmod>${url.lastmod}</lastmod>`);
     if (url.changefreq) parts.push(`<changefreq>${url.changefreq}</changefreq>`);
     if (typeof url.priority === "number") parts.push(`<priority>${url.priority.toFixed(1)}</priority>`);
-    if (url.changefreq) parts.push(`<changefreq>${url.changefreq}</changefreq>`);
-    if (typeof url.priority === "number") parts.push(`<priority>${url.priority.toFixed(1)}</priority>`);
     rows.push(`<url>${parts.join("")}</url>`);
   }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</urlset>\n`;
@@ -154,13 +152,6 @@ export function xmlResponse(body: string, cacheSeconds: number = SITEMAP_CACHE_S
 export function sitemapErrorReason(error: unknown): string {
   const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
   return raw.replace(/https?:\/\/\S+/g, "[url]").replace(/(api_key|mailto)=\S+/gi, "$1=[hidden]").replace(/[<>&-]{2,}/g, " ").slice(0, 160);
-}
-
-export function unavailableResponse(reason?: string): Response {
-  return new Response(reason ? `Sitemap temporarily unavailable (${reason})` : "Sitemap temporarily unavailable", {
-    status: 200,
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "3600", "Cache-Control": "no-store" },
-  });
 }
 
 export function unavailableResponse(reason?: string): Response {
