@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { ArrowUpRight } from "lucide-react";
 import { AdminSintaDashboard } from "@/components/admin-sinta-dashboard";
 import {
   ADMIN_SESSION_COOKIE,
@@ -34,5 +36,18 @@ export default async function DashboardPage() {
     redirect("/signin");
   }
 
-  return <AdminSintaDashboard />;
+  return (
+    <>
+      <div className="container-edu pt-6">
+        <Link
+          href="/dashboard/clicks"
+          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-orange-hover transition-colors hover:text-orange"
+        >
+          Lihat klik keluar ke Cumlaude
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      </div>
+      <AdminSintaDashboard />
+    </>
+  );
 }
