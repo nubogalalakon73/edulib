@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
 import { creativeForPage, cumlaudeReferralUrl, type SponsorCreative } from "@/lib/marketing";
+import { trackOutboundClick } from "@/lib/outbound";
 import type { Dictionary } from "@/lib/dictionaries";
 
 /**
@@ -224,7 +225,10 @@ export function SponsorNudge({ label, close, dialogLabel, creatives }: SponsorNu
             href={href}
             target="_blank"
             rel="sponsored noopener noreferrer"
-            onClick={clicked}
+            onClick={() => {
+              clicked();
+              trackOutboundClick("popup", creative);
+            }}
             className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-ink px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-orange-hover"
           >
             {copy.cta}
