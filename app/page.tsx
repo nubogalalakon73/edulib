@@ -17,17 +17,28 @@ import { readDiscoveryCoverage } from "@/lib/coverage-server";
 import { getReferenceWindow } from "@/lib/reference-policy";
 import { DiscoveryCoverageStats } from "@/components/discovery-coverage";
 import { getI18n } from "@/lib/i18n";
-import { absoluteUrl, pageMetadata } from "@/lib/seo";
+import { SITE_URL, absoluteUrl, pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getI18n();
-  return pageMetadata({
+  const base = pageMetadata({
     locale,
     title: t.home.heading,
     description: t.meta.description,
     path: "/",
     manualLanguageAlternates: true,
   });
+  // Homepage share tags as Didi set them (metatags.io layout, 21 Dec 2026):
+  // plain title without the site-name suffix, URL with a trailing slash,
+  // plus meta name="title" and twitter:url. The image stays edulib's own
+  // hero thumbnail (DEFAULT_OG_IMAGE) from pageMetadata.
+  const homeUrl = `${SITE_URL}/`;
+  return {
+    ...base,
+    openGraph: { ...base.openGraph, title: t.home.heading, url: homeUrl },
+    twitter: { ...base.twitter, title: t.home.heading },
+    other: { title: t.home.heading, "twitter:url": homeUrl },
+  };
 }
 
 const INTEGRATION_NAMES = ["OpenAlex", "DOAJ", "Crossref", "OAI-PMH"];
