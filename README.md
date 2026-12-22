@@ -142,6 +142,10 @@ Canonical URLs, Open Graph, hreflang, `robots.txt` and `sitemap.xml` use **https
 
 Domain activation is separate from code: in the EDULIB Vercel project, open **Settings → Domains → Add Existing**, add `edulib.cc`, then copy the exact A/CNAME/TXT records Vercel supplies into the domain's DNS provider. Preserve existing mail/verification records. Verify DNS and TLS before marking the custom domain live or enabling a redirect from the Vercel alias. An optional `www.edulib.cc` alias should redirect to the agreed non-www canonical once configured.
 
+## Hosting on Hostinger
+
+Since 22 Dec 2026 edulib.cc is served by a Hostinger Node.js website. On Hostinger's shared build machines the default Turbopack build crashes while PostCSS processes `app/globals.css` (its worker process exits before Turbopack connects). Build there with webpack instead: set the website's build script to `build:hostinger` (`next build --webpack`). `npm run build` stays the default for local work and Vercel.
+
 ## Typography
 
 Titles and subtitles use self-hosted **Manrope Bold (700)** through `@fontsource-variable/manrope` and Tailwind token `font-heading`. Body copy, controls, metadata, figures and the EDULIB wordmark retain Inter. Headings have tight tracking and real variable-font weight rather than synthetic bold. Font files are served by the application; no Google Fonts/CDN request is required at runtime.
