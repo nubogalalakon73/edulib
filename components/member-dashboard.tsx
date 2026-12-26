@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Bookmark, FolderKanban, History, LogOut, Plus } from "lucide-react";
+import { Bookmark, Download, FolderKanban, History, LogOut, Plus } from "lucide-react";
 
 interface SavedWorkMetadata {
   abstract?: string;
@@ -103,7 +103,30 @@ function formatDateTime(value: string): string {
   }
 }
 
-export function MemberDashboard({ memberName }: { memberName: string }) {
+export interface DashboardDownload {
+  slug: string;
+  title: string;
+  sizeLabel: string;
+  href: string;
+}
+
+interface MemberDashboardProps {
+  memberName: string;
+  downloads?: DashboardDownload[];
+  /** Name and institution filled in: downloads are open. */
+  biodataComplete?: boolean;
+  biodataHref?: string;
+  /** The download a member came for from an article, marked in the list. */
+  highlightDownload?: string;
+}
+
+export function MemberDashboard({
+  memberName,
+  downloads = [],
+  biodataComplete = true,
+  biodataHref = "/member/profile",
+  highlightDownload,
+}: MemberDashboardProps) {
   const router = useRouter();
   const [saved, setSaved] = useState<SavedWork[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -517,6 +540,41 @@ export function MemberDashboard({ memberName }: { memberName: string }) {
           </p>
         </div>
       </div>
+
+      {downloads.length > 0 ? (
+        <section id="unduhan" className="mt-8 scroll-mt-24 rounded-lg border border-line bg-white p-5 sm:p-6">
+          <div className="flex items-center gap-2">
+            <Download className="h-5 w-5 text-muted" aria-hidden="true" />
+            <h2 className="text-[20px] font-bold text-ink font-heading">Unduhan anggota</h2>
+          </div>
+          {!biodataComplete ? (
+            <p className="mt-3 rounded-md border border-orange/30 bg-orange-tint px-3 py-2 text-sm text-charcoal">
+              Lengkapi nama dan instansi Anda sekali saja untuk membuka unduhan.{" "}
+              <Link href={biodataHref} className="font-semibold text-orange-hover underline">Lengkapi biodata</Link>
+            </p>
+          ) : null}
+          <ul className="mt-4 divide-y divide-line">
+            {downloads.map(item => (
+              <li
+                key={item.slug}
+                className={`flex flex-wrap items-center justify-between gap-3 py-3 ${item.slug === highlightDownload ? "-mx-3 rounded-md bg-orange-tint/60 px-3" : ""}`}
+              >
+                <div>
+                  <p className="text-[15px] font-semibold text-ink">{item.title}</p>
+                  <p className="text-xs text-muted">{item.sizeLabel}</p>
+                </div>
+                {biodataComplete ? (
+                  <a href={item.href} rel="nofollow" className="btn btn-primary btn-sm inline-flex items-center gap-2">
+                    <Download className="h-4 w-4" aria-hidden="true" /> Unduh
+                  </a>
+                ) : (
+                  <Link href={biodataHref} className="btn btn-outline btn-sm">Lengkapi biodata dulu</Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {loadError ? (
         <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">

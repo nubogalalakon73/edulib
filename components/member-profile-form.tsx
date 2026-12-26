@@ -6,6 +6,10 @@ import type { Member } from "@/lib/member-auth";
 
 interface Props {
   initial: Member;
+  /** Set when the member came to fill in biodata before a download. */
+  completeBiodata?: boolean;
+  /** Same-site page to go on to after saving, already checked by the server. */
+  next?: string;
 }
 
 const profileErrors: Record<string, string> = {
@@ -41,7 +45,7 @@ const accountErrors: Record<string, string> = {
 
 const fallbackError = "Terjadi kendala. Coba lagi sebentar lagi.";
 
-export function MemberProfileForm({ initial }: Props) {
+export function MemberProfileForm({ initial, completeBiodata = false, next }: Props) {
   const router = useRouter();
 
   const [name, setName] = useState(initial.name);
@@ -69,6 +73,11 @@ export function MemberProfileForm({ initial }: Props) {
     setSaving(true);
     setMessage(null);
     setProfileError(null);
+    if (completeBiodata && (!name.trim() || !affiliation.trim())) {
+      setProfileError("Nama dan instansi wajib diisi untuk membuka unduhan.");
+      setSaving(false);
+      return;
+    }
     try {
       const res = await fetch("/api/member/profile", {
         method: "PUT",
@@ -86,6 +95,10 @@ export function MemberProfileForm({ initial }: Props) {
         setProfileError(profileErrors[data.error as string] ?? profileErrors.update_failed);
       } else {
         setMessage("Profil tersimpan.");
+        if (completeBiodata && next) {
+          window.location.assign(next);
+          return;
+        }
         router.refresh();
       }
     } catch {
@@ -178,6 +191,11 @@ export function MemberProfileForm({ initial }: Props) {
 
       <form onSubmit={saveProfile} className="mt-8 space-y-4 rounded-lg border border-line bg-white p-5">
         <h2 className="text-[18px] font-bold text-ink font-heading">Profil</h2>
+        {completeBiodata ? (
+          <p className="rounded-md border border-orange/30 bg-orange-tint px-3 py-2 text-sm text-charcoal">
+            Satu langkah lagi: isi nama dan instansi Anda, lalu simpan. Setelah itu Anda dibawa ke dashboard untuk mengunduh.
+          </p>
+        ) : null}
 
         <div>
           <p className="text-sm font-medium text-charcoal">Email</p>
@@ -197,10 +215,12 @@ export function MemberProfileForm({ initial }: Props) {
           />
         </label>
         <label className="block text-sm font-medium text-charcoal">
-          Afiliasi
+          {completeBiodata ? "Instansi (wajib)" : "Afiliasi"}
           <input
             value={affiliation}
             onChange={(e) => setAffiliation(e.target.value)}
+            required={completeBiodata}
+            autoFocus={completeBiodata && Boolean(name.trim())}
             placeholder="Universitas / lembaga"
             maxLength={200}
             className="mt-1.5 w-full rounded-md border border-line bg-white px-3 py-2 text-sm"

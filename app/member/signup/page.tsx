@@ -19,7 +19,7 @@ export default async function MemberSignupPage({ searchParams }: { searchParams:
   const params = await searchParams;
   const rawNext = first(params.next);
   const next = rawNext ? safeNextPath(rawNext, "") || undefined : undefined;
-  const download = getMemberDownload(first(params.unduh) ?? next?.match(/^\/api\/unduh\/([^/?#]+)/)?.[1] ?? "");
+  const download = getMemberDownload(first(params.unduh) ?? (next?.match(/^\/api\/unduh\/([^/?#]+)/) ?? next?.match(/[?&]unduh=([^&#]+)/))?.[1] ?? "");
   const googleHref = googleConfigured()
     ? `/api/member/google/start${next ? `?next=${encodeURIComponent(next)}` : ""}`
     : undefined;
@@ -31,7 +31,7 @@ export default async function MemberSignupPage({ searchParams }: { searchParams:
           <p className="mt-2 text-sm text-muted">Buat akun gratis untuk menyimpan publikasi, mengelola koleksi, dan melacak riset.</p>
           {download && (
             <p className="mt-4 rounded-md border border-orange/30 bg-orange-tint px-3 py-2 text-sm text-charcoal">
-              {download.title} ({download.sizeLabel}) khusus anggota. Daftar gratis atau masuk, lalu unduhan langsung dimulai.
+              {download.title} ({download.sizeLabel}) khusus anggota. Daftar gratis atau masuk, lengkapi nama dan instansi, lalu unduh dari dashboard anggota.
             </p>
           )}
           <MemberSignupForm next={next} googleHref={googleHref} />
