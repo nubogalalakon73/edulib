@@ -154,7 +154,7 @@ export const BLOG_POSTS: BlogPost[] = [
         "Untuk skripsi, tesis, atau disertasi yang Anda kutip, pastikan ada tautan ke repositori kampusnya. Mulai dari [direktori repositori](/repositories).",
         "Buang rujukan yang tidak bisa Anda temukan dan tidak pernah Anda baca sendiri.",
       ] },
-      { type: "p", text: "Satu catatan lagi dari materi yang sama: skor SINTA tidak lagi membatasi siapa yang boleh mengusul, tetapi tetap dapat dipakai sebagai instrumen penilaian saat seleksi. Rekam jejak publikasi Anda tetap dibaca." },
+      { type: "p", text: "Satu catatan lagi dari materi yang sama: skor SINTA tidak lagi membatasi siapa yang boleh mengusul, tetapi tetap dapat dipakai sebagai instrumen penilaian saat seleksi. Jadi rekam jejak Anda tetap bisa ikut dinilai." },
       { type: "closing", text: "Mesin membaca proposal Anda lebih dulu. Kalau satu rujukan saja tidak bisa dilacak, siapa yang mau percaya pada sisanya?" },
     ],
   },
