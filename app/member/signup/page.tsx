@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { getMemberDownload, safeNextPath } from "@/lib/downloads";
+import { googleConfigured } from "@/lib/google-oauth";
 import type { SearchParams } from "@/lib/types";
 import { getLocale } from "@/lib/i18n";
 import { MemberSignupForm } from "@/components/member-signup-form";
@@ -19,6 +20,9 @@ export default async function MemberSignupPage({ searchParams }: { searchParams:
   const rawNext = first(params.next);
   const next = rawNext ? safeNextPath(rawNext, "") || undefined : undefined;
   const download = getMemberDownload(first(params.unduh) ?? next?.match(/^\/api\/unduh\/([^/?#]+)/)?.[1] ?? "");
+  const googleHref = googleConfigured()
+    ? `/api/member/google/start${next ? `?next=${encodeURIComponent(next)}` : ""}`
+    : undefined;
   return (
     <div className="container-edu py-12 lg:py-20">
       <div className="mx-auto max-w-md">
@@ -30,7 +34,7 @@ export default async function MemberSignupPage({ searchParams }: { searchParams:
               {download.title} ({download.sizeLabel}) khusus anggota. Daftar gratis atau masuk, lalu unduhan langsung dimulai.
             </p>
           )}
-          <MemberSignupForm next={next} />
+          <MemberSignupForm next={next} googleHref={googleHref} />
         </div>
       </div>
     </div>
