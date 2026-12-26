@@ -1,0 +1,101 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { BlogContent } from "@/components/blog-content";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { SponsoredBanner } from "@/components/sponsored-banner";
+import { BLOG_POSTS, formatBlogDate, getBlogPost, sortedBlogPosts } from "@/lib/blog/posts";
+import { getI18n } from "@/lib/i18n";
+import { DEFAULT_OG_IMAGE, SITE_NAME, absoluteUrl, pageMetadata } from "@/lib/seo";
+
+interface BlogPostPageProps {
+  params: Promise<{ slug: string }>;
+}
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return BLOG_POSTS.map(post => ({ slug: post.slug }));
+}
+
+export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const post = getBlogPost(slug);
+  if (!post) return { title: "Artikel tidak ditemukan" };
+  const base = pageMetadata({
+    locale: "id",
+    title: post.title,
+    description: post.description,
+    path: `/blog/${post.slug}`,
+    type: "article",
+    manualLanguageAlternates: true,
+  });
+  return {
+    ...base,
+    openGraph: { ...base.openGraph, type: "article", publishedTime: post.publishedAt, authors: [post.author], tags: post.tags },
+  };
+}
+
+export default async function BlogPostPage({ params }: BlogPostPageProps) {
+  const { slug } = await params;
+  const post = getBlogPost(slug);
+  if (!post) notFound();
+  const { t } = await getI18n();
+  const others = sortedBlogPosts().filter(other => other.slug !== post.slug).slice(0, 3);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.description,
+    datePublished: post.publishedAt,
+    inLanguage: "id-ID",
+    author: { "@type": "Organization", name: post.author },
+    publisher: { "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/") },
+    image: DEFAULT_OG_IMAGE.secureUrl,
+    mainEntityOfPage: absoluteUrl(`/blog/${post.slug}`),
+    keywords: post.tags.join(", "),
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
+      <section className="border-b border-line bg-soft/70">
+        <div className="container-edu py-8 lg:py-12">
+          <Breadcrumbs items={[{ label: "Beranda", href: "/" }, { label: "Blog", href: "/blog" }, { label: post.title }]} />
+          <p className="eyebrow mt-6">{post.tags[0]}</p>
+          <h1 className="mt-3 max-w-3xl text-balance text-[30px] font-bold leading-[1.15] tracking-[-0.04em] text-ink sm:text-[40px] font-heading">
+            {post.title}
+          </h1>
+          <p className="mt-4 max-w-2xl text-pretty text-[16px] leading-8 text-muted">{post.description}</p>
+          <p className="meta-label mt-5">{post.author} · {formatBlogDate(post.publishedAt)}</p>
+        </div>
+      </section>
+
+      <div className="container-edu py-10 lg:py-14">
+        <article className="max-w-3xl">
+          <BlogContent blocks={post.body} />
+          <p className="mt-10 border-t border-line pt-4 text-[13px] leading-6 text-muted">Sumber: {post.source}</p>
+          <div className="mt-8">
+            <SponsoredBanner t={t} placement="detail-page" variant="inline" creative={post.promo} />
+          </div>
+        </article>
+
+        {others.length > 0 && (
+          <section className="mt-14 max-w-3xl" aria-labelledby="more-posts">
+            <h2 id="more-posts" className="text-[20px] font-bold tracking-[-0.03em] text-ink font-heading">Artikel lainnya</h2>
+            <ul className="mt-4 space-y-3">
+              {others.map(other => (
+                <li key={other.slug}>
+                  <Link href={`/blog/${other.slug}`} className="text-link text-[15px]">{other.title}</Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </>
+  );
+}

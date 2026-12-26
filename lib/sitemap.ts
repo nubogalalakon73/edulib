@@ -1,4 +1,5 @@
 import { absoluteUrl } from "@/lib/seo";
+import { BLOG_POSTS } from "@/lib/blog/posts";
 import { authors, institutions, refreshPublicReferenceWindow, repositories, sources, works } from "@/lib/data";
 import { isRecentPublication } from "@/lib/reference-policy";
 import { isSubfieldId } from "@/lib/theses";
@@ -32,7 +33,7 @@ export type SitemapFile =
 
 export const STATIC_PATHS = [
   "/", "/about", "/repositories", "/skripsi", "/skripsi/kampus", "/tesis", "/disertasi",
-  "/privacy", "/terms", "/legal", "/contact", "/help", "/faq",
+  "/privacy", "/terms", "/legal", "/contact", "/help", "/faq", "/blog",
 ] as const;
 
 const HUB_PATHS = new Set(["/repositories", "/skripsi", "/skripsi/kampus", "/tesis", "/disertasi"]);
@@ -59,6 +60,7 @@ export function staticSitemapEntries(): SitemapUrl[] {
   }));
   const paths = [
     ...STATIC_PATHS,
+    ...BLOG_POSTS.map(post => `/blog/${post.slug}`),
     ...works.map(work => `/works/${encodeURIComponent(work.id)}`),
     ...indexableAuthors.map(author => `/authors/${encodeURIComponent(author.id)}`),
     ...sources.map(source => `/sources/${encodeURIComponent(source.id)}`),
