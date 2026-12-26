@@ -5,6 +5,7 @@ import { BlogContent } from "@/components/blog-content";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { SponsoredBanner } from "@/components/sponsored-banner";
 import { BLOG_POSTS, formatBlogDate, getBlogPost, sortedBlogPosts } from "@/lib/blog/posts";
+import { downloadHref, getMemberDownload } from "@/lib/downloads";
 import { getI18n } from "@/lib/i18n";
 import { DEFAULT_OG_IMAGE, SITE_NAME, absoluteUrl, pageMetadata } from "@/lib/seo";
 
@@ -41,6 +42,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const post = getBlogPost(slug);
   if (!post) notFound();
   const { t } = await getI18n();
+  const download = post.download ? getMemberDownload(post.download) : undefined;
   const others = sortedBlogPosts().filter(other => other.slug !== post.slug).slice(0, 3);
   const jsonLd = {
     "@context": "https://schema.org",
@@ -77,6 +79,14 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       <div className="container-edu py-10 lg:py-14">
         <article className="max-w-3xl">
           <BlogContent blocks={post.body} />
+          {download && (
+            <div className="mt-10 rounded-lg border border-line bg-soft/70 p-5">
+              <p className="meta-label">Unduh materi</p>
+              <p className="mt-2 text-[15px] font-semibold leading-6 text-ink">{download.title} ({download.sizeLabel})</p>
+              <p className="mt-1 text-[14px] leading-6 text-muted">Gratis untuk anggota EDULIB. Belum punya akun? Anda diarahkan untuk daftar dulu, lalu unduhan langsung dimulai.</p>
+              <a href={downloadHref(download.slug)} rel="nofollow" className="btn btn-primary btn-sm mt-4 inline-flex">Unduh PDF</a>
+            </div>
+          )}
           <p className="mt-10 border-t border-line pt-4 text-[13px] leading-6 text-muted">Sumber: {post.source}</p>
           <div className="mt-8">
             <SponsoredBanner t={t} placement="detail-page" variant="inline" creative={post.promo} />

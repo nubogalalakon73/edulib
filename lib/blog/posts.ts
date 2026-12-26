@@ -22,6 +22,8 @@ export interface BlogPost {
   /** Cumlaude creative shown in the labelled promotion after the article. */
   promo: SponsorCreative;
   source: string;
+  /** Member-only download offered with the article (slug from lib/downloads). */
+  download?: string;
   body: BlogBlock[];
 }
 
@@ -39,6 +41,7 @@ export const BLOG_POSTS: BlogPost[] = [
     tags: ["Risbang 2027", "Proposal hibah", "Penelitian terdahulu"],
     promo: "hibah",
     source: RISBANG_2027_SOURCE,
+    download: "sosialisasi-risbang-2027",
     body: [
       { type: "p", text: "Materi Sosialisasi Program Risbang TA 2027 punya satu bagian yang gampang terlewat: Riset Berbasis Masalah. Isinya rumusan masalah untuk 14 bidang strategis, mengacu pada Peta Jalan dan Agenda Riset Strategis Nasional Edisi 2026." },
       { type: "p", text: "Pesannya sederhana. Proposal tidak cukup berangkat dari minat pribadi. Ia perlu menjawab masalah yang sudah dirumuskan. Dan sebelum menjawab, Anda perlu tahu siapa yang sudah mencoba menjawabnya." },
@@ -93,6 +96,7 @@ export const BLOG_POSTS: BlogPost[] = [
     tags: ["Risbang 2027", "TKT", "State of the art"],
     promo: "hibah",
     source: RISBANG_2027_SOURCE,
+    download: "sosialisasi-risbang-2027",
     body: [
       { type: "p", text: "Banyak proposal tersandung di satu angka: TKT, Tingkat Kesiapterapan Teknologi. Materi Sosialisasi Program Risbang TA 2027 menaruh angka ini di urutan pertama." },
       { type: "p", text: "Pembaruan nomor satu dalam rangkuman kebijakannya adalah penyesuaian TKT awal dan TKT target pada setiap program dan skema, untuk menjaga kesinambungan program." },
@@ -132,6 +136,7 @@ export const BLOG_POSTS: BlogPost[] = [
     tags: ["Risbang 2027", "Seleksi AI", "Daftar pustaka"],
     promo: "tinjauan",
     source: RISBANG_2027_SOURCE,
+    download: "sosialisasi-risbang-2027",
     body: [
       { type: "p", text: "Selama ini seleksi administratif dan substantif proposal dilakukan sepenuhnya oleh manusia. Begitu Materi Sosialisasi Program Risbang TA 2027 menggambarkan kondisi sebelumnya. Perubahannya: review administrasi dan substansi dibantu AI, dengan istilah Augmented Analytics." },
       { type: "h2", text: "Apa yang disebut di materi sosialisasi" },

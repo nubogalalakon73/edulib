@@ -1,0 +1,40 @@
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import { basename, join } from "node:path";
+import { Readable } from "node:stream";
+import { NextResponse } from "next/server";
+import { downloadHref, getMemberDownload, privateFilesDir } from "@/lib/downloads";
+import { getMemberFromRequest } from "@/lib/member-auth";
+
+export const dynamic = "force-dynamic";
+
+/** Member-only file download. Visitors who are not signed in go to sign-up first. */
+export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }): Promise<Response> {
+  const { slug } = await params;
+  const item = getMemberDownload(slug);
+  if (!item) return new NextResponse("Unduhan tidak ditemukan.", { status: 404, headers: { "X-Robots-Tag": "noindex" } });
+
+  const member = await getMemberFromRequest(request).catch(() => null);
+  if (!member) {
+    // A relative Location: behind the host's proxy request.url can carry an internal host.
+    const query = new URLSearchParams({ next: downloadHref(item.slug), unduh: item.slug });
+    return new Response(null, { status: 303, headers: { Location: `/member/signup?${query}`, "Cache-Control": "no-store" } });
+  }
+
+  const path = join(privateFilesDir(), basename(item.storedName));
+  const info = await stat(path).catch(() => null);
+  if (!info?.isFile()) {
+    return new NextResponse("File belum tersedia. Coba lagi nanti.", { status: 503, headers: { "X-Robots-Tag": "noindex" } });
+  }
+
+  const body = Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>;
+  return new Response(body, {
+    headers: {
+      "Content-Type": item.contentType,
+      "Content-Length": String(info.size),
+      "Content-Disposition": `attachment; filename="${item.downloadName.replace(/"/g, "")}"`,
+      "Cache-Control": "private, no-store",
+      "X-Robots-Tag": "noindex",
+    },
+  });
+}
