@@ -893,6 +893,7 @@ export const en = {
     legalOverview: "Legal overview",
     help: "Help",
     helpCenter: "Help Center",
+    blog: "Blog",
     faq: "FAQ",
   },
   cookieConsent: {
@@ -1814,6 +1815,7 @@ export const id: Dictionary = {
     legalOverview: "Ringkasan Legal",
     help: "Bantuan",
     helpCenter: "Pusat Bantuan",
+    blog: "Blog",
     faq: "FAQ",
   },
   cookieConsent: {

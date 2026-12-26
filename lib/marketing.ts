@@ -146,6 +146,7 @@ export function creativeForPage(pathname: string, params: { type?: string | null
   if (pathname.startsWith("/authors/")) return "peneliti";
   if (pathname.startsWith("/repositories")) return intentFromQuery(params.q) ?? "naskah-lama";
   if (pathname.startsWith("/works/")) return "kutip";
+  if (pathname.startsWith("/blog")) return "hibah";
   if (pathname === "/tesis") return "tesis";
   if (pathname === "/disertasi") return "disertasi";
   if (pathname === "/skripsi" || pathname.startsWith("/skripsi/")) return intentFromQuery(params.q) ?? "skripsi";

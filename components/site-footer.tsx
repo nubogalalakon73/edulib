@@ -27,6 +27,7 @@ export function footerLinkGroups(t: Dictionary): FooterLinkGroup[] {
         { href: "/about", label: t.footer.about },
         { href: cumlaudeInfoUrl("home", "site-footer-about"), label: t.footer.aboutCumlaude, external: true },
         { href: "/about#data-sources", label: t.footer.dataSources },
+        { href: "/blog", label: t.footer.blog },
         { href: "/contact", label: t.footer.contact },
       ],
     },
