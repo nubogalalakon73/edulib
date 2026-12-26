@@ -899,6 +899,7 @@ export const en = {
   cookieConsent: {
     title: "Cookies",
     body: "EDULIB uses essential cookies for language and sign-in. With your permission, we also use browser storage for saved items and promotion timing. You can change your choice at any time.",
+    shortBody: "Essential cookies, plus browser storage if you allow it.",
     accept: "Accept all",
     reject: "Essential only",
     learnMore: "Privacy policy",
@@ -1821,6 +1822,7 @@ export const id: Dictionary = {
   cookieConsent: {
     title: "Cookie",
     body: "EDULIB memakai cookie esensial untuk bahasa dan sesi masuk. Dengan izin Anda, kami juga memakai penyimpanan browser untuk simpanan dan waktu tampil promosi. Anda dapat mengubah pilihan kapan saja.",
+    shortBody: "Cookie esensial, plus penyimpanan browser bila Anda izinkan.",
     accept: "Terima semua",
     reject: "Hanya esensial",
     learnMore: "Kebijakan privasi",

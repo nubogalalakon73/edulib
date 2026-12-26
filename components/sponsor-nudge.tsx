@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CONSENT_EVENT, readConsent } from "@/lib/cookie-consent";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
 import { creativeForPage, cumlaudeReferralUrl, type SponsorCreative } from "@/lib/marketing";
@@ -101,6 +102,8 @@ export function SponsorNudge({ label, close, dialogLabel, creatives }: SponsorNu
     const now = Date.now();
     const state = readJson<NudgeState>(window.localStorage, STATE_KEY, { shown: [] });
     const session = readJson<SessionState>(window.sessionStorage, SESSION_KEY, { pageViews: 0, shown: false });
+    // Never on top of the cookie banner: wait until the visitor has chosen.
+    if (readConsent() === null) return false;
     if (!allowedToShow(state, session, now)) return false;
     if (EXCLUDED_PATHS.test(window.location.pathname)) return false;
     writeJson(window.localStorage, STATE_KEY, { ...state, shown: [...state.shown.filter((at) => now - at < 7 * DAY), now] });
@@ -164,9 +167,16 @@ export function SponsorNudge({ label, close, dialogLabel, creatives }: SponsorNu
       if (Date.now() - arrivedAt.current < SCROLL_SETTLE_MS) return;
       tryShow();
     }
+    // The dwell may pass while the cookie banner is still open: try again once it closes.
+    const dwellUntil = arrivedAt.current + dwell;
+    function onConsent() {
+      if (Date.now() >= dwellUntil) window.setTimeout(tryShow, 1_500);
+    }
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("mouseout", onLeave);
+    window.addEventListener(CONSENT_EVENT, onConsent);
     return () => {
+      window.removeEventListener(CONSENT_EVENT, onConsent);
       window.clearTimeout(timer);
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("mouseout", onLeave);
