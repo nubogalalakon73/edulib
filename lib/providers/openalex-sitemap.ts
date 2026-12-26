@@ -108,7 +108,8 @@ export function normalizeIssn(value: string | null | undefined): string | null {
 
 /**
  * Journal pages for Sinta-accredited journals: their ISSNs are looked up in
- * OpenAlex, and each match becomes the journal's own /sources page.
+ * OpenAlex, and each match becomes the journal's own /sources page. The id
+ * is lowercased to match the page's canonical URL (see providers/live.ts).
  */
 export async function journalSitemapUrls(
   issns: readonly (string | null | undefined)[],
@@ -135,5 +136,5 @@ export async function journalSitemapUrls(
       }
     }
   }
-  return [...ids].sort().map(id => ({ loc: absoluteUrl(`/sources/source-${id}`), changefreq: "monthly", priority: 0.6 }));
+  return [...ids].sort().map(id => ({ loc: absoluteUrl(`/sources/source-${id.toLowerCase()}`), changefreq: "monthly", priority: 0.6 }));
 }
