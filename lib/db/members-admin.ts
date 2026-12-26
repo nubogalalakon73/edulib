@@ -35,6 +35,9 @@ export interface MemberListRow {
   email: string;
   name: string;
   affiliation: string | null;
+  position: string | null;
+  city: string | null;
+  province: string | null;
   orcid: string | null;
   publicProfile: boolean;
   status: MemberStatus;
@@ -76,6 +79,9 @@ function rowToMember(row: Record<string, unknown>): MemberListRow {
     email: String(row.email ?? ""),
     name: String(row.name ?? ""),
     affiliation: row.affiliation ? String(row.affiliation) : null,
+    position: row.occupation ? String(row.occupation) : null,
+    city: row.city ? String(row.city) : null,
+    province: row.province ? String(row.province) : null,
     orcid: row.orcid ? String(row.orcid) : null,
     publicProfile: toInt(row.public_profile) === 1,
     status: toStatus(row.status),
@@ -178,7 +184,7 @@ export async function listMembers(
   const offset = (page - 1) * pageSize;
   const result = await db
     .prepare(
-      `SELECT id, email, name, affiliation, orcid, public_profile, status, suspended_at, suspended_reason, created_at, updated_at
+      `SELECT id, email, name, affiliation, occupation, city, province, orcid, public_profile, status, suspended_at, suspended_reason, created_at, updated_at
        FROM members ${filter.where}
        ORDER BY created_at DESC, id DESC
        LIMIT ? OFFSET ?`,
@@ -202,7 +208,7 @@ export async function listMembersForExport(db: DbClient, input: MemberFilterInpu
   const filter = buildMemberFilter(input);
   const result = await db
     .prepare(
-      `SELECT id, email, name, affiliation, orcid, public_profile, status, suspended_at, suspended_reason, created_at, updated_at
+      `SELECT id, email, name, affiliation, occupation, city, province, orcid, public_profile, status, suspended_at, suspended_reason, created_at, updated_at
        FROM members ${filter.where}
        ORDER BY created_at DESC, id DESC`,
     )
@@ -224,7 +230,7 @@ export async function getMemberDetail(db: DbClient, id: string): Promise<MemberD
   await ensureMemberTables(db);
   const row = (await db
     .prepare(
-      `SELECT id, email, name, affiliation, interests, bio, orcid, public_profile, status, suspended_at, suspended_reason, created_at, updated_at
+      `SELECT id, email, name, affiliation, occupation, city, province, interests, bio, orcid, public_profile, status, suspended_at, suspended_reason, created_at, updated_at
        FROM members WHERE id = ?`,
     )
     .bind(id)

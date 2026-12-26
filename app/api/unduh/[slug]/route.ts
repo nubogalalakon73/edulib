@@ -3,12 +3,16 @@ import { stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
-import { downloadHref, getMemberDownload, privateFilesDir } from "@/lib/downloads";
+import { biodataComplete, completeBiodataPath, dashboardDownloadPath, getMemberDownload, privateFilesDir } from "@/lib/downloads";
 import { getMemberFromRequest } from "@/lib/member-auth";
 
 export const dynamic = "force-dynamic";
 
-/** Member-only file download. Visitors who are not signed in go to sign-up first. */
+/**
+ * Member-only file download. Visitors who are not signed in go to sign-up
+ * first, members without biodata fill it in first; both then land on the
+ * member dashboard, where the download button is.
+ */
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }): Promise<Response> {
   const { slug } = await params;
   const item = getMemberDownload(slug);
@@ -17,9 +21,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const member = await getMemberFromRequest(request).catch(() => null);
   if (!member) {
     // A relative Location: behind the host's proxy request.url can carry an internal host.
-    const query = new URLSearchParams({ next: downloadHref(item.slug), unduh: item.slug });
-    return new Response(null, { status: 303, headers: { Location: `/member/signup?${query}`, "Cache-Control": "no-store" } });
+    const query = new URLSearchParams({ next: dashboardDownloadPath(item.slug), unduh: item.slug });
+    return redirectTo(`/member/signup?${query}`);
   }
+  if (!biodataComplete(member)) return redirectTo(completeBiodataPath(dashboardDownloadPath(item.slug)));
 
   const path = join(privateFilesDir(), basename(item.storedName));
   const info = await stat(path).catch(() => null);
@@ -37,4 +42,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
       "X-Robots-Tag": "noindex",
     },
   });
+}
+
+function redirectTo(location: string): Response {
+  return new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
 }

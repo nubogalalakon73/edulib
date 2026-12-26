@@ -44,6 +44,9 @@ interface MemberRow {
   email: string;
   name: string;
   affiliation: string | null;
+  position?: string | null;
+  city?: string | null;
+  province?: string | null;
   orcid: string | null;
   publicProfile: boolean;
   status: "active" | "suspended";
@@ -558,6 +561,14 @@ export function AdminMembersPanel() {
                 <div>
                   <dt className="meta-label">Afiliasi</dt>
                   <dd className="mt-1 text-[13px] text-charcoal">{detail.affiliation ?? "—"}</dd>
+                </div>
+                <div>
+                  <dt className="meta-label">Jabatan/status</dt>
+                  <dd className="mt-1 text-[13px] text-charcoal">{detail.position ?? "—"}</dd>
+                </div>
+                <div>
+                  <dt className="meta-label">Kota, provinsi</dt>
+                  <dd className="mt-1 text-[13px] text-charcoal">{[detail.city, detail.province].filter(Boolean).join(", ") || "—"}</dd>
                 </div>
                 <div>
                   <dt className="meta-label">ORCID</dt>

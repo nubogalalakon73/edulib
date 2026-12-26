@@ -41,6 +41,18 @@ export function downloadHref(slug: string): string {
   return `/api/unduh/${encodeURIComponent(slug)}`;
 }
 
+/** The member dashboard, scrolled to its downloads, with one download marked. */
+export function dashboardDownloadPath(slug?: string): string {
+  return slug ? `/member?unduh=${encodeURIComponent(slug)}#unduhan` : "/member#unduhan";
+}
+
+export { biodataComplete } from "@/lib/member-profile";
+
+/** The profile page asking for the missing biodata, then going on to `next`. */
+export function completeBiodataPath(next: string): string {
+  return `/member/profile?${new URLSearchParams({ lengkapi: "1", next })}`;
+}
+
 /**
  * Only same-site paths may be used as a post-sign-in destination, so a crafted
  * link cannot send members to another site.
