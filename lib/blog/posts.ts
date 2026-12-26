@@ -44,7 +44,7 @@ export const BLOG_POSTS: BlogPost[] = [
     download: "sosialisasi-risbang-2027",
     body: [
       { type: "p", text: "Mau membaca sendiri bahan aslinya? Materi Sosialisasi Program Risbang TA 2027 dari Direktorat Jenderal Riset dan Pengembangan, Kementerian Pendidikan Tinggi, Sains, dan Teknologi, bisa Anda unduh di halaman ini. Materinya bertanggal 18 Desember 2026 dan terdiri dari 129 halaman." },
-      { type: "p", text: "Unduhan ini khusus anggota EDULIB. Daftarnya gratis. Tombol unduh membawa Anda ke halaman daftar, lalu Anda cukup mengisi nama dan instansi sekali. Setelah itu PDF-nya bisa diunduh dari dashboard anggota." },
+      { type: "p", text: "Unduhan ini khusus anggota EDULIB. Daftarnya gratis. Tombol unduh membawa Anda ke halaman daftar, lalu Anda cukup mengisi biodata singkat sekali. Setelah itu PDF-nya bisa diunduh dari dashboard anggota." },
       { type: "h2", text: "Isi materinya" },
       { type: "p", text: "Materi ini terbagi dua sesi:" },
       { type: "ul", items: [

@@ -13,10 +13,21 @@ export interface Member {
   interests: string[];
   bio: string | null;
   orcid: string | null;
+  city: string | null;
+  province: string | null;
+  /** Jabatan or status, e.g. "Dosen" or "Mahasiswa S2". */
+  position: string | null;
+  socialLinks: string[];
+  /** Stored avatar file name with its version, or null without an avatar. */
+  avatarFile: string | null;
   publicProfile: boolean;
   status: "active" | "suspended";
   createdAt: string;
 }
+
+/** Member columns every account query reads, in rowToMember's terms. */
+const MEMBER_COLUMNS =
+  "id, email, name, affiliation, interests, bio, orcid, city, province, occupation, social_links, avatar_file, public_profile, status, created_at";
 
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -76,7 +87,7 @@ export async function createMemberAccount(
     .run();
   const row = (await db
     .prepare(
-      "SELECT id, email, name, affiliation, interests, bio, orcid, public_profile, status, created_at FROM members WHERE id = ?",
+      `SELECT ${MEMBER_COLUMNS} FROM members WHERE id = ?`,
     )
     .bind(id)
     .first()) as Record<string, unknown> | null;
@@ -94,7 +105,7 @@ export async function authenticateMember(
   const normalized = normalizeEmail(email);
   const row = (await db
     .prepare(
-      "SELECT id, email, password_hash, name, affiliation, interests, bio, orcid, public_profile, status, created_at FROM members WHERE email = ?",
+      `SELECT password_hash, ${MEMBER_COLUMNS} FROM members WHERE email = ?`,
     )
     .bind(normalized)
     .first()) as Record<string, unknown> | null;
@@ -124,7 +135,7 @@ export async function findOrCreateGoogleMember(
   if (!normalized || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) return { ok: false, error: "invalid_email" };
   const row = (await db
     .prepare(
-      "SELECT id, email, name, affiliation, interests, bio, orcid, public_profile, status, created_at FROM members WHERE email = ?",
+      `SELECT ${MEMBER_COLUMNS} FROM members WHERE email = ?`,
     )
     .bind(normalized)
     .first()) as Record<string, unknown> | null;
@@ -137,13 +148,21 @@ export async function findOrCreateGoogleMember(
   return { ok: true, member: created.member, created: true };
 }
 
-function rowToMember(row: Record<string, unknown>): Member {
-  let interests: string[] = [];
+function jsonList(value: unknown): string[] {
   try {
-    interests = JSON.parse(String(row.interests ?? "[]"));
+    const parsed = JSON.parse(String(value ?? "[]"));
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
   } catch {
-    interests = [];
+    return [];
   }
+}
+
+function textOrNull(value: unknown): string | null {
+  return value ? String(value) : null;
+}
+
+function rowToMember(row: Record<string, unknown>): Member {
+  const interests = jsonList(row.interests);
   return {
     id: String(row.id),
     email: String(row.email),
@@ -152,6 +171,11 @@ function rowToMember(row: Record<string, unknown>): Member {
     interests,
     bio: row.bio ? String(row.bio) : null,
     orcid: row.orcid ? String(row.orcid) : null,
+    city: textOrNull(row.city),
+    province: textOrNull(row.province),
+    position: textOrNull(row.occupation),
+    socialLinks: jsonList(row.social_links),
+    avatarFile: textOrNull(row.avatar_file),
     publicProfile: Number(row.public_profile ?? 0) === 1,
     status: String(row.status ?? "active") === "suspended" ? "suspended" : "active",
     createdAt: String(row.created_at ?? ""),
@@ -183,7 +207,7 @@ export async function verifyMemberSession(
   await ensureMemberColumns(db);
   const row = (await db
     .prepare(
-      "SELECT m.id, m.email, m.name, m.affiliation, m.interests, m.bio, m.orcid, m.public_profile, m.status, m.created_at, s.expires_at FROM members m JOIN member_sessions s ON s.member_id = m.id WHERE s.token = ?",
+      `SELECT ${MEMBER_COLUMNS.split(", ").map(column => `m.${column}`).join(", ")}, s.expires_at FROM members m JOIN member_sessions s ON s.member_id = m.id WHERE s.token = ?`,
     )
     .bind(token)
     .first()) as Record<string, unknown> | null;

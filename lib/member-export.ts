@@ -34,6 +34,9 @@ export function buildMembersXlsx(rows: MemberListRow[]): Buffer {
     "Email",
     "Nama",
     "Afiliasi",
+    "Jabatan/Status",
+    "Kota",
+    "Provinsi",
     "Status",
     "ORCID",
     "Profil Publik",
@@ -47,6 +50,9 @@ export function buildMembersXlsx(rows: MemberListRow[]): Buffer {
     spreadsheetSafe(row.email),
     spreadsheetSafe(row.name),
     spreadsheetSafe(row.affiliation),
+    spreadsheetSafe(row.position),
+    spreadsheetSafe(row.city),
+    spreadsheetSafe(row.province),
     row.status,
     spreadsheetSafe(row.orcid),
     row.publicProfile ? "Ya" : "Tidak",
@@ -61,6 +67,9 @@ export function buildMembersXlsx(rows: MemberListRow[]): Buffer {
     { wch: 32 },
     { wch: 28 },
     { wch: 32 },
+    { wch: 22 },
+    { wch: 20 },
+    { wch: 22 },
     { wch: 12 },
     { wch: 22 },
     { wch: 12 },
@@ -90,6 +99,9 @@ export function buildMembersXml(rows: MemberListRow[], meta: MemberExportMeta): 
     <email>${escapeXml(row.email)}</email>
     <name>${escapeXml(row.name)}</name>
     <affiliation>${escapeXml(row.affiliation)}</affiliation>
+    <position>${escapeXml(row.position)}</position>
+    <city>${escapeXml(row.city)}</city>
+    <province>${escapeXml(row.province)}</province>
     <status>${escapeXml(row.status)}</status>
     <orcid>${escapeXml(row.orcid)}</orcid>
     <publicProfile>${row.publicProfile ? "true" : "false"}</publicProfile>

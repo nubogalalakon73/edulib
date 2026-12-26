@@ -112,6 +112,8 @@ export interface DashboardDownload {
 
 interface MemberDashboardProps {
   memberName: string;
+  /** Version stamp of the member's avatar, or null without one. */
+  avatarVersion?: string | null;
   downloads?: DashboardDownload[];
   /** Name and institution filled in: downloads are open. */
   biodataComplete?: boolean;
@@ -122,6 +124,7 @@ interface MemberDashboardProps {
 
 export function MemberDashboard({
   memberName,
+  avatarVersion = null,
   downloads = [],
   biodataComplete = true,
   biodataHref = "/member/profile",
@@ -508,10 +511,20 @@ export function MemberDashboard({
   return (
     <div className="container-edu py-10 lg:py-14">
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-4">
+          {avatarVersion ? (
+            // eslint-disable-next-line @next/next/no-img-element -- private, per-member image served by our own API
+            <img src={`/api/member/avatar?v=${encodeURIComponent(avatarVersion)}`} alt="" className="h-14 w-14 rounded-full border border-line object-cover" />
+          ) : (
+            <Link href="/member/profile" className="flex h-14 w-14 items-center justify-center rounded-full border border-dashed border-line bg-soft text-xl font-bold text-muted" title="Pasang foto profil">
+              {memberName.charAt(0).toUpperCase()}
+            </Link>
+          )}
         <div>
           <p className="eyebrow">Research Workspace</p>
           <h1 className="mt-2 text-[28px] font-bold tracking-[-0.03em] text-ink font-heading">Ruang Riset Anda</h1>
           <p className="mt-1 text-sm text-muted">Halo, {memberName}. Kelola simpanan, koleksi, dan riwayat riset Anda di sini.</p>
+        </div>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/member/profile" className="btn btn-outline btn-sm">Profil & Pengaturan</Link>
@@ -549,7 +562,7 @@ export function MemberDashboard({
           </div>
           {!biodataComplete ? (
             <p className="mt-3 rounded-md border border-orange/30 bg-orange-tint px-3 py-2 text-sm text-charcoal">
-              Lengkapi nama dan instansi Anda sekali saja untuk membuka unduhan.{" "}
+              Lengkapi biodata Anda sekali saja (nama, instansi, jabatan/status, provinsi, kota) untuk membuka unduhan.{" "}
               <Link href={biodataHref} className="font-semibold text-orange-hover underline">Lengkapi biodata</Link>
             </p>
           ) : null}

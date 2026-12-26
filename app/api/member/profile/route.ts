@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
 import { getMemberFromRequest } from "@/lib/member-auth";
+import { PROFILE_LIMITS, PROVINCES, cleanSocialLinks } from "@/lib/member-profile";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,10 @@ export async function PUT(request: NextRequest) {
     affiliation?: unknown;
     interests?: unknown;
     bio?: unknown;
+    city?: unknown;
+    province?: unknown;
+    position?: unknown;
+    socialLinks?: unknown;
     publicProfile?: unknown;
   };
   try {
@@ -77,6 +82,26 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "invalid_bio" }, { status: 400 });
   }
 
+  const city = optionalText(body.city, member.city, PROFILE_LIMITS.city);
+  if (city === false) return NextResponse.json({ ok: false, error: "invalid_city" }, { status: 400 });
+  const position = optionalText(body.position, member.position, PROFILE_LIMITS.position);
+  if (position === false) return NextResponse.json({ ok: false, error: "invalid_position" }, { status: 400 });
+  const province = optionalText(body.province, member.province, 60);
+  if (province === false || (province && !(PROVINCES as readonly string[]).includes(province))) {
+    return NextResponse.json({ ok: false, error: "invalid_province" }, { status: 400 });
+  }
+
+  let socialLinks: string[];
+  if (body.socialLinks === undefined) {
+    socialLinks = member.socialLinks;
+  } else if (Array.isArray(body.socialLinks)) {
+    const cleaned = cleanSocialLinks(body.socialLinks);
+    if (!cleaned) return NextResponse.json({ ok: false, error: "invalid_social_links" }, { status: 400 });
+    socialLinks = cleaned;
+  } else {
+    return NextResponse.json({ ok: false, error: "invalid_social_links" }, { status: 400 });
+  }
+
   let publicProfile: boolean;
   if (body.publicProfile === undefined) {
     publicProfile = member.publicProfile;
@@ -90,13 +115,23 @@ export async function PUT(request: NextRequest) {
     // Email and ORCID are not editable from this form. Email stays private to the account.
     await db
       .prepare(
-        "UPDATE members SET name = ?, affiliation = ?, interests = ?, bio = ?, public_profile = ?, updated_at = to_char(now(), 'YYYY-MM-DD HH24:MI:SS') WHERE id = ?",
+        "UPDATE members SET name = ?, affiliation = ?, interests = ?, bio = ?, city = ?, province = ?, occupation = ?, social_links = ?, public_profile = ?, updated_at = to_char(now(), 'YYYY-MM-DD HH24:MI:SS') WHERE id = ?",
       )
-      .bind(name, affiliation, JSON.stringify(interests), bio, publicProfile ? 1 : 0, member.id)
+      .bind(name, affiliation, JSON.stringify(interests), bio, city, province, position, JSON.stringify(socialLinks), publicProfile ? 1 : 0, member.id)
       .run();
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("EDULIB member profile update failed", error instanceof Error ? error.name : "unknown");
     return NextResponse.json({ ok: false, error: "update_failed" }, { status: 500 });
   }
+}
+
+/** A trimmed optional text field: the current value when absent, null when empty, false when invalid. */
+function optionalText(value: unknown, current: string | null, max: number): string | null | false {
+  if (value === undefined) return current;
+  if (value === null) return null;
+  if (typeof value !== "string") return false;
+  const text = value.trim();
+  if (text.length > max) return false;
+  return text || null;
 }

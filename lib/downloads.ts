@@ -46,10 +46,7 @@ export function dashboardDownloadPath(slug?: string): string {
   return slug ? `/member?unduh=${encodeURIComponent(slug)}#unduhan` : "/member#unduhan";
 }
 
-/** Biodata a member fills in once before downloading: name and institution. */
-export function biodataComplete(member: { name: string; affiliation: string | null }): boolean {
-  return Boolean(member.name.trim() && member.affiliation?.trim());
-}
+export { biodataComplete } from "@/lib/member-profile";
 
 /** The profile page asking for the missing biodata, then going on to `next`. */
 export function completeBiodataPath(next: string): string {

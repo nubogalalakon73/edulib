@@ -42,7 +42,7 @@ export default async function MemberLoginPage({ searchParams }: { searchParams: 
           )}
           {download && (
             <p className="mt-4 rounded-md border border-orange/30 bg-orange-tint px-3 py-2 text-sm text-charcoal">
-              {download.title} ({download.sizeLabel}) khusus anggota. Daftar gratis atau masuk, lengkapi nama dan instansi, lalu unduh dari dashboard anggota.
+              {download.title} ({download.sizeLabel}) khusus anggota. Daftar gratis atau masuk, lengkapi biodata singkat, lalu unduh dari dashboard anggota.
             </p>
           )}
           <MemberSigninForm next={next} googleHref={googleHref} />

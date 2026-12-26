@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Member } from "@/lib/member-auth";
+import { POSITION_SUGGESTIONS, PROVINCES } from "@/lib/member-profile";
 
 interface Props {
   initial: Member;
@@ -18,6 +19,10 @@ const profileErrors: Record<string, string> = {
   invalid_affiliation: "Afiliasi maksimal 200 karakter.",
   invalid_interests: "Bidang minat maksimal 20 item, masing-masing maksimal 60 karakter.",
   invalid_bio: "Bio maksimal 1000 karakter.",
+  invalid_city: "Kota maksimal 100 karakter.",
+  invalid_province: "Pilih provinsi dari daftar.",
+  invalid_position: "Jabatan/status maksimal 100 karakter.",
+  invalid_social_links: "Tautan media sosial maksimal 5, masing-masing berupa alamat web yang valid.",
   invalid_fields: "Data profil belum valid.",
   database_unavailable: "Layanan akun sedang tidak tersedia. Coba lagi nanti.",
   update_failed: "Profil gagal disimpan. Coba lagi.",
@@ -43,6 +48,16 @@ const accountErrors: Record<string, string> = {
   delete_failed: "Akun gagal dihapus. Coba lagi.",
 };
 
+const avatarErrors: Record<string, string> = {
+  unauthorized: "Sesi Anda sudah berakhir. Silakan masuk lagi.",
+  too_large: "Ukuran foto maksimal 1 MB.",
+  invalid_type: "Foto harus berformat PNG, JPG, atau WebP.",
+  invalid_upload: "Pilih file foto dulu.",
+  database_unavailable: "Layanan akun sedang tidak tersedia. Coba lagi nanti.",
+  upload_failed: "Foto gagal diunggah. Coba lagi.",
+  delete_failed: "Foto gagal dihapus. Coba lagi.",
+};
+
 const fallbackError = "Terjadi kendala. Coba lagi sebentar lagi.";
 
 export function MemberProfileForm({ initial, completeBiodata = false, next }: Props) {
@@ -52,6 +67,13 @@ export function MemberProfileForm({ initial, completeBiodata = false, next }: Pr
   const [affiliation, setAffiliation] = useState(initial.affiliation ?? "");
   const [interests, setInterests] = useState(initial.interests.join(", "));
   const [bio, setBio] = useState(initial.bio ?? "");
+  const [city, setCity] = useState(initial.city ?? "");
+  const [province, setProvince] = useState(initial.province ?? "");
+  const [position, setPosition] = useState(initial.position ?? "");
+  const [socialLinks, setSocialLinks] = useState(initial.socialLinks.join("\n"));
+  const [avatarVersion, setAvatarVersion] = useState(initial.avatarFile);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
   const [publicProfile, setPublicProfile] = useState(initial.publicProfile);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -73,8 +95,8 @@ export function MemberProfileForm({ initial, completeBiodata = false, next }: Pr
     setSaving(true);
     setMessage(null);
     setProfileError(null);
-    if (completeBiodata && (!name.trim() || !affiliation.trim())) {
-      setProfileError("Nama dan instansi wajib diisi untuk membuka unduhan.");
+    if (completeBiodata && [name, affiliation, position, province, city].some((value) => !value.trim())) {
+      setProfileError("Nama, instansi, jabatan/status, provinsi, dan kota wajib diisi untuk membuka unduhan.");
       setSaving(false);
       return;
     }
@@ -87,6 +109,10 @@ export function MemberProfileForm({ initial, completeBiodata = false, next }: Pr
           affiliation: affiliation.trim() || null,
           interests: interests.split(",").map((s) => s.trim()).filter(Boolean),
           bio: bio.trim() || null,
+          city: city.trim() || null,
+          province: province || null,
+          position: position.trim() || null,
+          socialLinks: socialLinks.split(/\n|,/).map((s) => s.trim()).filter(Boolean),
           publicProfile,
         }),
       });
@@ -105,6 +131,43 @@ export function MemberProfileForm({ initial, completeBiodata = false, next }: Pr
       setProfileError(fallbackError);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function uploadAvatar(file: File | undefined) {
+    setAvatarError(null);
+    if (!file) return;
+    if (file.size > 1024 * 1024) {
+      setAvatarError(avatarErrors.too_large);
+      return;
+    }
+    setAvatarBusy(true);
+    try {
+      const form = new FormData();
+      form.append("avatar", file);
+      const res = await fetch("/api/member/avatar", { method: "POST", body: form });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) setAvatarError(avatarErrors[data.error as string] ?? avatarErrors.upload_failed);
+      else setAvatarVersion(String(data.avatar));
+    } catch {
+      setAvatarError(fallbackError);
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
+  async function removeAvatar() {
+    setAvatarError(null);
+    setAvatarBusy(true);
+    try {
+      const res = await fetch("/api/member/avatar", { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) setAvatarError(avatarErrors[data.error as string] ?? avatarErrors.delete_failed);
+      else setAvatarVersion(null);
+    } catch {
+      setAvatarError(fallbackError);
+    } finally {
+      setAvatarBusy(false);
     }
   }
 
@@ -193,9 +256,46 @@ export function MemberProfileForm({ initial, completeBiodata = false, next }: Pr
         <h2 className="text-[18px] font-bold text-ink font-heading">Profil</h2>
         {completeBiodata ? (
           <p className="rounded-md border border-orange/30 bg-orange-tint px-3 py-2 text-sm text-charcoal">
-            Satu langkah lagi: isi nama dan instansi Anda, lalu simpan. Setelah itu Anda dibawa ke dashboard untuk mengunduh.
+            Satu langkah lagi: isi nama, instansi, jabatan/status, provinsi, dan kota Anda, lalu simpan. Setelah itu Anda dibawa ke dashboard untuk mengunduh.
           </p>
         ) : null}
+
+        <div className="flex flex-wrap items-center gap-4">
+          {avatarVersion ? (
+            // eslint-disable-next-line @next/next/no-img-element -- private, per-member image served by our own API
+            <img
+              src={`/api/member/avatar?v=${encodeURIComponent(avatarVersion)}`}
+              alt="Foto profil Anda"
+              className="h-20 w-20 rounded-full border border-line object-cover"
+            />
+          ) : (
+            <span className="flex h-20 w-20 items-center justify-center rounded-full border border-line bg-soft text-2xl font-bold text-muted" aria-hidden="true">
+              {(name.trim() || initial.email).charAt(0).toUpperCase()}
+            </span>
+          )}
+          <div className="space-y-2">
+            <label className="btn btn-outline btn-sm cursor-pointer">
+              {avatarBusy ? "Memproses..." : avatarVersion ? "Ganti foto" : "Unggah foto"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                disabled={avatarBusy}
+                onChange={(e) => {
+                  void uploadAvatar(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {avatarVersion ? (
+              <button type="button" onClick={() => void removeAvatar()} disabled={avatarBusy} className="ml-2 text-sm text-muted underline">
+                Hapus foto
+              </button>
+            ) : null}
+            <p className="text-xs text-muted">PNG, JPG, atau WebP, maksimal 1 MB. Foto hanya terlihat oleh Anda.</p>
+            {avatarError ? <p role="alert" className="text-sm text-red-600">{avatarError}</p> : null}
+          </div>
+        </div>
 
         <div>
           <p className="text-sm font-medium text-charcoal">Email</p>
@@ -227,6 +327,47 @@ export function MemberProfileForm({ initial, completeBiodata = false, next }: Pr
           />
         </label>
         <label className="block text-sm font-medium text-charcoal">
+          Jabatan/status {completeBiodata ? "(wajib)" : null}
+          <input
+            value={position}
+            onChange={(e) => setPosition(e.target.value)}
+            required={completeBiodata}
+            maxLength={100}
+            list="edulib-position-options"
+            placeholder="Mahasiswa S1, Dosen, Peneliti, ..."
+            className="mt-1.5 w-full rounded-md border border-line bg-white px-3 py-2 text-sm"
+          />
+          <datalist id="edulib-position-options">
+            {POSITION_SUGGESTIONS.map((option) => <option key={option} value={option} />)}
+          </datalist>
+        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm font-medium text-charcoal">
+            Provinsi {completeBiodata ? "(wajib)" : null}
+            <select
+              value={province}
+              onChange={(e) => setProvince(e.target.value)}
+              required={completeBiodata}
+              className="mt-1.5 w-full rounded-md border border-line bg-white px-3 py-2 text-sm"
+            >
+              <option value="">Pilih provinsi</option>
+              {PROVINCES.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm font-medium text-charcoal">
+            Kota/kabupaten {completeBiodata ? "(wajib)" : null}
+            <input
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              required={completeBiodata}
+              maxLength={100}
+              autoComplete="address-level2"
+              placeholder="Bandung"
+              className="mt-1.5 w-full rounded-md border border-line bg-white px-3 py-2 text-sm"
+            />
+          </label>
+        </div>
+        <label className="block text-sm font-medium text-charcoal">
           Bidang minat (pisahkan dengan koma, maks. 20)
           <input
             value={interests}
@@ -242,6 +383,16 @@ export function MemberProfileForm({ initial, completeBiodata = false, next }: Pr
             onChange={(e) => setBio(e.target.value)}
             rows={3}
             maxLength={1000}
+            className="mt-1.5 w-full rounded-md border border-line bg-white px-3 py-2 text-sm"
+          />
+        </label>
+        <label className="block text-sm font-medium text-charcoal">
+          Tautan media sosial (opsional, satu per baris, maks. 5)
+          <textarea
+            value={socialLinks}
+            onChange={(e) => setSocialLinks(e.target.value)}
+            rows={3}
+            placeholder={"https://www.linkedin.com/in/nama\nhttps://scholar.google.com/citations?user=..."}
             className="mt-1.5 w-full rounded-md border border-line bg-white px-3 py-2 text-sm"
           />
         </label>

@@ -37,6 +37,7 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
   return (
     <MemberDashboard
       memberName={member.name || member.email}
+      avatarVersion={member.avatarFile}
       downloads={MEMBER_DOWNLOADS.map(item => ({ slug: item.slug, title: item.title, sizeLabel: item.sizeLabel, href: downloadHref(item.slug) }))}
       biodataComplete={complete}
       biodataHref={completeBiodataPath(dashboardDownloadPath())}

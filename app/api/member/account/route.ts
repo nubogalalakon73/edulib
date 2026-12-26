@@ -7,6 +7,7 @@ import {
   readCookieValue,
   verifyPassword,
 } from "@/lib/member-auth";
+import { removeAvatars } from "@/lib/member-avatar";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ export async function DELETE(request: NextRequest) {
     // Deleting the member cascades sessions, saved works, collections, notes, and history.
     await db.prepare("DELETE FROM members WHERE id = ?").bind(member.id).run();
     await deleteMemberSession(token);
+    await removeAvatars(member.id);
     const response = NextResponse.json({ ok: true });
     response.cookies.set(MEMBER_SESSION_COOKIE, "", {
       httpOnly: true,

@@ -82,7 +82,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <div className="mb-8 rounded-lg border border-line bg-soft/70 p-5">
               <p className="meta-label">Unduh materi</p>
               <p className="mt-2 text-[15px] font-semibold leading-6 text-ink">{download.title} ({download.sizeLabel})</p>
-              <p className="mt-1 text-[14px] leading-6 text-muted">Gratis untuk anggota EDULIB. Daftar, lengkapi nama dan instansi, lalu unduh dari dashboard anggota.</p>
+              <p className="mt-1 text-[14px] leading-6 text-muted">Gratis untuk anggota EDULIB. Daftar, lengkapi biodata singkat, lalu unduh dari dashboard anggota.</p>
               <a href={downloadHref(download.slug)} rel="nofollow" className="btn btn-primary btn-sm mt-4 inline-flex">Unduh PDF</a>
             </div>
           )}
