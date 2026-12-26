@@ -186,7 +186,7 @@ async function main() {
   assert.equal(normalizeIssn("1234567x"), "1234-567X");
   assert.equal(normalizeIssn("12-34"), null);
   const journals = await journalSitemapUrls(["1234-5678", "2345678x", null, "bad"], fetcher);
-  assert.deepEqual(journals.map(j => j.loc), ["https://edulib.cc/sources/source-S1234567", "https://edulib.cc/sources/source-S7654321"]);
+  assert.deepEqual(journals.map(j => j.loc), ["https://edulib.cc/sources/source-s1234567", "https://edulib.cc/sources/source-s7654321"]);
 
   // Index listing and file lookups with a catalogue database.
   const db = fakeDb({ works: DB_SITEMAP_CHUNK + 5, authors: 10, sources: 0, institutions: 4 }, [{ issn: "1234-5678", eissn: null }]);
