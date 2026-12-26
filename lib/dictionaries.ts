@@ -1173,7 +1173,7 @@ export const id: Dictionary = {
     copy: "Referensi sudah ketemu? Lanjutkan riset Anda di Cumlaude.",
     description: "Susun naskah, kelola referensi dan PDF, lalu revisi dengan bantuan AI. Setiap keputusan tetap di tangan Anda.",
     footerHeading: "Langkah berikutnya: ubah referensi menjadi naskah.",
-    cta: "Coba Cumlaude",
+    cta: "Mulai menulis",
     note: "Promosi mitra. Tidak mengubah urutan maupun peringkat hasil organik.",
     nudge: {
       close: "Tutup",
@@ -1189,7 +1189,7 @@ export const id: Dictionary = {
       disertasi: { title: "Ratusan sumber, satu meja kerja.", body: "Perpustakaan, PDF, dan chat bersitasi untuk disertasi Anda.", cta: "Lihat solusi disertasi" },
       jurnal: { title: "Mau tembus SINTA atau Scopus?", body: "Struktur IMRaD, abstrak dua bahasa, dan penghitung kata sudah disiapkan.", cta: "Siapkan naskah jurnal" },
       hibah: { title: "Proposal hibah: dari juknis ke RAB.", body: "Cumlaude membaca juknis, lalu menyusun jadwal Gantt dan RAB.", cta: "Lihat solusi hibah" },
-      tinjauan: { title: "Tinjauan pustaka, bab demi bab.", body: "Pilih sumber Anda, dan setiap klaim tetap tertaut ke halaman asalnya.", cta: "Coba Cumlaude" },
+      tinjauan: { title: "Tinjauan pustaka, bab demi bab.", body: "Pilih sumber Anda, dan setiap klaim tetap tertaut ke halaman asalnya.", cta: "Mulai menulis" },
       peneliti: { title: "Publikasi berikutnya dimulai di sini.", body: "Konteks proyek, literatur, naskah, dan revisi dalam satu alur untuk dosen dan peneliti.", cta: "Untuk peneliti" },
       institusi: { title: "AI di kampus, dengan aturan main yang jelas.", body: "Paket Institusi: lisensi per kursi dan dasbor program studi.", cta: "Untuk institusi" },
       "naskah-lama": { title: "Naskah lama masih di Word?", body: "Unggah Word atau PDF, Cumlaude memecahnya per bab dan Anda lanjut menulis.", cta: "Lanjutkan naskah" },
