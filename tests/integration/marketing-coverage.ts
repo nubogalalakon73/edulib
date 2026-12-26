@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fetchDiscoveryCoverage, getCoverageSnapshot } from "@/lib/coverage";
-import { CONTEXT_ROTATION, CUMLAUDE_ORIGIN, SPONSOR_CREATIVES, SPONSOR_CREATIVE_IDS, SPONSOR_PLACEMENTS, cumlaudeReferralUrl, intentFromQuery, pickCreative, rotationFor, ROTATION_FOLLOW_UPS, creativeForPage } from "@/lib/marketing";
+import { CONTEXT_ROTATION, CUMLAUDE_BANNER_URL, CUMLAUDE_ORIGIN, CUMLAUDE_POPUP_URL, SPONSOR_CREATIVES, SPONSOR_CREATIVE_IDS, SPONSOR_PLACEMENTS, cumlaudeReferralUrl, intentFromQuery, pickCreative, rotationFor, ROTATION_FOLLOW_UPS, creativeForPage } from "@/lib/marketing";
 import { allowedToShow, creativeForPath } from "@/components/sponsor-nudge";
 import { SponsoredBanner } from "@/components/sponsored-banner";
 import { getDictionary } from "@/lib/dictionaries";
@@ -50,12 +50,13 @@ async function main() {
   for (const placement of SPONSOR_PLACEMENTS) {
     const url = new URL(cumlaudeReferralUrl(placement));
     assert.equal(url.origin, new URL(CUMLAUDE_ORIGIN).origin);
-    assert.equal(url.pathname, "/");
+    assert.equal(url.pathname, "/workspace/projects/new");
     assert.equal(url.searchParams.get("utm_source"), "edulib");
-    assert.equal(url.searchParams.get("utm_medium"), "referral");
-    assert.equal(url.searchParams.get("utm_content"), placement);
-    assert.deepEqual([...url.searchParams.keys()].sort(), ["utm_campaign", "utm_content", "utm_medium", "utm_source"]);
+    assert.equal(url.searchParams.get("utm_medium"), placement === "popup" ? "popup" : "banner");
+    assert.equal(url.searchParams.get("utm_campaign"), "proyek-baru");
+    assert.deepEqual([...url.searchParams.keys()].sort(), ["utm_campaign", "utm_medium", "utm_source"]);
   }
+  assert.equal(cumlaudeReferralUrl("popup", "tersimpan"), CUMLAUDE_POPUP_URL);
   for (const locale of ["id", "en"] as const) {
     for (const variant of ["full", "strip", "inline", "footer"] as const) {
       const t = getDictionary(locale);
@@ -64,17 +65,13 @@ async function main() {
       assert.ok(markup.includes('rel="sponsored noopener noreferrer"'));
       assert.ok(markup.includes('target="_blank"'));
       assert.ok(markup.includes(t.sponsored.label));
-      assert.ok(markup.includes("https://cumlaude.cc/?utm_source=edulib"));
+      assert.ok(markup.includes(CUMLAUDE_BANNER_URL.replace(/&/g, "&amp;")));
     }
   }
   console.log("Promotions: labelled ID/EN variants, correct host, fixed attribution and no search/user input passed");
 
   for (const creative of SPONSOR_CREATIVE_IDS) {
-    const url = new URL(cumlaudeReferralUrl("search-results", creative));
-    assert.equal(url.origin, new URL(CUMLAUDE_ORIGIN).origin);
-    assert.equal(url.pathname, SPONSOR_CREATIVES[creative]);
-    assert.equal(url.searchParams.get("utm_content"), `search-results.${creative}`);
-    assert.deepEqual([...url.searchParams.keys()].sort(), ["utm_campaign", "utm_content", "utm_medium", "utm_source"]);
+    assert.equal(cumlaudeReferralUrl("search-results", creative), CUMLAUDE_BANNER_URL);
     for (const locale of ["id", "en"] as const) {
       const copy = getDictionary(locale).sponsored.creatives[creative];
       assert.ok(copy.title && copy.body && copy.cta, `${locale} copy for ${creative}`);
@@ -101,8 +98,7 @@ async function main() {
     const t = getDictionary(locale);
     const markup = renderToStaticMarkup(createElement(SponsoredBanner, { t, variant: "inline", placement: "detail-page", creative: "jurnal" }));
     assert.ok(markup.includes(t.sponsored.creatives.jurnal.title));
-    assert.ok(markup.includes("https://cumlaude.cc/solusi/jurnal-ilmiah?utm_source=edulib"));
-    assert.ok(markup.includes("utm_content=detail-page.jurnal"));
+    assert.ok(markup.includes(CUMLAUDE_BANNER_URL.replace(/&/g, "&amp;")));
     assert.ok(markup.includes(t.sponsored.label));
   }
   const now = Date.UTC(2026, 11, 18);
@@ -131,7 +127,6 @@ async function main() {
     const t = getDictionary("id");
     const markup = renderToStaticMarkup(createElement(SponsoredBanner, { t, variant: "strip", placement: "site-header", creative: "skripsi" }));
     for (const id of rotationFor("skripsi")) {
-      assert.ok(markup.includes(`utm_content=site-header.${id}`), `strip carries ${id}`);
       assert.ok(markup.includes(t.sponsored.creatives[id].title));
     }
     assert.ok(markup.includes('data-sponsor-creative="skripsi"'), "server render starts on the lead creative");
