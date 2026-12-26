@@ -87,6 +87,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <CookieConsent
           title={t.cookieConsent.title}
           body={t.cookieConsent.body}
+          shortBody={t.cookieConsent.shortBody}
           accept={t.cookieConsent.accept}
           reject={t.cookieConsent.reject}
           learnMore={t.cookieConsent.learnMore}
