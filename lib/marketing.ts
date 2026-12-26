@@ -153,14 +153,20 @@ export function creativeForPage(pathname: string, params: { type?: string | null
   return "umum";
 }
 
-/** Fixed attribution only: never transmit search terms, titles, names or PDFs. */
+/**
+ * Landing links given by the site owner (26 Dec 2026): every banner goes to the
+ * same "new project" page, the corner pop-up has its own utm_medium. Fixed
+ * strings only: never transmit search terms, titles, names or PDFs.
+ */
+export const CUMLAUDE_BANNER_URL =
+  "https://cumlaude.cc/workspace/projects/new?utm_source=edulib&utm_medium=banner&utm_campaign=proyek-baru";
+export const CUMLAUDE_POPUP_URL =
+  "https://cumlaude.cc/workspace/projects/new?utm_source=edulib&utm_medium=popup&utm_campaign=proyek-baru";
+
+/** The creative still picks the copy; the destination depends only on the slot. */
 export function cumlaudeReferralUrl(placement: SponsorPlacement, creative?: SponsorCreative): string {
-  const url = new URL(creative ? SPONSOR_CREATIVES[creative] : "/", CUMLAUDE_ORIGIN);
-  url.searchParams.set("utm_source", "edulib");
-  url.searchParams.set("utm_medium", "referral");
-  url.searchParams.set("utm_campaign", "edulib_discovery");
-  url.searchParams.set("utm_content", creative ? `${placement}.${creative}` : placement);
-  return url.toString();
+  void creative;
+  return placement === "popup" ? CUMLAUDE_POPUP_URL : CUMLAUDE_BANNER_URL;
 }
 
 /** Fixed Cumlaude info pages linked from EDULIB's footer and contact page. */

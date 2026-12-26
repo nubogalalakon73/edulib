@@ -46,7 +46,7 @@ Mulai dari permintaan terakhir pengguna dan status kode saat ini. Jika konteks p
 
 - EDULIB adalah kanal discovery untuk menarik pengunjung ke https://cumlaude.cc/.
 - Iklan Cumlaude tampil pada setiap halaman dan disisipkan dalam pencarian, tetap diberi label iklan/promosi dan tidak mengubah jumlah, urutan, maupun peringkat referensi organik.
-- Tautan promosi memakai UTM placement tetap; jangan kirim kata kunci pencarian, judul makalah, PDF, atau identitas pengunjung ke Cumlaude lewat URL.
+- Tautan promosi memakai tautan tetap dari pemilik (26 Des 2026): semua banner ke `CUMLAUDE_BANNER_URL`, pop-up pojok ke `CUMLAUDE_POPUP_URL` di `lib/marketing.ts`. Jangan kirim kata kunci pencarian, judul makalah, PDF, atau identitas pengunjung ke Cumlaude lewat URL.
 - Angka besar homepage adalah cakupan indeks OpenAlex yang terverifikasi dan diberi cakupan/tanggal, BUKAN angka database EDULIB yang dibesarkan. Publikasi tetap dibatasi lima tahun; angka direktori global harus diberi label global. API status katalog lokal tetap terpisah.
 - Canonical, sitemap dan robots disiapkan untuk edulib.cc; aktivasi Vercel Domains/DNS adalah tindakan eksternal terpisah. Jangan memaksa redirect domain yang belum bisa diakses.
 
