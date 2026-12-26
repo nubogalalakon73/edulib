@@ -11,11 +11,11 @@ import type { Locale } from "@/lib/types";
 
 interface SiteHeaderProps {
   locale: Locale;
-  labels: Pick<Dictionary["nav"], "works" | "authors" | "sources" | "institutions" | "repositories" | "theses" | "about" | "signIn" | "menu" | "close" | "home">;
+  labels: Pick<Dictionary["nav"], "works" | "authors" | "sources" | "institutions" | "repositories" | "theses" | "blog" | "about" | "signIn" | "menu" | "close" | "home">;
 }
 
 interface NavItem {
-  key: "works" | "authors" | "sources" | "institutions" | "repositories" | "theses" | "about";
+  key: "works" | "authors" | "sources" | "institutions" | "repositories" | "theses" | "blog" | "about";
   href: string;
 }
 
@@ -26,6 +26,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: "institutions", href: "/search?type=institutions" },
   { key: "repositories", href: "/repositories" },
   { key: "theses", href: "/skripsi" },
+  { key: "blog", href: "/blog" },
   { key: "about", href: "/about" },
 ];
 
@@ -82,6 +83,7 @@ function HeaderInner({ locale, labels }: SiteHeaderProps) {
       return ["/skripsi", "/tesis", "/disertasi"].some((path) => pathname === path || pathname.startsWith(`${path}/`));
     }
     if (item.key === "about") return pathname === "/about";
+    if (item.key === "blog") return pathname === "/blog" || pathname.startsWith("/blog/");
     if (item.key === "works") {
       return pathname === "/search" && category === "works";
     }

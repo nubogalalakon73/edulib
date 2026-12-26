@@ -22,6 +22,8 @@ export interface BlogPost {
   /** Cumlaude creative shown in the labelled promotion after the article. */
   promo: SponsorCreative;
   source: string;
+  /** Member-only download offered with the article (slug from lib/downloads). */
+  download?: string;
   body: BlogBlock[];
 }
 
@@ -29,6 +31,38 @@ const RISBANG_2027_SOURCE =
   "Materi Sosialisasi Program Risbang TA 2027, Direktorat Jenderal Riset dan Pengembangan, Kementerian Pendidikan Tinggi, Sains, dan Teknologi, 18 Desember 2026.";
 
 export const BLOG_POSTS: BlogPost[] = [
+  {
+    slug: "unduh-materi-sosialisasi-program-risbang-ta-2027",
+    title: "Unduh materi Sosialisasi Program Risbang TA 2027",
+    description:
+      "Materi sosialisasi Ditjen Risbang Kemdiktisaintek tanggal 18 Desember 2026, 129 halaman, dalam satu PDF. Gratis untuk anggota EDULIB: daftar dulu, lalu unduh.",
+    publishedAt: "2026-12-26",
+    author: "Tim EDULIB",
+    tags: ["Risbang 2027", "Unduhan", "Proposal hibah"],
+    promo: "hibah",
+    source: RISBANG_2027_SOURCE,
+    download: "sosialisasi-risbang-2027",
+    body: [
+      { type: "p", text: "Mau membaca sendiri bahan aslinya? Materi Sosialisasi Program Risbang TA 2027 dari Direktorat Jenderal Riset dan Pengembangan, Kementerian Pendidikan Tinggi, Sains, dan Teknologi, bisa Anda unduh di halaman ini. Materinya bertanggal 18 Desember 2026 dan terdiri dari 129 halaman." },
+      { type: "p", text: "Unduhan ini khusus anggota EDULIB. Daftarnya gratis. Kalau belum punya akun, tombol unduh akan membawa Anda ke halaman daftar dulu, lalu unduhan langsung dimulai." },
+      { type: "h2", text: "Isi materinya" },
+      { type: "p", text: "Materi ini terbagi dua sesi:" },
+      { type: "ul", items: [
+        "Sesi 1, Pembaruan Arah Kebijakan: landasan kebijakan Risbang, hasil survei masukan program, rangkuman pembaruan, pemetaan TKT, persyaratan dan kuota pengusul, luaran riset, bidang strategis dan rumusan masalah, serta seleksi berbantuan AI.",
+        "Sesi 2, Program Riset dan Pengembangan 2027: rincian program dari Direktorat Bina Talenta Penelitian dan Pengembangan, Direktorat Penelitian dan Pengabdian kepada Masyarakat, serta Direktorat Hilirisasi dan Kemitraan.",
+      ] },
+      { type: "p", text: "Beberapa halaman di dalamnya berupa gambar, jadi teksnya tidak bisa disalin atau dicari." },
+      { type: "h2", text: "Sebelum dan sesudah membaca" },
+      { type: "p", text: "Kami sudah merangkum tiga hal dari materi ini, dengan sudut pandang orang yang sedang mencari referensi untuk proposal:" },
+      { type: "ul", items: [
+        "[Risbang 2027 berbasis masalah: cari dulu penelitian terdahulu di 14 bidang strategis](/blog/risbang-2027-14-bidang-strategis-cari-penelitian-terdahulu)",
+        "[TKT di proposal Risbang 2027: klaim posisi riset Anda dengan bukti yang bisa dicari](/blog/tkt-risbang-2027-buktikan-dengan-penelitian-terdahulu)",
+        "[Seleksi Risbang 2027 dibantu AI: pastikan setiap rujukan proposal bisa dilacak](/blog/seleksi-ai-risbang-2027-rujukan-proposal-bisa-dilacak)",
+      ] },
+      { type: "p", text: "Materi ini milik Ditjen Risbang Kemdiktisaintek. Untuk ketentuan final, panduan, dan juknis program, tetap rujuk laman resmi Risbang Kemdiktisaintek." },
+      { type: "closing", text: "Materinya sudah di tangan. Penelitian terdahulu untuk proposal Anda sudah dicari?" },
+    ],
+  },
   {
     slug: "risbang-2027-14-bidang-strategis-cari-penelitian-terdahulu",
     title: "Risbang 2027 berbasis masalah: cari dulu penelitian terdahulu di 14 bidang strategis",

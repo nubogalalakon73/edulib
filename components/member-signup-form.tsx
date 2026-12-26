@@ -18,8 +18,9 @@ const signupErrors: Record<string, string> = {
 
 const fallbackError = "Pendaftaran gagal. Coba lagi sebentar lagi.";
 
-export function MemberSignupForm() {
+export function MemberSignupForm({ next }: { next?: string } = {}) {
   const router = useRouter();
+  const [done, setDone] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,6 +40,12 @@ export function MemberSignupForm() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) {
         setError(signupErrors[data.error as string] ?? fallbackError);
+        return;
+      }
+      if (next) {
+        // A download or other server route: a full navigation, not a client push.
+        setDone(true);
+        window.location.assign(next);
         return;
       }
       router.push("/member");
@@ -98,9 +105,14 @@ export function MemberSignupForm() {
       >
         {loading ? "Memproses..." : "Daftar"}
       </button>
+      {done && next && (
+        <p className="rounded-md border border-line bg-soft px-3 py-2 text-sm text-charcoal" role="status">
+          Berhasil. Unduhan dimulai. Kalau belum mulai, <a href={next} className="font-medium text-orange-hover underline">klik di sini</a>, lalu lanjut ke <a href="/member" className="font-medium text-orange-hover underline">akun Anda</a>.
+        </p>
+      )}
       <p className="text-center text-sm text-muted">
         Sudah punya akun?{" "}
-        <a href="/member/login" className="font-medium text-orange-hover underline">Masuk</a>
+        <a href={next ? `/member/login?next=${encodeURIComponent(next)}` : "/member/login"} className="font-medium text-orange-hover underline">Masuk</a>
       </p>
     </form>
   );
