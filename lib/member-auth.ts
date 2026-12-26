@@ -108,6 +108,35 @@ export async function authenticateMember(
   return { ok: true, member: rowToMember(row) };
 }
 
+/**
+ * Sign-in with Google: an account is matched on the Google-verified email, or
+ * created with an unusable random password (the member can set one later via
+ * "Lupa password").
+ */
+export async function findOrCreateGoogleMember(
+  email: string,
+  name: string,
+): Promise<{ ok: true; member: Member; created: boolean } | { ok: false; error: string }> {
+  const db = await getDb();
+  if (!db) return { ok: false, error: "database_unavailable" };
+  await ensureMemberColumns(db);
+  const normalized = normalizeEmail(email);
+  if (!normalized || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) return { ok: false, error: "invalid_email" };
+  const row = (await db
+    .prepare(
+      "SELECT id, email, name, affiliation, interests, bio, orcid, public_profile, status, created_at FROM members WHERE email = ?",
+    )
+    .bind(normalized)
+    .first()) as Record<string, unknown> | null;
+  if (row) {
+    if (String(row.status ?? "active") === "suspended") return { ok: false, error: "account_suspended" };
+    return { ok: true, member: rowToMember(row), created: false };
+  }
+  const created = await createMemberAccount(normalized, randomBytes(32).toString("hex"), name.trim().slice(0, 100));
+  if (!created.ok) return created;
+  return { ok: true, member: created.member, created: true };
+}
+
 function rowToMember(row: Record<string, unknown>): Member {
   let interests: string[] = [];
   try {

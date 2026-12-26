@@ -7,6 +7,7 @@ import {
   isAdminTokenConfigured,
   verifyAdminSessionValue,
 } from "@/lib/admin-auth";
+import { googleConfigured } from "@/lib/google-oauth";
 import { getI18n } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
 
@@ -31,7 +32,7 @@ export default async function SignInPage() {
         <div className="rounded-lg border border-line bg-white p-6 shadow-card sm:p-8">
           <h1 className="text-[22px] font-bold tracking-[-0.03em] text-ink font-heading">Masuk Anggota</h1>
           <p className="mt-2 text-sm text-muted">Workspace riset: simpan publikasi, koleksi, riwayat.</p>
-          <MemberSigninForm />
+          <MemberSigninForm googleHref={googleConfigured() ? "/api/member/google/start" : undefined} />
         </div>
       </div>
     </div>
