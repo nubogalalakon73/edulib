@@ -78,15 +78,15 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
       <div className="container-edu py-10 lg:py-14">
         <article className="max-w-3xl">
-          <BlogContent blocks={post.body} />
           {download && (
-            <div className="mt-10 rounded-lg border border-line bg-soft/70 p-5">
+            <div className="mb-8 rounded-lg border border-line bg-soft/70 p-5">
               <p className="meta-label">Unduh materi</p>
               <p className="mt-2 text-[15px] font-semibold leading-6 text-ink">{download.title} ({download.sizeLabel})</p>
               <p className="mt-1 text-[14px] leading-6 text-muted">Gratis untuk anggota EDULIB. Belum punya akun? Anda diarahkan untuk daftar dulu, lalu unduhan langsung dimulai.</p>
               <a href={downloadHref(download.slug)} rel="nofollow" className="btn btn-primary btn-sm mt-4 inline-flex">Unduh PDF</a>
             </div>
           )}
+          <BlogContent blocks={post.body} />
           <p className="mt-10 border-t border-line pt-4 text-[13px] leading-6 text-muted">Sumber: {post.source}</p>
           <div className="mt-8">
             <SponsoredBanner t={t} placement="detail-page" variant="inline" creative={post.promo} />
