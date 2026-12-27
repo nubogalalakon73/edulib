@@ -91,9 +91,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           )}
           <BlogContent blocks={post.body} />
           <p className="mt-10 border-t border-line pt-4 text-[13px] leading-6 text-muted">Sumber: {post.source}</p>
-          <div className="mt-8">
-            <SponsoredBanner t={t} placement="detail-page" variant="inline" creative={post.promo} />
-          </div>
+          {download?.followUp ? null : (
+            <div className="mt-8">
+              <SponsoredBanner t={t} placement="detail-page" variant="inline" creative={post.promo} />
+            </div>
+          )}
         </article>
 
         {others.length > 0 && (

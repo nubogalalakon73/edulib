@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CONSENT_EVENT, readConsent } from "@/lib/cookie-consent";
 import { usePathname } from "next/navigation";
+import { isCtaOnlyPath } from "@/lib/promotion-free-paths";
 import { ArrowUpRight, X } from "lucide-react";
 import { creativeForPage, cumlaudeReferralUrl, type SponsorCreative } from "@/lib/marketing";
 import { trackOutboundClick } from "@/lib/outbound";
@@ -105,7 +106,7 @@ export function SponsorNudge({ label, close, dialogLabel, creatives }: SponsorNu
     // Never on top of the cookie banner: wait until the visitor has chosen.
     if (readConsent() === null) return false;
     if (!allowedToShow(state, session, now)) return false;
-    if (EXCLUDED_PATHS.test(window.location.pathname)) return false;
+    if (EXCLUDED_PATHS.test(window.location.pathname) || isCtaOnlyPath(window.location.pathname)) return false;
     writeJson(window.localStorage, STATE_KEY, { ...state, shown: [...state.shown.filter((at) => now - at < 7 * DAY), now] });
     writeJson(window.sessionStorage, SESSION_KEY, { ...session, shown: true });
     setCount(saved);
@@ -131,7 +132,7 @@ export function SponsorNudge({ label, close, dialogLabel, creatives }: SponsorNu
   // or on desktop exit intent, whichever happens first.
   useEffect(() => {
     arrivedAt.current = Date.now();
-    if (EXCLUDED_PATHS.test(pathname)) return;
+    if (EXCLUDED_PATHS.test(pathname) || isCtaOnlyPath(pathname)) return;
     const session = readJson<SessionState>(window.sessionStorage, SESSION_KEY, { pageViews: 0, shown: false });
     const pageViews = session.pageViews + 1;
     writeJson(window.sessionStorage, SESSION_KEY, { ...session, pageViews });

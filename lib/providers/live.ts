@@ -231,7 +231,7 @@ export async function searchLiveWorks(params: SearchParams): Promise<LiveSearchR
       oaOpen: 0,
     },
     activeFilterCount: workFilterCount(filters), dataMode: "live", providerName,
-    sourceNotice: `Hasil API langsung ${providerName} · referensi ${getReferenceWindow().label}. Belum disimpan ke Supabase; metadata dan sitasi mengikuti penyedia.`,
+    sourceNotice: `Hasil langsung dari ${providerName} · referensi ${getReferenceWindow().label}. Metadata dan sitasi mengikuti penyedia.`,
   });
   };
   try {
@@ -433,7 +433,7 @@ export async function searchLiveSources(params: SearchParams): Promise<EntityRes
     return {
       items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(OPENALEX_MAX_PAGE, Math.ceil(total / PER_PAGE))),
       providerName: "OpenAlex", dataMode: "live" as const,
-      sourceNotice: "Hasil API langsung OpenAlex untuk jurnal. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun, belum disimpan ke Supabase.",
+      sourceNotice: "Hasil langsung dari OpenAlex untuk jurnal. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun.",
       facets: {
         oa: oaCount === undefined ? [] : [{ value: "1", count: oaCount }],
         doaj: doajCount === undefined ? [] : [{ value: "1", count: doajCount }],
@@ -664,7 +664,7 @@ export async function searchLiveAuthors(params: SearchParams): Promise<EntityRes
     return {
       items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(OPENALEX_MAX_PAGE, Math.ceil(total / PER_PAGE))),
       providerName: "OpenAlex", dataMode: "live" as const,
-      sourceNotice: "Hasil API langsung OpenAlex untuk penulis. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun, belum disimpan ke Supabase.",
+      sourceNotice: "Hasil langsung dari OpenAlex untuk penulis. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun.",
     };
   } catch {
     return getAuthorSearch(params);
@@ -722,7 +722,7 @@ export async function searchLiveInstitutions(params: SearchParams): Promise<Enti
     return {
       items, total, page, perPage: PER_PAGE, totalPages: Math.max(1, Math.min(OPENALEX_MAX_PAGE, Math.ceil(total / PER_PAGE))),
       providerName: "OpenAlex", dataMode: "live" as const,
-      sourceNotice: "Hasil API langsung OpenAlex untuk institusi. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun, belum disimpan ke Supabase.",
+      sourceNotice: "Hasil langsung dari OpenAlex untuk institusi. Angka publikasi dan sitasi adalah cakupan indeks OpenAlex sepanjang tahun.",
       facets: {
         types: typeGroups
           .filter((group) => allowedTypes.has(group.key))

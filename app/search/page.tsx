@@ -373,8 +373,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           </nav>
           <p className="mt-2.5 max-w-3xl text-[11px] leading-4 text-muted">
             {locale === "id"
-              ? `Angka pada tab adalah jumlah catatan yang dapat dicari di katalog EDULIB (database Supabase) untuk ${getReferenceWindow().label}, bukan cakupan indeks OpenAlex.`
-              : `Tab counts are records searchable in the EDULIB catalogue (Supabase database) for ${getReferenceWindow().label}, not OpenAlex index coverage.`}{" "}
+              ? `Angka pada tab adalah jumlah catatan yang bisa dicari di EDULIB untuk ${getReferenceWindow().label}, bukan cakupan indeks OpenAlex.`
+              : `Tab counts are records searchable in EDULIB for ${getReferenceWindow().label}, not OpenAlex index coverage.`}{" "}
             <Link href="/about" className="font-medium text-orange-hover underline underline-offset-2">
               {locale === "id" ? "Lihat angka cakupan terverifikasi" : "See verified coverage figures"}
             </Link>
@@ -416,7 +416,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   {summary}
                   <span className="text-muted"> · {t.categories[category]}</span>
                 </p>
-                <p className="mt-1.5 text-[11px] leading-4 text-muted" data-result-source={liveInfo?.providerName ?? entityInfo?.providerName ?? (usingDb ? "database" : "real-snapshot")}>{liveInfo?.sourceNotice ?? entityInfo?.sourceNotice ?? (usingDb ? "Metadata dari Supabase." : "Snapshot metadata nyata; bukan data demonstrasi.")}</p>
+                <p className="mt-1.5 text-[11px] leading-4 text-muted" data-result-source={liveInfo?.providerName ?? entityInfo?.providerName ?? (usingDb ? "database" : "real-snapshot")}>{liveInfo?.sourceNotice ?? entityInfo?.sourceNotice ?? (usingDb ? "Metadata dari katalog EDULIB." : "Snapshot metadata nyata; bukan data demonstrasi.")}</p>
               </div>
               <SortSelect
                 basePath="/search"

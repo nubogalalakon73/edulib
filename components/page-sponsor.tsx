@@ -11,6 +11,7 @@ import {
   type SponsorPlacement,
 } from "@/lib/marketing";
 import type { Dictionary } from "@/lib/dictionaries";
+import { isCtaOnlyPath } from "@/lib/promotion-free-paths";
 
 /** The search page opens with the search box: no top strip above it. */
 const SEARCH_FIRST_PATHS = new Set(["/search"]);
@@ -21,7 +22,7 @@ const SEARCH_FIRST_PATHS = new Set(["/search"]);
  * thesis) keeps only its one inline box.
  */
 export function withoutSiteStrips(pathname: string): boolean {
-  return pathname === "/" || /^\/works\/[^/]+\/?$/.test(pathname) || /^\/skripsi\/(?!kampus(?:\/|$))[^/]+\/?$/.test(pathname);
+  return pathname === "/" || isCtaOnlyPath(pathname) || /^\/works\/[^/]+\/?$/.test(pathname) || /^\/skripsi\/(?!kampus(?:\/|$))[^/]+\/?$/.test(pathname);
 }
 
 interface PageSponsorProps {
