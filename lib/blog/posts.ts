@@ -17,6 +17,8 @@ export interface BlogPost {
   description: string;
   /** ISO date, YYYY-MM-DD. */
   publishedAt: string;
+  /** Last real content change, when it differs from publishedAt (YYYY-MM-DD). */
+  updatedAt?: string;
   author: string;
   tags: string[];
   /** Cumlaude creative shown in the labelled promotion after the article. */

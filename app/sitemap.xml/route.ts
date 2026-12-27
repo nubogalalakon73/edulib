@@ -1,5 +1,5 @@
 import { defaultSitemapSources, listSitemapFiles } from "@/lib/sitemap-files";
-import { sitemapFileUrl, sitemapIndexXml, xmlResponse } from "@/lib/sitemap";
+import { latestBlogDate, sitemapFileUrl, sitemapIndexXml, xmlResponse } from "@/lib/sitemap";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -8,5 +8,8 @@ export const maxDuration = 60;
 export async function GET(): Promise<Response> {
   const { files, partial, notes } = await listSitemapFiles(await defaultSitemapSources());
   // A partial index (an upstream was down) is only cached for ten minutes.
-  return xmlResponse(sitemapIndexXml(files.map(sitemapFileUrl), notes), partial ? 600 : undefined);
+  const lastmods = new Map<string, string>();
+  const pagesDate = latestBlogDate();
+  if (pagesDate) lastmods.set(sitemapFileUrl({ kind: "pages" }), pagesDate);
+  return xmlResponse(sitemapIndexXml(files.map(sitemapFileUrl), notes, lastmods), partial ? 600 : undefined);
 }

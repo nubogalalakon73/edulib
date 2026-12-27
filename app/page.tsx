@@ -18,6 +18,7 @@ import { getReferenceWindow } from "@/lib/reference-policy";
 import { DiscoveryCoverageStats } from "@/components/discovery-coverage";
 import { getI18n } from "@/lib/i18n";
 import { SITE_URL, absoluteUrl, pageMetadata } from "@/lib/seo";
+import { homeStructuredData, jsonLdString } from "@/lib/structured-data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getI18n();
@@ -86,6 +87,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(homeStructuredData(t.meta.description)) }} />
       {/* Next.js strips the ?lang= query from root alternate URLs, so the
           homepage emits its hreflang links directly. */}
       <link rel="alternate" hrefLang="id-ID" href={absoluteUrl("/?lang=id")} />

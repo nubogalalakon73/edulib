@@ -67,11 +67,20 @@ export function staticSitemapEntries(): SitemapUrl[] {
     ...indexableInstitutions.map(institution => `/institutions/${encodeURIComponent(institution.id)}`),
     ...repositories.map(repository => `/repositories/${encodeURIComponent(repository.slug)}`),
   ];
+  const postDates = new Map(BLOG_POSTS.map(post => [`/blog/${post.slug}`, post.updatedAt ?? post.publishedAt]));
+  const latestPost = latestBlogDate();
   return [...new Set(paths)].map(path => ({
     loc: absoluteUrl(path),
+    // Only real change dates: a blog post's own date, and /blog's newest post.
+    lastmod: postDates.get(path) ?? (path === "/blog" ? latestPost : undefined),
     changefreq: path === "/" ? "daily" : "weekly",
     priority: path === "/" ? 1 : HUB_PATHS.has(path) ? 0.9 : 0.6,
   }));
+}
+
+/** The newest blog post's date, which is when the static pages file last changed in content. */
+export function latestBlogDate(): string | undefined {
+  return BLOG_POSTS.map(post => post.updatedAt ?? post.publishedAt).sort().at(-1);
 }
 
 export function escapeXml(value: string): string {
@@ -102,8 +111,15 @@ export function urlsetXml(urls: readonly SitemapUrl[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</urlset>\n`;
 }
 
-export function sitemapIndexXml(locs: readonly string[], notes: readonly string[] = []): string {
-  const rows = [...new Set(locs)].map(loc => `<sitemap><loc>${escapeXml(loc)}</loc></sitemap>`);
+export function sitemapIndexXml(
+  locs: readonly string[],
+  notes: readonly string[] = [],
+  lastmods: ReadonlyMap<string, string> = new Map(),
+): string {
+  const rows = [...new Set(locs)].map(loc => {
+    const lastmod = lastmods.get(loc);
+    return `<sitemap><loc>${escapeXml(loc)}</loc>${isDate(lastmod) ? `<lastmod>${lastmod}</lastmod>` : ""}</sitemap>`;
+  });
   const comments = notes.map(note => `<!-- ${escapeXml(note).replace(/--/g, "- -")} -->\n`).join("");
   return `<?xml version="1.0" encoding="UTF-8"?>\n${comments}<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</sitemapindex>\n`;
 }

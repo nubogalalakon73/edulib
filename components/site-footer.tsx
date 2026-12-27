@@ -7,6 +7,7 @@ import { campusDirectoryCopy } from "@/lib/campus-theses-copy";
 import type { Dictionary } from "@/lib/dictionaries";
 import { cumlaudeInfoUrl } from "@/lib/marketing";
 import type { Locale } from "@/lib/types";
+import { CONTACT_EMAIL } from "@/lib/site-contact";
 
 interface SiteFooterProps {
   locale: Locale;
@@ -144,6 +145,8 @@ export function SiteFooter({ locale, t }: SiteFooterProps) {
         <div className="mt-10 flex flex-col gap-4 border-t border-white/10 pt-6 text-xs text-white/50 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-5">
             <span>{t.footer.rights}</span>
+            <span className="hidden h-3 w-px bg-white/15 sm:block" aria-hidden="true" />
+            <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-orange">{CONTACT_EMAIL}</a>
             <span className="hidden h-3 w-px bg-white/15 sm:block" aria-hidden="true" />
             <span>{t.footer.sponsorNote}</span>
           </div>
