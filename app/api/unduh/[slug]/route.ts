@@ -3,7 +3,7 @@ import { stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
-import { biodataComplete, completeBiodataPath, dashboardDownloadPath, getMemberDownload, privateFilesDir } from "@/lib/downloads";
+import { dashboardDownloadPath, getMemberDownload, privateFilesDir } from "@/lib/downloads";
 import { getMemberFromRequest } from "@/lib/member-auth";
 import { getDb } from "@/lib/db";
 import { recordMemberDownload } from "@/lib/db/downloads";
@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * Member-only file download. Visitors who are not signed in go to sign-up
- * first, members without biodata fill it in first; both then land on the
- * member dashboard, where the download button is.
+ * first and land on the member dashboard, where the download starts by itself.
+ * Biodata is asked for afterwards, never before the file.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }): Promise<Response> {
   const { slug } = await params;
@@ -26,7 +26,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     const query = new URLSearchParams({ next: dashboardDownloadPath(item.slug), unduh: item.slug });
     return redirectTo(`/member/signup?${query}`);
   }
-  if (!biodataComplete(member)) return redirectTo(completeBiodataPath(dashboardDownloadPath(item.slug)));
 
   const path = join(privateFilesDir(), basename(item.storedName));
   const info = await stat(path).catch(() => null);

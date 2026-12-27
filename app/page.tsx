@@ -94,15 +94,15 @@ export default async function HomePage() {
       <link rel="alternate" hrefLang="en" href={absoluteUrl("/?lang=en")} />
       <link rel="alternate" hrefLang="x-default" href={absoluteUrl("/")} />
       <section className="border-b border-line bg-white" data-release={catalogMetadata.release}>
-        <div className="container-edu pb-12 pt-12 sm:pb-14 sm:pt-16 lg:pb-16 lg:pt-20">
+        <div className="container-edu pb-10 pt-8 sm:pb-14 sm:pt-14 lg:pb-16 lg:pt-16">
           <div className="mx-auto max-w-4xl text-center">
             <p className="inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase leading-none tracking-[0.16em] text-muted sm:text-[11px]">
               <span className="h-1.5 w-1.5 bg-orange" aria-hidden="true" />
               {t.home.eyebrow}
             </p>
 
-            <div className="mt-6 sm:mt-7">
-              <Wordmark className="text-[64px] leading-none sm:text-[88px] lg:text-[104px]" priority />
+            <div className="mt-5 sm:mt-7">
+              <Wordmark className="text-[48px] leading-none sm:text-[80px] lg:text-[96px]" priority />
             </div>
 
             <h1 className="mt-5 text-balance text-[24px] font-bold tracking-[-0.04em] text-ink sm:text-[32px] font-heading">
@@ -112,7 +112,7 @@ export default async function HomePage() {
               {t.home.supporting}
             </p>
 
-            <div className="mt-8 sm:mt-9">
+            <div className="mt-6 sm:mt-9">
               <HomeSearchForm t={t} locale={locale} />
             </div>
 

@@ -12,6 +12,9 @@ import {
 } from "@/lib/marketing";
 import type { Dictionary } from "@/lib/dictionaries";
 
+/** Pages where the search box comes first; their promotions sit below it instead. */
+const SEARCH_FIRST_PATHS = new Set(["/", "/search"]);
+
 interface PageSponsorProps {
   placement: Extract<SponsorPlacement, "site-header" | "site-footer">;
   variant: "strip" | "footer";
@@ -32,6 +35,8 @@ export function PageSponsor({ placement, variant, label, partner, note, creative
   const params = useSearchParams();
   const pageLead = creativeForPage(pathname, { type: params?.get("type"), q: params?.get("q") });
   const lead: SponsorCreative = variant === "footer" ? (ROTATION_FOLLOW_UPS[pageLead][0] ?? pageLead) : pageLead;
+  // The homepage and search page open with the search box: no promotion above it.
+  if (placement === "site-header" && SEARCH_FIRST_PATHS.has(pathname)) return null;
   const slides: SponsorSlide[] = rotationFor(lead).map((id) => ({
     creative: id,
     title: creatives[id].title,
