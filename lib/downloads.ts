@@ -2,9 +2,10 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 /**
- * Member-only downloads. The files are NOT in this repository (it is public):
+ * Downloadable files. The files are NOT in this repository (it is public):
  * they live on the server in EDULIB_PRIVATE_FILES_DIR, outside public_html,
- * and are served only to signed-in members by /api/unduh/[slug].
+ * and are served by /api/unduh/[slug], which counts every download. A file
+ * marked `open` needs no account; any other file is for signed-in members.
  */
 export interface MemberDownload {
   slug: string;
@@ -16,6 +17,10 @@ export interface MemberDownload {
   contentType: string;
   /** Shown next to the link, e.g. "PDF, 34 MB". */
   sizeLabel: string;
+  /** Anyone may download it, no account needed. */
+  open?: boolean;
+  /** One invitation shown right after the download starts. */
+  followUp?: { text: string; label: string; href: string };
 }
 
 export const MEMBER_DOWNLOADS: MemberDownload[] = [
@@ -26,6 +31,13 @@ export const MEMBER_DOWNLOADS: MemberDownload[] = [
     downloadName: "Sosialisasi Program Risbang TA 2027.pdf",
     contentType: "application/pdf",
     sizeLabel: "PDF, 34 MB",
+    // Owner's call, 27 Dec 2026: open to everyone, with his invitation and link after the download.
+    open: true,
+    followUp: {
+      text: "Materinya sudah di tangan. Susun proposal dan RAB-nya di sini.",
+      label: "Susun proposal di Cumlaude",
+      href: "https://cumlaude.cc/workspace/projects/new?solusi=hibah&utm_source=edulib&utm_medium=referral&utm_campaign=risbang-2027",
+    },
   },
 ];
 

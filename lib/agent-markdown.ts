@@ -98,7 +98,12 @@ export function blogPostMarkdown(post: BlogPost): string {
     `> ${post.description}`,
     "",
     ...(download
-      ? [`Unduhan khusus anggota (gratis, perlu daftar): ${download.title}, ${download.sizeLabel}. Daftar di ${absoluteUrl("/member/signup")}.`, ""]
+      ? [
+          download.open
+            ? `Unduhan gratis, tanpa daftar: ${download.title}, ${download.sizeLabel}: ${absoluteUrl(`/api/unduh/${download.slug}`)}`
+            : `Unduhan khusus anggota (gratis, perlu daftar): ${download.title}, ${download.sizeLabel}. Daftar di ${absoluteUrl("/member/signup")}.`,
+          "",
+        ]
       : []),
     ...post.body.flatMap(block => [blockMarkdown(block), ""]),
     `Sumber: ${post.source}`,

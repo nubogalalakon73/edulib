@@ -8,8 +8,6 @@ import {
   FileText,
   Library,
 } from "lucide-react";
-import { SponsoredBanner } from "@/components/sponsored-banner";
-import { pickCreative } from "@/lib/marketing";
 import { HomeSearchForm } from "@/components/search-form";
 import { Wordmark } from "@/components/logo";
 import { catalogMetadata } from "@/lib/data";
@@ -117,14 +115,6 @@ export default async function HomePage() {
             </div>
 
             <DiscoveryCoverageStats initial={coverage} locale={locale} />
-          </div>
-        </div>
-      </section>
-
-      <section className="border-b border-line bg-white py-5 sm:py-6">
-        <div className="container-edu">
-          <div className="mx-auto max-w-4xl">
-            <SponsoredBanner t={t} placement="home-search" creative={pickCreative("home")} />
           </div>
         </div>
       </section>

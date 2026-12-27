@@ -11,9 +11,9 @@ import { recordMemberDownload } from "@/lib/db/downloads";
 export const dynamic = "force-dynamic";
 
 /**
- * Member-only file download. Visitors who are not signed in go to sign-up
- * first and land on the member dashboard, where the download starts by itself.
- * Biodata is asked for afterwards, never before the file.
+ * File download. An open file goes to anyone; a members-only file sends
+ * visitors who are not signed in to sign-up first. Every download is counted,
+ * with the member when one is signed in.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }): Promise<Response> {
   const { slug } = await params;
@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   if (!item) return new NextResponse("Unduhan tidak ditemukan.", { status: 404, headers: { "X-Robots-Tag": "noindex" } });
 
   const member = await getMemberFromRequest(request).catch(() => null);
-  if (!member) {
+  if (!member && !item.open) {
     // A relative Location: behind the host's proxy request.url can carry an internal host.
     const query = new URLSearchParams({ next: dashboardDownloadPath(item.slug), unduh: item.slug });
     return redirectTo(`/member/signup?${query}`);
@@ -36,7 +36,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   // Counted for the admin dashboard; a failed record never blocks the download.
   const db = await getDb().catch(() => null);
   if (db) {
-    await recordMemberDownload(db, member.id, item.slug).catch((error: unknown) => {
+    await recordMemberDownload(db, member?.id ?? null, item.slug).catch((error: unknown) => {
       console.error("EDULIB download record failed", error instanceof Error ? error.name : "unknown");
     });
   }
