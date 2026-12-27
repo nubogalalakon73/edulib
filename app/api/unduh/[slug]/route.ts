@@ -5,6 +5,8 @@ import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
 import { biodataComplete, completeBiodataPath, dashboardDownloadPath, getMemberDownload, privateFilesDir } from "@/lib/downloads";
 import { getMemberFromRequest } from "@/lib/member-auth";
+import { getDb } from "@/lib/db";
+import { recordMemberDownload } from "@/lib/db/downloads";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const info = await stat(path).catch(() => null);
   if (!info?.isFile()) {
     return new NextResponse("File belum tersedia. Coba lagi nanti.", { status: 503, headers: { "X-Robots-Tag": "noindex" } });
+  }
+
+  // Counted for the admin dashboard; a failed record never blocks the download.
+  const db = await getDb().catch(() => null);
+  if (db) {
+    await recordMemberDownload(db, member.id, item.slug).catch((error: unknown) => {
+      console.error("EDULIB download record failed", error instanceof Error ? error.name : "unknown");
+    });
   }
 
   const body = Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>;

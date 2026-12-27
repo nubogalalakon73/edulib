@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { AdminMembersPanel } from "@/components/admin-members-panel";
+import { AdminDownloadsPanel } from "@/components/admin-downloads-panel";
 
 function adminErrorMessage(code: string | undefined, status: number, fallback?: string): string {
   if (code === "unauthorized") return "Sesi tidak valid atau sudah berakhir. Silakan masuk lagi.";
@@ -927,7 +928,8 @@ export function AdminSintaDashboard() {
         ) : null}
 
         {tab === "anggota" ? (
-          <section className="mt-6" role="tabpanel">
+          <section className="mt-6 space-y-6" role="tabpanel">
+            <AdminDownloadsPanel />
             <AdminMembersPanel />
           </section>
         ) : null}
