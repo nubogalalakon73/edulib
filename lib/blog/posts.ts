@@ -34,6 +34,49 @@ const RISBANG_2027_SOURCE =
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "pakai-ai-untuk-proposal-hibah-risbang-2027",
+    title: "Bolehkah pakai AI untuk menulis proposal hibah Risbang 2027?",
+    description:
+      "Materi sosialisasi Risbang TA 2027 tidak mengatur pengusul memakai AI. Yang diatur justru AI di pihak kementerian, untuk menyeleksi proposal. Ini rinciannya, dengan nomor halamannya.",
+    publishedAt: "2026-12-28",
+    author: "Tim EDULIB",
+    tags: ["Risbang 2027", "AI", "Proposal hibah"],
+    promo: "hibah",
+    source:
+      "Materi Sosialisasi Program Risbang TA 2027 (Ditjen Riset dan Pengembangan, Kemdiktisaintek, 18 Desember 2026), halaman 20, 23, 88 dan 101; berita Kemdiktisaintek tentang SKB 7 Menteri, 12 Maret 2026; Panduan Penggunaan Generative AI pada Pembelajaran di Perguruan Tinggi (2024).",
+    download: "sosialisasi-risbang-2027",
+    body: [
+      { type: "p", text: "Pertanyaan ini sering muncul: bolehkah dosen memakai AI untuk membantu menulis proposal hibah Risbang 2027? Kami membaca seluruh teks Materi Sosialisasi Program Risbang TA 2027, 129 halaman. Jawabannya: materi itu tidak mengatur pengusul memakai AI. Tidak ada larangan, dan tidak ada izin tertulis." },
+      { type: "p", text: "Yang diatur justru sebaliknya. AI dipakai oleh kementerian untuk menyeleksi proposal Anda." },
+      { type: "h2", text: "AI di pihak kementerian" },
+      { type: "ul", items: [
+        "Halaman 20: proses review administrasi dan substansi dilakukan dengan bantuan AI, disebut Augmented Analytics.",
+        "Halaman 23: seleksi administrasi didukung AI. Pada aspek substantif, AI terbatas pada ringkasan untuk pertimbangan reviewer. Jadi keputusan substansi tetap di tangan reviewer.",
+        "Halaman 88: PDF proposal diurai menjadi data terstruktur, dinilai dengan LLM dan RAG, memakai model yang dilatih dari proposal historis, lalu menghasilkan prediksi lolos atau tidak lolos. Semuanya berjalan di server kementerian.",
+      ] },
+      { type: "p", text: "Rincian alur seleksi ini kami bahas di [Seleksi Risbang 2027 dibantu AI](/blog/seleksi-ai-risbang-2027-rujukan-proposal-bisa-dilacak)." },
+      { type: "h2", text: "Bagaimana dengan plagiasi?" },
+      { type: "p", text: "Angka plagiasi hanya muncul sekali di seluruh materi, di halaman 101: tingkat plagiarisme maksimal 20%. Tapi itu syarat manuskrip untuk Workshop Penulisan Artikel Reviu, bukan syarat proposal hibah." },
+      { type: "h2", text: "Aturan umum dari kementerian" },
+      { type: "p", text: "Di luar materi sosialisasi, kami juga mencari aturan resmi Kemdiktisaintek tentang AI. Belum ada aturan khusus untuk proposal riset. Yang ada bersifat umum:" },
+      { type: "ul", items: [
+        "SKB 7 Menteri, diteken 12 Maret 2026: perguruan tinggi didorong memanfaatkan teknologi digital dan kecerdasan artifisial secara bertanggung jawab.",
+        "Panduan Penggunaan Generative AI pada Pembelajaran di Perguruan Tinggi (2024): fokusnya pembelajaran, dan plagiarisme disebut sebagai salah satu risikonya.",
+      ] },
+      { type: "p", text: "Juknis setiap skema di BIMA bisa saja memuat aturan sendiri. Begitu juknis skema yang Anda incar terbit, cek lagi bagian tentang orisinalitas dan penggunaan AI." },
+      { type: "h2", text: "Jadi, bagaimana memakainya dengan aman" },
+      { type: "p", text: "Bagian ini saran kami, bukan aturan resmi." },
+      { type: "ol", items: [
+        "Pakai AI sebagai alat bantu, misalnya untuk merapikan bahasa atau menyusun kerangka. Ide, data, dan argumen tetap milik Anda.",
+        "Jangan biarkan AI mengarang rujukan. Cari setiap judul di [pencarian publikasi EDULIB](/search?type=works) dan cocokkan judul, penulis, tahun, dan jurnalnya.",
+        "Baca ulang proposal seperti mesin membacanya. PDF Anda akan diurai menjadi data, jadi klaim yang tidak didukung rujukan jelas akan terlihat lemah.",
+        "Simpan draf dan catatan kerja Anda. Kalau suatu saat ditanya, Anda bisa menunjukkan prosesnya.",
+      ] },
+      { type: "p", text: "Mau membaca sendiri bahan aslinya? Materi lengkapnya bisa diunduh gratis, tanpa daftar, di [halaman unduhan materi Sosialisasi Risbang TA 2027](/blog/unduh-materi-sosialisasi-program-risbang-ta-2027), atau lewat tombol Unduh PDF di atas." },
+      { type: "closing", text: "AI boleh membantu Anda menulis. Tapi yang menandatangani proposal tetap Anda. Sudahkah setiap klaim dan rujukannya Anda cek sendiri?" },
+    ],
+  },
+  {
     slug: "unduh-materi-sosialisasi-program-risbang-ta-2027",
     title: "Unduh materi Sosialisasi Program Risbang TA 2027",
     description:
