@@ -32,8 +32,6 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
     redirect(requested ? `/member/login?next=${encodeURIComponent(dashboardDownloadPath(requested.slug))}` : "/member/login");
   }
   const complete = biodataComplete(member);
-  // Arriving from an article's download button: biodata comes first.
-  if (requested && !complete) redirect(completeBiodataPath(dashboardDownloadPath(requested.slug)));
   return (
     <MemberDashboard
       memberName={member.name || member.email}
@@ -42,6 +40,7 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
       biodataComplete={complete}
       biodataHref={completeBiodataPath(dashboardDownloadPath())}
       highlightDownload={requested?.slug}
+      autoDownloadHref={requested ? downloadHref(requested.slug) : undefined}
     />
   );
 }

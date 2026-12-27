@@ -8,6 +8,7 @@ import type { Dictionary } from "@/lib/dictionaries";
 import { cumlaudeInfoUrl } from "@/lib/marketing";
 import type { Locale } from "@/lib/types";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
+import { getReferenceWindow } from "@/lib/reference-policy";
 
 interface SiteFooterProps {
   locale: Locale;
@@ -87,6 +88,14 @@ export function SiteFooter({ locale, t }: SiteFooterProps) {
               {t.footer.description}
             </p>
             <p className="mt-5 text-xs leading-relaxed text-white/45">{t.footer.demo}</p>
+            <p className="mt-2 text-xs leading-relaxed text-white/45" data-reference-window={getReferenceWindow().label}>
+              {locale === "id"
+                ? `Sumber metadata: OpenAlex, Crossref, DOAJ, DataCite, dan repositori kampus (OAI-PMH). Referensi 5 tahun: ${getReferenceWindow().label}.`
+                : `Metadata sources: OpenAlex, Crossref, DOAJ, DataCite and campus repositories (OAI-PMH). 5-year references: ${getReferenceWindow().label}.`}{" "}
+              <Link href="/about#data-sources" className="underline underline-offset-2 hover:text-orange">
+                {locale === "id" ? "Lihat sumber & tanggal" : "Sources & dates"}
+              </Link>
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:col-span-8">

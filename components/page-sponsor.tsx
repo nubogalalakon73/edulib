@@ -12,6 +12,18 @@ import {
 } from "@/lib/marketing";
 import type { Dictionary } from "@/lib/dictionaries";
 
+/** The search page opens with the search box: no top strip above it. */
+const SEARCH_FIRST_PATHS = new Set(["/search"]);
+
+/**
+ * Pages with no site-wide strip at all (owner's call, 27 Dec 2026): the
+ * homepage carries no Cumlaude box, and a document page (a publication or a
+ * thesis) keeps only its one inline box.
+ */
+export function withoutSiteStrips(pathname: string): boolean {
+  return pathname === "/" || /^\/works\/[^/]+\/?$/.test(pathname) || /^\/skripsi\/(?!kampus(?:\/|$))[^/]+\/?$/.test(pathname);
+}
+
 interface PageSponsorProps {
   placement: Extract<SponsorPlacement, "site-header" | "site-footer">;
   variant: "strip" | "footer";
@@ -32,6 +44,8 @@ export function PageSponsor({ placement, variant, label, partner, note, creative
   const params = useSearchParams();
   const pageLead = creativeForPage(pathname, { type: params?.get("type"), q: params?.get("q") });
   const lead: SponsorCreative = variant === "footer" ? (ROTATION_FOLLOW_UPS[pageLead][0] ?? pageLead) : pageLead;
+  if (withoutSiteStrips(pathname)) return null;
+  if (placement === "site-header" && SEARCH_FIRST_PATHS.has(pathname)) return null;
   const slides: SponsorSlide[] = rotationFor(lead).map((id) => ({
     creative: id,
     title: creatives[id].title,

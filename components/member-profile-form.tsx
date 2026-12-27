@@ -256,7 +256,7 @@ export function MemberProfileForm({ initial, completeBiodata = false, next }: Pr
         <h2 className="text-[18px] font-bold text-ink font-heading">Profil</h2>
         {completeBiodata ? (
           <p className="rounded-md border border-orange/30 bg-orange-tint px-3 py-2 text-sm text-charcoal">
-            Satu langkah lagi: isi nama, instansi, jabatan/status, provinsi, dan kota Anda, lalu simpan. Setelah itu Anda dibawa ke dashboard untuk mengunduh.
+            Satu langkah lagi: isi nama, instansi, jabatan/status, provinsi, dan kota Anda, lalu simpan. Setelah itu Anda kembali ke dashboard.
           </p>
         ) : null}
 

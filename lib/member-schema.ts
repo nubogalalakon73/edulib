@@ -107,6 +107,8 @@ create table if not exists member_downloads (
 create index if not exists member_saved_works_member_idx on member_saved_works (member_id, saved_at desc);
 create index if not exists member_collections_member_idx on member_collections (member_id);
 create index if not exists member_search_history_member_idx on member_search_history (member_id, searched_at desc);
+-- Open files are downloaded without an account: those rows have no member.
+alter table member_downloads alter column member_id drop not null;
 create index if not exists member_downloads_slug_idx on member_downloads (slug, downloaded_at desc);
 create index if not exists member_downloads_member_idx on member_downloads (member_id);
 create index if not exists member_sessions_member_idx on member_sessions (member_id);

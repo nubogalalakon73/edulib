@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BlogContent } from "@/components/blog-content";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { DownloadWithFollowUp } from "@/components/download-with-follow-up";
 import { SponsoredBanner } from "@/components/sponsored-banner";
 import { BLOG_POSTS, formatBlogDate, getBlogPost, sortedBlogPosts } from "@/lib/blog/posts";
 import { downloadHref, getMemberDownload } from "@/lib/downloads";
@@ -82,8 +83,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <div className="mb-8 rounded-lg border border-line bg-soft/70 p-5">
               <p className="meta-label">Unduh materi</p>
               <p className="mt-2 text-[15px] font-semibold leading-6 text-ink">{download.title} ({download.sizeLabel})</p>
-              <p className="mt-1 text-[14px] leading-6 text-muted">Gratis untuk anggota EDULIB. Daftar, lengkapi biodata singkat, lalu unduh dari dashboard anggota.</p>
-              <a href={downloadHref(download.slug)} rel="nofollow" className="btn btn-primary btn-sm mt-4 inline-flex">Unduh PDF</a>
+              <p className="mt-1 text-[14px] leading-6 text-muted">
+                {download.open ? "Gratis, langsung unduh tanpa daftar." : "Gratis untuk anggota EDULIB. Daftar dengan Google atau email, lalu PDF-nya langsung terunduh."}
+              </p>
+              <DownloadWithFollowUp href={downloadHref(download.slug)} label="Unduh PDF" followUp={download.followUp} />
             </div>
           )}
           <BlogContent blocks={post.body} />

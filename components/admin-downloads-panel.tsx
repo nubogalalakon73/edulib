@@ -8,6 +8,7 @@ interface FileStats {
   title: string;
   total: number;
   uniqueMembers: number;
+  anonymous?: number;
   last7Days: number;
   lastDownloadedAt: string | null;
 }
@@ -16,7 +17,7 @@ interface RecentDownload {
   slug: string;
   title: string;
   downloadedAt: string;
-  memberId: string;
+  memberId: string | null;
   name: string;
   email: string;
   affiliation: string | null;
@@ -104,7 +105,8 @@ export function AdminDownloadsPanel() {
               {file.total.toLocaleString("id-ID")}
             </p>
             <p className="mt-2 text-[12px] text-charcoal">
-              Anggota berbeda <strong>{file.uniqueMembers.toLocaleString("id-ID")}</strong> · 7 hari terakhir{" "}
+              Anggota berbeda <strong>{file.uniqueMembers.toLocaleString("id-ID")}</strong> · Tanpa akun{" "}
+              <strong>{(file.anonymous ?? 0).toLocaleString("id-ID")}</strong> · 7 hari terakhir{" "}
               <strong>{file.last7Days.toLocaleString("id-ID")}</strong>
             </p>
             <p className="mt-1 text-[11px] text-muted">Terakhir diunduh: {formatWib(file.lastDownloadedAt)}</p>
@@ -117,7 +119,7 @@ export function AdminDownloadsPanel() {
           <thead>
             <tr className="border-b border-line text-[11px] uppercase tracking-[0.12em] text-muted">
               <th className="py-2 pr-3 font-semibold">Waktu</th>
-              <th className="py-2 pr-3 font-semibold">Anggota</th>
+              <th className="py-2 pr-3 font-semibold">Pengunduh</th>
               <th className="py-2 pr-3 font-semibold">Instansi · jabatan</th>
               <th className="py-2 pr-3 font-semibold">Kota, provinsi</th>
               <th className="py-2 font-semibold">File</th>
@@ -133,8 +135,14 @@ export function AdminDownloadsPanel() {
                 <tr key={`${row.memberId}-${row.downloadedAt}-${index}`} className="border-b border-line/70 align-top">
                   <td className="whitespace-nowrap py-2.5 pr-3 text-charcoal">{formatWib(row.downloadedAt)}</td>
                   <td className="py-2.5 pr-3">
-                    <span className="font-semibold text-ink">{row.name || "—"}</span>
-                    <span className="block text-[12px] text-muted">{row.email}</span>
+                    {row.memberId ? (
+                      <>
+                        <span className="font-semibold text-ink">{row.name || "—"}</span>
+                        <span className="block text-[12px] text-muted">{row.email}</span>
+                      </>
+                    ) : (
+                      <span className="text-muted">Pengunjung tanpa akun</span>
+                    )}
                   </td>
                   <td className="py-2.5 pr-3 text-charcoal">{[row.affiliation, row.position].filter(Boolean).join(" · ") || "—"}</td>
                   <td className="py-2.5 pr-3 text-charcoal">{[row.city, row.province].filter(Boolean).join(", ") || "—"}</td>

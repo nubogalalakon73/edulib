@@ -37,7 +37,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "unduh-materi-sosialisasi-program-risbang-ta-2027",
     title: "Unduh materi Sosialisasi Program Risbang TA 2027",
     description:
-      "Materi sosialisasi Ditjen Risbang Kemdiktisaintek tanggal 18 Desember 2026, 129 halaman, dalam satu PDF. Gratis untuk anggota EDULIB: daftar dulu, lalu unduh.",
+      "Materi sosialisasi Ditjen Risbang Kemdiktisaintek tanggal 18 Desember 2026, 129 halaman, dalam satu PDF. Gratis, langsung unduh tanpa daftar.",
     publishedAt: "2026-12-26",
     author: "Tim EDULIB",
     tags: ["Risbang 2027", "Unduhan", "Proposal hibah"],
@@ -46,7 +46,7 @@ export const BLOG_POSTS: BlogPost[] = [
     download: "sosialisasi-risbang-2027",
     body: [
       { type: "p", text: "Mau membaca sendiri bahan aslinya? Materi Sosialisasi Program Risbang TA 2027 dari Direktorat Jenderal Riset dan Pengembangan, Kementerian Pendidikan Tinggi, Sains, dan Teknologi, bisa Anda unduh di halaman ini. Materinya bertanggal 18 Desember 2026 dan terdiri dari 129 halaman." },
-      { type: "p", text: "Unduhan ini khusus anggota EDULIB. Daftarnya gratis. Tombol unduh membawa Anda ke halaman daftar, lalu Anda cukup mengisi biodata singkat sekali. Setelah itu PDF-nya bisa diunduh dari dashboard anggota." },
+      { type: "p", text: "Unduhannya gratis dan tidak perlu daftar. Tekan tombol Unduh PDF di atas, dan file 34 MB-nya langsung tersimpan." },
       { type: "h2", text: "Isi materinya" },
       { type: "p", text: "Materi ini terbagi dua sesi:" },
       { type: "ul", items: [

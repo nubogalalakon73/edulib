@@ -120,6 +120,8 @@ interface MemberDashboardProps {
   biodataHref?: string;
   /** The download a member came for from an article, marked in the list. */
   highlightDownload?: string;
+  /** Started once on arrival from an article's download button. */
+  autoDownloadHref?: string;
 }
 
 export function MemberDashboard({
@@ -129,7 +131,17 @@ export function MemberDashboard({
   biodataComplete = true,
   biodataHref = "/member/profile",
   highlightDownload,
+  autoDownloadHref,
 }: MemberDashboardProps) {
+  const [autoDownloadStarted, setAutoDownloadStarted] = useState(false);
+  useEffect(() => {
+    if (!autoDownloadHref) return;
+    // Drop ?unduh= so a reload or back button does not start the file again.
+    window.history.replaceState(null, "", "/member#unduhan");
+    window.location.assign(autoDownloadHref);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time note after starting the file
+    setAutoDownloadStarted(true);
+  }, [autoDownloadHref]);
   const router = useRouter();
   const [saved, setSaved] = useState<SavedWork[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -560,9 +572,14 @@ export function MemberDashboard({
             <Download className="h-5 w-5 text-muted" aria-hidden="true" />
             <h2 className="text-[20px] font-bold text-ink font-heading">Unduhan anggota</h2>
           </div>
+          {autoDownloadStarted ? (
+            <p role="status" className="mt-3 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+              Unduhan dimulai. Kalau belum muncul, tekan tombol Unduh di bawah.
+            </p>
+          ) : null}
           {!biodataComplete ? (
             <p className="mt-3 rounded-md border border-orange/30 bg-orange-tint px-3 py-2 text-sm text-charcoal">
-              Lengkapi biodata Anda sekali saja (nama, instansi, jabatan/status, provinsi, kota) untuk membuka unduhan.{" "}
+              Bantu kami mengenal Anda: lengkapi instansi, jabatan/status, provinsi, dan kota.{" "}
               <Link href={biodataHref} className="font-semibold text-orange-hover underline">Lengkapi biodata</Link>
             </p>
           ) : null}
@@ -576,13 +593,9 @@ export function MemberDashboard({
                   <p className="text-[15px] font-semibold text-ink">{item.title}</p>
                   <p className="text-xs text-muted">{item.sizeLabel}</p>
                 </div>
-                {biodataComplete ? (
-                  <a href={item.href} rel="nofollow" className="btn btn-primary btn-sm inline-flex items-center gap-2">
-                    <Download className="h-4 w-4" aria-hidden="true" /> Unduh
-                  </a>
-                ) : (
-                  <Link href={biodataHref} className="btn btn-outline btn-sm">Lengkapi biodata dulu</Link>
-                )}
+                <a href={item.href} rel="nofollow" className="btn btn-primary btn-sm inline-flex items-center gap-2">
+                  <Download className="h-4 w-4" aria-hidden="true" /> Unduh
+                </a>
               </li>
             ))}
           </ul>
