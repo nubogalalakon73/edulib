@@ -19,7 +19,7 @@ export interface ThesisSitemapGroup {
 
 interface OpenAlexPage {
   meta?: { count?: number; next_cursor?: string | null };
-  results?: Array<{ id?: string; issn?: string[] | null }>;
+  results?: Array<{ id?: string; issn?: string[] | null; updated_date?: string | null }>;
   group_by?: Array<{ key?: string; count?: number }>;
 }
 
@@ -27,6 +27,12 @@ function guard(page: OpenAlexPage): OpenAlexPage {
   // OpenAlex silently ignores filters it does not know and returns the whole index.
   if ((page.meta?.count ?? 0) > THESES_SANITY_MAX_TOTAL) throw new Error("OpenAlex ignored the sitemap filter");
   return page;
+}
+
+/** OpenAlex's own last-change date for a record, as a sitemap lastmod (YYYY-MM-DD). */
+function lastmodOf(value: string | null | undefined): string | undefined {
+  const day = (value ?? "").slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined;
 }
 
 function shortId(value: string | undefined): string {
@@ -89,12 +95,12 @@ export async function thesisSitemapUrls(
   const filter = thesisFilter({ years: [year], subfield }, now);
   let pages = 1;
   for (let page = 1; page <= pages && page <= MAX_PAGES; page++) {
-    const usp = new URLSearchParams({ filter, select: "id", "per-page": String(PER_PAGE), page: String(page) });
+    const usp = new URLSearchParams({ filter, select: "id,updated_date", "per-page": String(PER_PAGE), page: String(page) });
     const data = guard((await getJson(`/works?${usp}`, fetcher, SITEMAP_CACHE_SECONDS)) as OpenAlexPage);
     if (page === 1) pages = Math.ceil((data.meta?.count ?? 0) / PER_PAGE);
     for (const item of data.results ?? []) {
       const id = shortId(item.id);
-      if (isThesisId(id)) urls.push({ loc: absoluteUrl(`/skripsi/${id}`), changefreq: "monthly", priority: 0.5 });
+      if (isThesisId(id)) urls.push({ loc: absoluteUrl(`/skripsi/${id}`), lastmod: lastmodOf(item.updated_date), changefreq: "monthly", priority: 0.5 });
     }
     if (!data.results?.length) break;
   }
@@ -118,12 +124,12 @@ export async function journalSitemapUrls(
   const unique = [...new Set(issns.map(normalizeIssn).filter((v): v is string => Boolean(v)))];
   const batches: string[][] = [];
   for (let i = 0; i < unique.length; i += ISSN_BATCH) batches.push(unique.slice(i, i + ISSN_BATCH));
-  const ids = new Set<string>();
+  const ids = new Map<string, string | undefined>();
   const CONCURRENCY = 4;
   for (let i = 0; i < batches.length; i += CONCURRENCY) {
     const pages = await Promise.all(
       batches.slice(i, i + CONCURRENCY).map(async batch => {
-        const usp = new URLSearchParams({ filter: `issn:${batch.join("|")}`, select: "id,issn", "per-page": String(PER_PAGE) });
+        const usp = new URLSearchParams({ filter: `issn:${batch.join("|")}`, select: "id,issn,updated_date", "per-page": String(PER_PAGE) });
         const data = (await getJson(`/sources?${usp}`, fetcher, SITEMAP_CACHE_SECONDS)) as OpenAlexPage;
         if ((data.meta?.count ?? 0) > batch.length * 4) throw new Error("OpenAlex ignored the ISSN filter");
         return data;
@@ -132,9 +138,14 @@ export async function journalSitemapUrls(
     for (const data of pages) {
       for (const item of data.results ?? []) {
         const id = shortId(item.id);
-        if (/^S\d{4,12}$/.test(id)) ids.add(id);
+        if (/^S\d{4,12}$/.test(id)) ids.set(id, lastmodOf(item.updated_date));
       }
     }
   }
-  return [...ids].sort().map(id => ({ loc: absoluteUrl(`/sources/source-${id.toLowerCase()}`), changefreq: "monthly", priority: 0.6 }));
+  return [...ids.keys()].sort().map(id => ({
+    loc: absoluteUrl(`/sources/source-${id.toLowerCase()}`),
+    lastmod: ids.get(id),
+    changefreq: "monthly" as const,
+    priority: 0.6,
+  }));
 }

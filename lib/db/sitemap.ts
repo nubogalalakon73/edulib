@@ -18,13 +18,13 @@ function idSql(entity: DbSitemapEntity): string {
   const recent = referenceYearSql("w.year");
   switch (entity) {
     case "works":
-      return `SELECT w.id AS id FROM works w WHERE w.is_demo = 0 AND ${recent}`;
+      return `SELECT w.id AS id, w.updated_at AS lastmod FROM works w WHERE w.is_demo = 0 AND ${recent}`;
     case "authors":
-      return `SELECT wa.author_id AS id FROM work_authors wa JOIN works w ON w.id = wa.work_id JOIN authors a ON a.id = wa.author_id WHERE w.is_demo = 0 AND ${recent} AND wa.author_id <> 'author-' GROUP BY wa.author_id HAVING MAX(COALESCE(TRIM(a.orcid), '')) <> '' OR EXISTS (SELECT 1 FROM author_affiliations aa WHERE aa.author_id = wa.author_id) OR COUNT(DISTINCT w.id) >= ${MIN_WORKS}`;
+      return `SELECT wa.author_id AS id, MAX(w.updated_at) AS lastmod FROM work_authors wa JOIN works w ON w.id = wa.work_id JOIN authors a ON a.id = wa.author_id WHERE w.is_demo = 0 AND ${recent} AND wa.author_id <> 'author-' GROUP BY wa.author_id HAVING MAX(COALESCE(TRIM(a.orcid), '')) <> '' OR EXISTS (SELECT 1 FROM author_affiliations aa WHERE aa.author_id = wa.author_id) OR COUNT(DISTINCT w.id) >= ${MIN_WORKS}`;
     case "sources":
-      return `SELECT DISTINCT w.source_id AS id FROM works w WHERE w.source_id IS NOT NULL AND w.is_demo = 0 AND ${recent}`;
+      return `SELECT w.source_id AS id, MAX(w.updated_at) AS lastmod FROM works w WHERE w.source_id IS NOT NULL AND w.is_demo = 0 AND ${recent} GROUP BY w.source_id`;
     case "institutions":
-      return `SELECT wi.institution_id AS id FROM work_institutions wi JOIN works w ON w.id = wi.work_id JOIN institutions i ON i.id = wi.institution_id WHERE w.is_demo = 0 AND ${recent} AND wi.institution_id <> 'institution-' GROUP BY wi.institution_id HAVING MAX(COALESCE(TRIM(i.website), '')) <> '' OR COUNT(DISTINCT w.id) >= ${MIN_WORKS}`;
+      return `SELECT wi.institution_id AS id, MAX(w.updated_at) AS lastmod FROM work_institutions wi JOIN works w ON w.id = wi.work_id JOIN institutions i ON i.id = wi.institution_id WHERE w.is_demo = 0 AND ${recent} AND wi.institution_id <> 'institution-' GROUP BY wi.institution_id HAVING MAX(COALESCE(TRIM(i.website), '')) <> '' OR COUNT(DISTINCT w.id) >= ${MIN_WORKS}`;
   }
 }
 
@@ -35,14 +35,18 @@ export async function countDbSitemapEntity(db: DbClient, entity: DbSitemapEntity
 
 export async function dbSitemapUrls(db: DbClient, entity: DbSitemapEntity, chunk: number): Promise<SitemapUrl[]> {
   const rows = await db
-    .prepare(`SELECT id FROM (${idSql(entity)}) ids ORDER BY id LIMIT ? OFFSET ?`)
+    .prepare(`SELECT id, lastmod FROM (${idSql(entity)}) ids ORDER BY id LIMIT ? OFFSET ?`)
     .bind(DB_SITEMAP_CHUNK, (chunk - 1) * DB_SITEMAP_CHUNK)
     .all();
   const priority = entity === "sources" ? 0.6 : 0.5;
-  return ((rows.results ?? []) as Array<{ id?: unknown }>)
-    .map(row => String(row.id ?? ""))
-    .filter(Boolean)
-    .map(id => ({ loc: absoluteUrl(`/${entity}/${encodeURIComponent(id)}`), changefreq: "monthly" as const, priority }));
+  return ((rows.results ?? []) as Array<{ id?: unknown; lastmod?: unknown }>)
+    .filter(row => Boolean(row.id))
+    .map(row => ({
+      loc: absoluteUrl(`/${entity}/${encodeURIComponent(String(row.id))}`),
+      lastmod: row.lastmod ? String(row.lastmod).slice(0, 10) : undefined,
+      changefreq: "monthly" as const,
+      priority,
+    }));
 }
 
 export async function sintaIssns(db: DbClient): Promise<string[]> {
