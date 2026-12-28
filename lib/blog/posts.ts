@@ -1,12 +1,14 @@
 import type { SponsorCreative } from "@/lib/marketing";
 
 /**
- * EDULIB blog articles. Content is plain data: paragraphs may hold internal
- * links written as [label](/path); only paths starting with "/" become links.
+ * EDULIB blog articles. Content is plain data: paragraphs may hold links
+ * written as [label](/path) for EDULIB pages or [label](https://...) for an
+ * outside source; nothing else becomes a link.
  */
 export type BlogBlock =
   | { type: "p"; text: string }
   | { type: "h2"; text: string }
+  | { type: "h3"; text: string }
   | { type: "ul"; items: string[] }
   | { type: "ol"; items: string[] }
   | { type: "closing"; text: string };
@@ -35,45 +37,69 @@ const RISBANG_2027_SOURCE =
 export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "pakai-ai-untuk-proposal-hibah-risbang-2027",
-    title: "Bolehkah pakai AI untuk menulis proposal hibah Risbang 2027?",
+    title: "Kementerian Pakai AI untuk Menyeleksi Proposal Risbang 2027. Pengusul Boleh Pakai AI Juga?",
     description:
-      "Materi sosialisasi Risbang TA 2027 tidak mengatur pengusul memakai AI. Yang diatur justru AI di pihak kementerian, untuk menyeleksi proposal. Ini rinciannya, dengan nomor halamannya.",
+      "Boleh, karena tidak ada aturan yang melarang. Tapi mesin kementerian yang membaca proposal Anda lebih dulu. Ini yang perlu Anda kerjakan sendiri, dan yang aman diserahkan ke AI.",
     publishedAt: "2026-12-28",
-    author: "Tim EDULIB",
-    tags: ["Risbang 2027", "AI", "Proposal hibah"],
+    author: "Didi Subandi",
+    tags: ["Risbang 2027", "AI", "Proposal hibah", "BIMA"],
     promo: "hibah",
     source:
-      "Materi Sosialisasi Program Risbang TA 2027 (Ditjen Riset dan Pengembangan, Kemdiktisaintek, 18 Desember 2026), halaman 20, 23, 88 dan 101; berita Kemdiktisaintek tentang SKB 7 Menteri, 12 Maret 2026; Panduan Penggunaan Generative AI pada Pembelajaran di Perguruan Tinggi (2024).",
+      "Materi Sosialisasi Program Risbang TA 2027 (Ditjen Riset dan Pengembangan, Kemdiktisaintek, 18 Desember 2026), halaman 20, 23, 88 dan 101; Walters & Wilder, Scientific Reports, 2023; COPE position statement on authorship and AI tools, 13 Februari 2023; berita Kemdiktisaintek tentang SKB 7 Menteri, 12 Maret 2026.",
     download: "sosialisasi-risbang-2027",
     body: [
-      { type: "p", text: "Pertanyaan ini sering muncul: bolehkah dosen memakai AI untuk membantu menulis proposal hibah Risbang 2027? Kami membaca seluruh teks Materi Sosialisasi Program Risbang TA 2027, 129 halaman. Jawabannya: materi itu tidak mengatur pengusul memakai AI. Tidak ada larangan, dan tidak ada izin tertulis." },
-      { type: "p", text: "Yang diatur justru sebaliknya. AI dipakai oleh kementerian untuk menyeleksi proposal Anda." },
-      { type: "h2", text: "AI di pihak kementerian" },
+      { type: "p", text: "Malam tenggat BIMA. Draf proposal sudah delapan puluh persen. Kopi ketiga. Lalu muncul godaan: \"Minta AI saja yang menulis latar belakangnya.\" Lalu muncul ketakutan: \"Nanti ketahuan, nanti didiskualifikasi.\"" },
+      { type: "p", text: "Jawabannya singkat. Boleh, karena materi resmi Risbang 2027 tidak melarangnya. Tapi yang membaca proposal Anda pertama kali juga mesin. Jadi pertanyaannya bukan lagi boleh atau tidak, melainkan bagian mana yang tetap harus Anda kerjakan sendiri." },
+      { type: "h2", text: "Apa kata aturannya" },
+      { type: "p", text: "[Materi Sosialisasi Program Risbang TA 2027](/blog/unduh-materi-sosialisasi-program-risbang-ta-2027) tebalnya 129 halaman. Di seluruh halaman itu, tidak ada satu kalimat pun yang mengatur pengusul memakai AI. Tidak ada larangan. Tidak ada izin tertulis juga." },
+      { type: "p", text: "Yang diatur justru sebaliknya: AI di pihak kementerian." },
       { type: "ul", items: [
-        "Halaman 20: proses review administrasi dan substansi dilakukan dengan bantuan AI, disebut Augmented Analytics.",
-        "Halaman 23: seleksi administrasi didukung AI. Pada aspek substantif, AI terbatas pada ringkasan untuk pertimbangan reviewer. Jadi keputusan substansi tetap di tangan reviewer.",
-        "Halaman 88: PDF proposal diurai menjadi data terstruktur, dinilai dengan LLM dan RAG, memakai model yang dilatih dari proposal historis, lalu menghasilkan prediksi lolos atau tidak lolos. Semuanya berjalan di server kementerian.",
+        "Halaman 20: review administrasi dan substansi dibantu AI, disebut Augmented Analytics.",
+        "Halaman 23: untuk substansi, AI terbatas pada ringkasan bagi reviewer. Keputusan tetap di tangan manusia.",
+        "Halaman 88: PDF proposal diurai menjadi data, dinilai dengan LLM dan RAG, memakai model yang dilatih dari proposal historis, lalu keluar prediksi lolos atau tidak lolos. Alurnya kami urai di [Seleksi Risbang 2027 dibantu AI](/blog/seleksi-ai-risbang-2027-rujukan-proposal-bisa-dilacak).",
       ] },
-      { type: "p", text: "Rincian alur seleksi ini kami bahas di [Seleksi Risbang 2027 dibantu AI](/blog/seleksi-ai-risbang-2027-rujukan-proposal-bisa-dilacak)." },
-      { type: "h2", text: "Bagaimana dengan plagiasi?" },
-      { type: "p", text: "Angka plagiasi hanya muncul sekali di seluruh materi, di halaman 101: tingkat plagiarisme maksimal 20%. Tapi itu syarat manuskrip untuk Workshop Penulisan Artikel Reviu, bukan syarat proposal hibah." },
-      { type: "h2", text: "Aturan umum dari kementerian" },
-      { type: "p", text: "Di luar materi sosialisasi, kami juga mencari aturan resmi Kemdiktisaintek tentang AI. Belum ada aturan khusus untuk proposal riset. Yang ada bersifat umum:" },
+      { type: "p", text: "Aturan umumnya pun longgar. Lewat [SKB 7 Menteri yang diteken 12 Maret 2026](https://www.kemdiktisaintek.go.id/en/news/article/skb-7-menteri-resmi-diteken-perkuat-pemanfaatan-ai-di-dunia-pendidikan), kampus didorong memakai AI secara bertanggung jawab. Tapi belum ada aturan khusus untuk proposal riset." },
+      { type: "h2", text: "Coba lihat ini: mesin menilai, pengusul dibiarkan" },
+      { type: "p", text: "Ini asimetri yang menarik. Kementerian menulis rinci cara mesinnya membaca proposal. Tapi tidak menulis satu baris pun tentang cara Anda boleh menulisnya." },
+      { type: "p", text: "Artinya bola ada di tangan Anda. Tidak dilarang bukan berarti tanpa risiko. Dan risikonya tidak ada di soal ketahuan pakai AI. Risikonya ada di isi." },
+      { type: "h3", text: "Model yang belajar dari proposal lama" },
+      { type: "p", text: "Halaman 88 menyebut modelnya dilatih dari proposal historis. Ini tafsiran, bukan pernyataan kementerian: mesin seperti ini belajar pola dari proposal yang pernah dinilai. Kalau proposal Anda ditulis dengan kalimat rata-rata yang bisa dipakai siapa saja, ya hasilnya rata-rata. Tidak salah. Tapi juga tidak menonjol. Yang membuat beda justru hal yang tidak bisa dikarang mesin: rumusan masalah yang Anda pilih dari [14 bidang strategis](/blog/risbang-2027-14-bidang-strategis-cari-penelitian-terdahulu), dan [jejak penelitian Anda sendiri](/blog/tkt-risbang-2027-buktikan-dengan-penelitian-terdahulu)." },
+      { type: "h3", text: "Rujukan palsu jadi data yang bisa dicek" },
+      { type: "p", text: "Ini titik paling rawan. Studi [Walters dan Wilder di Scientific Reports (2023)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10484980/) menguji rujukan buatan ChatGPT. Hasilnya: 55% rujukan dari GPT-3.5 dan 18% dari GPT-4 ternyata fiktif. Judulnya meyakinkan. Jurnalnya terdengar benar. Tapi artikelnya tidak pernah ada." },
+      { type: "p", text: "Sekarang bayangkan rujukan fiktif itu masuk proposal yang diurai menjadi data. Satu rujukan bodong cukup untuk membuat reviewer meragukan rujukan lain yang asli. Penangkalnya sederhana: cek dulu judulnya di [pencarian publikasi EDULIB](/search?type=works) sebelum masuk daftar pustaka." },
+      { type: "h3", text: "Yang menandatangani tetap Anda" },
+      { type: "p", text: "Dunia jurnal sudah lebih dulu tegas. [Pernyataan COPE tahun 2023](https://publicationethics.org/node/56046) menyebut AI tidak bisa dicantumkan sebagai penulis karena tidak bisa bertanggung jawab. Penulis bertanggung jawab penuh atas isi naskah, termasuk bagian yang dibuat AI. Ini aturan publikasi, bukan aturan hibah. Tapi logikanya sama: nama Anda yang ada di proposal." },
+      { type: "h3", text: "Sisi lainnya" },
+      { type: "p", text: "Supaya adil: AI juga menolong. Dosen di kampus kecil yang tidak punya tim penulis bisa merapikan bahasa, mengecek konsistensi, atau menyusun kerangka lebih cepat. Itu bukan curang. Itu sama dengan memakai pengecek ejaan, hanya lebih pintar." },
+      { type: "h2", text: "Bagaimana memakainya dengan aman" },
+      { type: "p", text: "Bagian ini saran EDULIB, bukan aturan resmi. Bayangkan dapur restoran. AI itu asisten dapur: mencuci, memotong, menyiapkan. Anda Sang Maestro di depan kompor. Resep dan rasa tetap tanggung jawab Anda. Asisten dapur yang baik juga tahu resepnya dari mana: itu sebabnya di [Cumlaude](https://cumlaude.cc/workspace/projects/new?solusi=hibah&utm_source=edulib&utm_medium=article&utm_campaign=ai-proposal-risbang-2027), setiap klaim di naskah tertaut ke halaman PDF sumbernya." },
+      { type: "h3", text: "Kerjakan sendiri" },
       { type: "ul", items: [
-        "SKB 7 Menteri, diteken 12 Maret 2026: perguruan tinggi didorong memanfaatkan teknologi digital dan kecerdasan artifisial secara bertanggung jawab.",
-        "Panduan Penggunaan Generative AI pada Pembelajaran di Perguruan Tinggi (2024): fokusnya pembelajaran, dan plagiarisme disebut sebagai salah satu risikonya.",
+        "Rumusan masalah. Pilih dari [14 bidang strategis Risbang 2027](/blog/risbang-2027-14-bidang-strategis-cari-penelitian-terdahulu), lalu tunjukkan kenapa masalah itu milik Anda.",
+        "Kebaruan dan posisi riset. Klaim TKT perlu bukti, dan bukti itu [jejak penelitian Anda sendiri](/blog/tkt-risbang-2027-buktikan-dengan-penelitian-terdahulu).",
+        "Metode, data, dan alasan di balik setiap angka RAB. Kerangka jadwal dan RAB-nya boleh [disusun dari juknis di Cumlaude](https://cumlaude.cc/workspace/projects/new?solusi=hibah&utm_source=edulib&utm_medium=article&utm_campaign=ai-proposal-risbang-2027), tapi angka dan alasannya tetap Anda yang pertanggungjawabkan.",
       ] },
-      { type: "p", text: "Juknis setiap skema di BIMA bisa saja memuat aturan sendiri. Begitu juknis skema yang Anda incar terbit, cek lagi bagian tentang orisinalitas dan penggunaan AI." },
-      { type: "h2", text: "Jadi, bagaimana memakainya dengan aman" },
-      { type: "p", text: "Bagian ini saran kami, bukan aturan resmi." },
-      { type: "ol", items: [
-        "Pakai AI sebagai alat bantu, misalnya untuk merapikan bahasa atau menyusun kerangka. Ide, data, dan argumen tetap milik Anda.",
-        "Jangan biarkan AI mengarang rujukan. Cari setiap judul di [pencarian publikasi EDULIB](/search?type=works) dan cocokkan judul, penulis, tahun, dan jurnalnya.",
-        "Baca ulang proposal seperti mesin membacanya. PDF Anda akan diurai menjadi data, jadi klaim yang tidak didukung rujukan jelas akan terlihat lemah.",
-        "Simpan draf dan catatan kerja Anda. Kalau suatu saat ditanya, Anda bisa menunjukkan prosesnya.",
+      { type: "h3", text: "Boleh dibantu AI" },
+      { type: "ul", items: [
+        "Merapikan kalimat yang berbelit.",
+        "Mengecek apakah tujuan, metode, dan luaran saling nyambung.",
+        "Membuat ringkasan untuk Anda baca ulang, seperti reviewer akan membacanya.",
       ] },
-      { type: "p", text: "Mau membaca sendiri bahan aslinya? Materi lengkapnya bisa diunduh gratis, tanpa daftar, di [halaman unduhan materi Sosialisasi Risbang TA 2027](/blog/unduh-materi-sosialisasi-program-risbang-ta-2027), atau lewat tombol Unduh PDF di atas." },
-      { type: "closing", text: "AI boleh membantu Anda menulis. Tapi yang menandatangani proposal tetap Anda. Sudahkah setiap klaim dan rujukannya Anda cek sendiri?" },
+      { type: "h3", text: "Jangan pernah diserahkan ke AI" },
+      { type: "p", text: "Daftar pustaka. Cari setiap judul di [pencarian publikasi EDULIB](/search?type=works), cocokkan penulis, tahun, dan jurnalnya. Rujukan yang tidak bisa ditemukan, buang. Alasannya ada di tulisan kami tentang [seleksi Risbang yang dibantu AI](/blog/seleksi-ai-risbang-2027-rujukan-proposal-bisa-dilacak)." },
+      { type: "p", text: "Terakhir, simpan draf dan catatan kerja Anda. Lalu cek juknis skema yang Anda incar di BIMA begitu terbit, karena juknis bisa saja memuat aturan sendiri." },
+      { type: "h2", text: "FAQ" },
+      { type: "h3", text: "Apakah memakai AI untuk menulis proposal Risbang 2027 dilarang?" },
+      { type: "p", text: "Tidak. Materi Sosialisasi Program Risbang TA 2027 tidak mengatur pengusul memakai AI. Cek lagi juknis skema Anda di BIMA begitu terbit." },
+      { type: "h3", text: "Apakah proposal saya akan dibaca AI?" },
+      { type: "p", text: "Ya. Menurut materi sosialisasi halaman 20, 23, dan 88, seleksi administrasi dan substansi dibantu AI. Untuk substansi, AI membuat ringkasan bagi reviewer, dan keputusan tetap di tangan reviewer." },
+      { type: "h3", text: "Berapa batas plagiasi untuk proposal hibah?" },
+      { type: "p", text: "Materi sosialisasi tidak menyebut batas plagiasi untuk proposal. Angka maksimal 20% di halaman 101 adalah syarat Workshop Penulisan Artikel Reviu, bukan syarat proposal." },
+      { type: "h3", text: "Perlukah saya menyebut bahwa saya memakai AI?" },
+      { type: "p", text: "Materi Risbang tidak mengaturnya. Di dunia jurnal, COPE meminta penulis terbuka soal alat AI yang dipakai. Kalau juknis skema Anda meminta, ikuti juknis." },
+      { type: "h3", text: "Di mana saya bisa membaca materi aslinya?" },
+      { type: "p", text: "Unduh gratis, tanpa daftar, lewat tombol Unduh PDF di atas atau di [halaman unduhan materi Sosialisasi Risbang TA 2027](/blog/unduh-materi-sosialisasi-program-risbang-ta-2027)." },
+      { type: "closing", text: "Mesin kementerian sudah siap membaca. Pertanyaannya tinggal satu: kalau reviewer menelepon besok dan bertanya soal satu rujukan di proposal Anda, bisakah Anda menjawabnya tanpa membuka ChatGPT?" },
     ],
   },
   {
@@ -248,17 +274,20 @@ export function sortedBlogPosts(): BlogPost[] {
   return [...BLOG_POSTS].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
 
-export type InlineSegment = { kind: "text"; text: string } | { kind: "link"; text: string; href: string };
+export type InlineSegment =
+  | { kind: "text"; text: string }
+  | { kind: "link"; text: string; href: string; external?: boolean };
 
-/** Splits "[label](/path)" into link segments; anything else stays text. */
+/** Splits "[label](/path)" and "[label](https://...)" into link segments; anything else stays text. */
 export function parseInline(text: string): InlineSegment[] {
   const segments: InlineSegment[] = [];
-  const pattern = /\[([^\]]+)\]\((\/[^)\s]*)\)/g;
+  const pattern = /\[([^\]]+)\]\(((?:\/|https:\/\/)[^)\s]*)\)/g;
   let last = 0;
   for (const match of text.matchAll(pattern)) {
     const index = match.index ?? 0;
     if (index > last) segments.push({ kind: "text", text: text.slice(last, index) });
-    segments.push({ kind: "link", text: match[1], href: match[2] });
+    const external = match[2].startsWith("https://");
+    segments.push(external ? { kind: "link", text: match[1], href: match[2], external } : { kind: "link", text: match[1], href: match[2] });
     last = index + match[0].length;
   }
   if (last < text.length) segments.push({ kind: "text", text: text.slice(last) });

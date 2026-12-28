@@ -38,6 +38,8 @@ function blockMarkdown(block: BlogBlock): string {
       return `**${inline(block.text)}**`;
     case "h2":
       return `## ${block.text}`;
+    case "h3":
+      return `### ${block.text}`;
     case "ul":
       return block.items.map(item => `- ${inline(item)}`).join("\n");
     case "ol":
