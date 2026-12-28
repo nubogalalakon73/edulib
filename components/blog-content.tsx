@@ -6,7 +6,9 @@ function Inline({ text }: { text: string }) {
     <>
       {parseInline(text).map((segment, index) =>
         segment.kind === "link"
-          ? <Link key={index} href={segment.href} className="text-link">{segment.text}</Link>
+          ? segment.external
+            ? <a key={index} href={segment.href} target="_blank" rel="noopener noreferrer" className="text-link">{segment.text}</a>
+            : <Link key={index} href={segment.href} className="text-link">{segment.text}</Link>
           : <span key={index}>{segment.text}</span>,
       )}
     </>
@@ -21,6 +23,8 @@ export function BlogContent({ blocks }: { blocks: BlogBlock[] }) {
         switch (block.type) {
           case "h2":
             return <h2 key={index} className="mt-10 font-heading text-xl font-bold tracking-[-0.03em] text-ink">{block.text}</h2>;
+          case "h3":
+            return <h3 key={index} className="mt-6 font-heading text-[17px] font-bold tracking-[-0.02em] text-ink">{block.text}</h3>;
           case "ul":
             return <ul key={index}>{block.items.map(item => <li key={item}><Inline text={item} /></li>)}</ul>;
           case "ol":
