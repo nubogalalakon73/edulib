@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { isRecentPublication, referenceYearSql } from "@/lib/reference-policy";
 import {
   searchLiveWorks,
@@ -704,7 +705,13 @@ export interface WorkDetailData {
   institutionNameById: Map<string, string>;
 }
 
-export async function getWorkDetailFromDb(id: string): Promise<WorkDetailData | null> {
+/**
+ * One work page asks for the same detail three times in a request (metadata,
+ * JSON-LD wrapper and body). cache() keeps that to one database round trip.
+ */
+export const getWorkDetailFromDb = cache(loadWorkDetailFromDb);
+
+async function loadWorkDetailFromDb(id: string): Promise<WorkDetailData | null> {
   const db = !liveOnlyRequested() && (await getCatalogMode()) === "database" ? await getDb() : null;
   if (!db) return getLiveWorkDetail(id);
 
