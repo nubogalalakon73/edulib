@@ -10,6 +10,7 @@ import { downloadHref, getMemberDownload } from "@/lib/downloads";
 import { getI18n } from "@/lib/i18n";
 import { DEFAULT_OG_IMAGE, SITE_NAME, absoluteUrl, pageMetadata } from "@/lib/seo";
 import { InfographicEmbed } from "@/components/infographic-embed";
+import { CumlaudeProjectPanel } from "@/components/cumlaude-project-panel";
 import { INFOGRAPHICS } from "@/lib/blog/infographics.generated";
 
 interface BlogPostPageProps {
@@ -77,6 +78,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           <div className="-mx-4 mt-5 overflow-hidden sm:mx-0 sm:rounded-3xl sm:border sm:border-line sm:shadow-sm">
             <InfographicEmbed html={infographic} label={post.title} />
           </div>
+          {post.cumlaudeScheme && (
+            <div className="mt-6">
+              <CumlaudeProjectPanel program={post.cumlaudeScheme} />
+            </div>
+          )}
         </div>
       </>
     );
