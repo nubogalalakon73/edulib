@@ -93,7 +93,8 @@ export function escapeXml(value: string): string {
 }
 
 function isDate(value: string | undefined): value is string {
-  return Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
+  // W3C date, or date and time with a zone, as sitemaps accept.
+  return Boolean(value && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2}))?$/.test(value));
 }
 
 export function urlsetXml(urls: readonly SitemapUrl[]): string {
