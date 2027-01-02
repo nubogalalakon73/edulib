@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   });
   return {
     ...base,
-    openGraph: { ...base.openGraph, type: "article", publishedTime: post.publishedAt, authors: [post.author], tags: post.tags },
+    openGraph: { ...base.openGraph, type: "article", publishedTime: post.publishedAt, ...(post.updatedAt ? { modifiedTime: post.updatedAt } : {}), authors: [post.author], tags: post.tags },
   };
 }
 
@@ -53,6 +53,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     headline: post.title,
     description: post.description,
     datePublished: post.publishedAt,
+    ...(post.updatedAt ? { dateModified: post.updatedAt } : {}),
     inLanguage: "id-ID",
     author: { "@type": "Organization", name: post.author },
     publisher: { "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/") },
