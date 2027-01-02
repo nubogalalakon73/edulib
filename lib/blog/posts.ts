@@ -31,6 +31,8 @@ export interface BlogPost {
    * built from public/infografis/<key>.html); body is then empty.
    */
   infographic?: string;
+  /** Cumlaude scheme id (cumlaude src/lib/grant.ts) chosen first in the project panel under the infographic. */
+  cumlaudeScheme?: string;
   /** Member-only download offered with the article (slug from lib/downloads). */
   download?: string;
   body: BlogBlock[];
@@ -53,6 +55,7 @@ export const BLOG_POSTS: BlogPost[] = [
     source:
       "Materi Sosialisasi Program Risbang TA 2027 (Ditjen Riset dan Pengembangan, Kemdiktisaintek, 18 Desember 2026), halaman 36, 55, 59 dan 106; pagu dan rincian peran mahasiswa dari panduan penelitian BIMA TA 2026 sebagai acuan sementara.",
     infographic: "ptm-2027",
+    cumlaudeScheme: "ptm",
     body: [],
   },
   {
@@ -68,6 +71,7 @@ export const BLOG_POSTS: BlogPost[] = [
     source:
       "Materi Sosialisasi Program Risbang TA 2027 (Ditjen Riset dan Pengembangan, Kemdiktisaintek, 18 Desember 2026), halaman 36, 55, 59 dan 106; pagu dan rincian peran mahasiswa dari panduan penelitian BIMA TA 2026 sebagai acuan sementara.",
     infographic: "pdd-2027",
+    cumlaudeScheme: "pdd",
     body: [],
   },
   {
@@ -83,6 +87,7 @@ export const BLOG_POSTS: BlogPost[] = [
     source:
       "Materi Sosialisasi Program Risbang TA 2027 (Ditjen Riset dan Pengembangan, Kemdiktisaintek, 18 Desember 2026), halaman 27, 35, 55, 59 dan 106; pagu dari panduan penelitian BIMA TA 2026 sebagai acuan sementara.",
     infographic: "pf-2027",
+    cumlaudeScheme: "fundamental",
     body: [],
   },
   {
@@ -98,6 +103,7 @@ export const BLOG_POSTS: BlogPost[] = [
     source:
       "Materi Sosialisasi Program Risbang TA 2027 (Ditjen Riset dan Pengembangan, Kemdiktisaintek, 18 Desember 2026), halaman 44, 51, 55, 68 dan 106; pagu dari panduan penelitian BIMA TA 2026 sebagai acuan sementara.",
     infographic: "pkpt-2027",
+    cumlaudeScheme: "pkpt",
     body: [],
   },
   {
@@ -113,6 +119,7 @@ export const BLOG_POSTS: BlogPost[] = [
     source:
       "Materi Sosialisasi Program Risbang TA 2027 (Ditjen Riset dan Pengembangan, Kemdiktisaintek, 18 Desember 2026), halaman 27, 42, 57, 63 dan 119.",
     infographic: "phrp-rtpmp-2027",
+    cumlaudeScheme: "terapan",
     body: [],
   },
   {
