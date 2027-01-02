@@ -11,7 +11,9 @@ export type BlogBlock =
   | { type: "h3"; text: string }
   | { type: "ul"; items: string[] }
   | { type: "ol"; items: string[] }
-  | { type: "closing"; text: string };
+  | { type: "closing"; text: string }
+  /** A self-contained infographic page under /infografis, shown in full. */
+  | { type: "infographic"; src: string; title: string };
 
 export interface BlogPost {
   slug: string;
@@ -49,6 +51,7 @@ export const BLOG_POSTS: BlogPost[] = [
     body: [
       { type: "p", text: "Di ruang dosen pascasarjana, ada kalimat yang sering terdengar menjelang tenggat BIMA: \"Masukkan saja nama mahasiswa bimbingan, biar syaratnya lengkap.\" Nama masuk. Proposal terkirim. Lalu reviewer membaca metode dan tidak menemukan mahasiswa itu di mana pun." },
       { type: "p", text: "Itulah jebakan utama PTM. Penelitian Tesis Magister bukan penelitian dosen yang kebetulan punya mahasiswa. Ia penelitian yang menempel pada tesis. Kalau hubungan itu tidak terlihat di setiap bagian proposal, skemanya sendiri kehilangan alasan untuk ada." },
+      { type: "infographic", src: "/infografis/ptm-2027.html", title: "Infografis PTM: Penelitian Tesis Magister 2027" },
       { type: "h2", text: "Coba lihat aturannya" },
       { type: "ul", items: [
         "Ketua berpendidikan S3 dengan jabatan minimal Lektor. Batas skor SINTA yang dulu berlaku, 300 untuk saintek dan 100 untuk soshum dan seni, tidak lagi tercantum untuk 2027 (materi sosialisasi halaman 36).",
@@ -103,6 +106,7 @@ export const BLOG_POSTS: BlogPost[] = [
     body: [
       { type: "p", text: "Seorang promotor pernah bercanda ke saya: \"Mahasiswa doktor itu seperti adonan roti. Kalau belum mengembang, jangan dimasukkan oven.\" Lucu. Tapi untuk PDD, candaan itu jadi aturan main." },
       { type: "p", text: "PDD mendanai penelitian dosen bersama mahasiswa doktor yang terkait langsung dengan disertasinya. Targetnya tinggi: artikel jurnal internasional bereputasi di tahun pertama. Jadi pertanyaan utamanya bukan \"apakah saya memenuhi syarat\", melainkan \"apakah disertasi mahasiswa saya sudah cukup matang untuk menghasilkan artikel itu tahun ini\"." },
+      { type: "infographic", src: "/infografis/pdd-2027.html", title: "Infografis PDD: Penelitian Disertasi Doktor 2027" },
       { type: "h2", text: "Coba lihat aturannya" },
       { type: "ul", items: [
         "Ketua berpendidikan S3 dengan jabatan minimal Lektor. Anggota dosen S3. Batas skor SINTA yang dulu berlaku tidak lagi tercantum untuk 2027 (materi sosialisasi halaman 36).",
@@ -155,6 +159,7 @@ export const BLOG_POSTS: BlogPost[] = [
     body: [
       { type: "p", text: "Tahun lalu, dosen muda ber-S2 yang risetnya bagus sering terjebak di tengah. Terlalu senior untuk hibah dosen pemula, belum Lektor untuk Penelitian Fundamental. Tahun ini pintunya dibuka. Kabar baik? Ya. Tapi pintu yang dibuka lebar biasanya juga dilewati banyak orang." },
       { type: "p", text: "Jawaban singkatnya: Penelitian Fundamental 2027 kini bisa diketuai dosen S2 berjabatan Asisten Ahli, dan doktor tanpa syarat jabatan. Tapi luarannya tetap berat, dan kuota penerimanya digabung dengan dua skema lain. Salah pilih skema bisa menghabiskan satu-satunya kesempatan Anda tahun ini." },
+      { type: "infographic", src: "/infografis/pf-2027.html", title: "Infografis PF: Penelitian Fundamental 2027" },
       { type: "h2", text: "Coba lihat aturannya" },
       { type: "ul", items: [
         "Ketua: S2 minimal Asisten Ahli, atau S3 tanpa syarat jabatan fungsional. Tahun 2026 syaratnya S2 minimal Lektor dan skor SINTA 300 untuk saintek atau 100 untuk soshum dan seni (materi sosialisasi halaman 35).",
@@ -208,6 +213,7 @@ export const BLOG_POSTS: BlogPost[] = [
     body: [
       { type: "p", text: "Kerja sama antarkampus sering dimulai dari grup WhatsApp: \"Pak, boleh nama Bapak kami masukkan sebagai mitra?\" Dijawab jempol. Proposal jadi. Lalu tiga bulan kemudian, tim pengusul sadar mitranya tidak pernah membuka draf artikel." },
       { type: "p", text: "PKPT tidak membiayai nama besar di sampul proposal. Ia membiayai kerja bersama yang menghasilkan artikel bersama. Materi sosialisasi 2027 menulis luarannya dengan jelas: artikel kolaborasi di jurnal internasional Q1 sampai Q2. Tanpa mitra yang benar-benar bekerja, target itu hampir mustahil." },
+      { type: "infographic", src: "/infografis/pkpt-2027.html", title: "Infografis PKPT: Penelitian Kerja Sama Antarperguruan Tinggi 2027" },
       { type: "h2", text: "Coba lihat aturannya" },
       { type: "ul", items: [
         "Klaster: Tim Peneliti Pengusul (TPP) dari kampus klaster madya, pratama, atau binaan. Tim Peneliti Mitra (TPM) dari kampus klaster mandiri atau utama (materi sosialisasi halaman 51).",
@@ -258,6 +264,7 @@ export const BLOG_POSTS: BlogPost[] = [
     body: [
       { type: "p", text: "Di bengkel, ada bedanya maket mobil dan mobil yang bisa dinyalakan. Maket bisa dipajang. Mobil harus bisa jalan, dan orang akan menguji remnya. Hiliriset PHRP-RTPMP 2027 memaksa Anda memilih sejak awal: mau membawa maket yang teruji, atau mobil yang teruji." },
       { type: "p", text: "Jawaban singkatnya: pilih luaran yang bisa Anda buktikan dengan dokumen uji, bukan yang paling besar dananya. Model dibiayai sampai Rp250 juta, prototipe sampai Rp500 juta. Tapi prototipe menuntut bukti uji yang jauh lebih berat, dan klaim TKT tanpa bukti uji adalah cara tercepat untuk gugur." },
+      { type: "infographic", src: "/infografis/phrp-rtpmp-2027.html", title: "Infografis PHRP-RTPMP: Hiliriset Riset Terapan, Pengujian Model dan Prototipe 2027" },
       { type: "h2", text: "Coba lihat aturannya" },
       { type: "ul", items: [
         "Sasaran: hasil riset yang sudah mencapai TKT 3, untuk ditingkatkan ke rentang TKT 4 sampai 6 (materi sosialisasi halaman 119).",
@@ -279,7 +286,7 @@ export const BLOG_POSTS: BlogPost[] = [
       { type: "h3", text: "Sisi lainnya" },
       { type: "p", text: "Peluang lolos skema hilirisasi pada 2026 jauh lebih tinggi daripada penelitian reguler, seperti kami bedah di [kenapa 84 dari 100 proposal penelitian 2026 gugur](/blog/proposal-hibah-2026-banyak-gugur-salah-pilih-kolam). Tapi itu karena pesertanya sedikit, bukan karena syaratnya ringan. Tanpa hasil riset TKT 3 yang terdokumentasi, jangan memaksa masuk." },
       { type: "h2", text: "Kerangka proposalnya" },
-      { type: "p", text: "Infografis PHRP-RTPMP kami memetakan 15 bagian substansi, lebih banyak dari skema BIMA, karena ada bagian spesifikasi, metode pengujian, validasi dan target TKT, mitra, serta potensi hilirisasi. Kerangka ini bukan templat resmi. Bobot penilaian dan aturan administrasi di infografis belum bisa kami cocokkan dengan materi resmi 2027, jadi tidak kami jadikan pegangan di sini. Ikuti templat HILIRISET 2027 begitu terbit." },
+      { type: "p", text: "Infografis PHRP-RTPMP di atas memetakan 15 bagian substansi, lebih banyak dari skema BIMA, karena ada bagian spesifikasi, metode pengujian, validasi dan target TKT, mitra, serta potensi hilirisasi. Kerangka ini bukan templat resmi. Bobot penilaian dan aturan administrasi yang beredar untuk skema ini belum bisa kami cocokkan dengan materi resmi 2027, jadi tidak kami cantumkan. Ikuti templat HILIRISET 2027 begitu terbit." },
       { type: "h2", text: "Langkah minggu ini" },
       { type: "ol", items: [
         "Kumpulkan bukti TKT 3: publikasi, laporan uji, atau KI dari riset sebelumnya. Cek yang sudah tercatat di [pencarian publikasi EDULIB](/search?type=works).",
