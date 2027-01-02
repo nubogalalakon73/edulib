@@ -11,6 +11,13 @@ const MARKDOWN_PATH_HEADER = "x-edulib-markdown-path";
  */
 export function proxy(request: NextRequest) {
   const { nextUrl } = request;
+
+  // www.edulib.cc shares the certificate but not the address: send it to the bare domain.
+  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "").split(",")[0].trim().toLowerCase();
+  if (host.startsWith("www.")) {
+    const target = new URL(`${nextUrl.pathname}${nextUrl.search}`, `https://${host.slice(4)}`);
+    return NextResponse.redirect(target, 301);
+  }
   const requested = nextUrl.searchParams.get("lang");
 
   if (requested === "id" || requested === "en") {
