@@ -44,8 +44,6 @@ function blockMarkdown(block: BlogBlock): string {
       return block.items.map(item => `- ${inline(item)}`).join("\n");
     case "ol":
       return block.items.map((item, index) => `${index + 1}. ${inline(item)}`).join("\n");
-    case "infographic":
-      return `[${block.title}](${absoluteUrl(block.src)})`;
   }
 }
 
@@ -109,6 +107,7 @@ export function blogPostMarkdown(post: BlogPost): string {
           "",
         ]
       : []),
+    ...(post.infographic ? [`Infografis: ${absoluteUrl(`/infografis/${post.infographic}.html`)}`, ""] : []),
     ...post.body.flatMap(block => [blockMarkdown(block), ""]),
     `Sumber: ${post.source}`,
     "",
