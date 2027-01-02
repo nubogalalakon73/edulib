@@ -14,7 +14,8 @@ export function BlogInfographic({ src, title }: { src: string; title: string }) 
   const measure = useCallback(() => {
     const doc = frame.current?.contentDocument;
     if (!doc?.body) return;
-    const next = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+    // The body's own height, not the frame's viewport, so the frame never keeps blank space.
+    const next = Math.ceil(doc.body.getBoundingClientRect().height);
     if (next > 0) setHeight(next);
   }, []);
 
@@ -42,14 +43,14 @@ export function BlogInfographic({ src, title }: { src: string; title: string }) 
   }, [measure]);
 
   return (
-    <figure className="not-prose my-8 -mx-4 sm:mx-0">
+    <figure className="-mx-4 sm:mx-0">
       <iframe
         ref={frame}
         src={src}
         title={title}
         loading="lazy"
         style={{ height }}
-        className="block w-full overflow-hidden border-0 sm:rounded-xl sm:border sm:border-line"
+        className="block w-full overflow-hidden border-0 sm:rounded-2xl sm:border sm:border-line sm:shadow-sm"
         scrolling="no"
       />
       <figcaption className="mt-2 px-4 text-xs text-muted sm:px-0">

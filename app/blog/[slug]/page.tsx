@@ -5,10 +5,11 @@ import { BlogContent } from "@/components/blog-content";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { DownloadWithFollowUp } from "@/components/download-with-follow-up";
 import { SponsoredBanner } from "@/components/sponsored-banner";
-import { BLOG_POSTS, formatBlogDate, getBlogPost, sortedBlogPosts } from "@/lib/blog/posts";
+import { BLOG_POSTS, formatBlogDate, getBlogPost, sortedBlogPosts, type BlogBlock } from "@/lib/blog/posts";
 import { downloadHref, getMemberDownload } from "@/lib/downloads";
 import { getI18n } from "@/lib/i18n";
 import { DEFAULT_OG_IMAGE, SITE_NAME, absoluteUrl, pageMetadata } from "@/lib/seo";
+import { BlogInfographic } from "@/components/blog-infographic";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -59,6 +60,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     keywords: post.tags.join(", "),
   };
 
+  const infographics = post.body.filter((block): block is Extract<BlogBlock, { type: "infographic" }> => block.type === "infographic");
+  const textBlocks = post.body.filter(block => block.type !== "infographic");
+
   return (
     <>
       <script
@@ -77,6 +81,13 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </div>
       </section>
 
+      {infographics.length > 0 && (
+        // Infographics get the full page width, as on Cumlaude's Ruang Baca, before the article.
+        <div className="container-edu space-y-8 pt-8 lg:pt-10">
+          {infographics.map(block => <BlogInfographic key={block.src} src={block.src} title={block.title} />)}
+        </div>
+      )}
+
       <div className="container-edu py-10 lg:py-14">
         <article className="max-w-3xl">
           {download && (
@@ -89,7 +100,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               <DownloadWithFollowUp href={downloadHref(download.slug)} label="Unduh PDF" followUp={download.followUp} />
             </div>
           )}
-          <BlogContent blocks={post.body} />
+          <BlogContent blocks={textBlocks} />
           <p className="mt-10 border-t border-line pt-4 text-[13px] leading-6 text-muted">Sumber: {post.source}</p>
           {download?.followUp ? null : (
             <div className="mt-8">
