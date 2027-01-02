@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { parseInline, type BlogBlock } from "@/lib/blog/posts";
-import { BlogInfographic } from "@/components/blog-infographic";
 
 function Inline({ text }: { text: string }) {
   return (
@@ -34,8 +33,6 @@ export function BlogContent({ blocks }: { blocks: BlogBlock[] }) {
                 {block.items.map(item => <li key={item}><Inline text={item} /></li>)}
               </ol>
             );
-          case "infographic":
-            return <BlogInfographic key={index} src={block.src} title={block.title} />;
           case "closing":
             return (
               <p key={index} className="!mt-8 border-l-4 border-orange pl-4 text-[16px] font-semibold leading-7 text-ink">
