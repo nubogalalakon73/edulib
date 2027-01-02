@@ -42,10 +42,11 @@ const RISBANG_2027_SOURCE =
 export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "ptm-2027-penelitian-tesis-magister-mahasiswa-bukan-pelengkap",
-    title: "PTM 2027: Kenapa Proposal Penelitian Tesis Magister Gugur Kalau Mahasiswanya Cuma Numpang Nama?",
+    title: "Sistematika Substansi Proposal Penelitian Tesis Magister (PTM) 2027",
     description:
-      "PTM mendanai penelitian dosen yang menempel pada tesis mahasiswa magister. Syarat SINTA dihapus, kuota pengusul tidak dibatasi, tapi jurnal SINTA 5 dan 6 sudah tidak dihitung. Ini bedahnya.",
+      "Sistematika substansi proposal Penelitian Tesis Magister (PTM) 2027 dalam 12 bagian, lengkap dengan syarat ketua dan anggota, luaran wajib, larangan, dan checklist sebelum kirim.",
     publishedAt: "2027-01-02",
+    updatedAt: "2027-01-02T10:15:00Z",
     author: "Didi Subandi",
     tags: ["PTM", "Risbang 2027", "BIMA", "Proposal hibah", "Pascasarjana"],
     promo: "hibah",
@@ -56,10 +57,11 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "pdd-2027-penelitian-disertasi-doktor-dana-kecil-target-internasional",
-    title: "PDD 2027: Dana Kecil, Target Jurnal Internasional. Kapan Disertasi Mahasiswa Anda Siap Diajukan?",
+    title: "Sistematika Substansi Proposal Penelitian Disertasi Doktor (PDD) 2027",
     description:
-      "Penelitian Disertasi Doktor menuntut artikel internasional bereputasi di tahun pertama. Itu artinya disertasinya harus sudah matang sebelum proposal ditulis. Ini cara membaca skemanya.",
+      "Sistematika substansi proposal Penelitian Disertasi Doktor (PDD) 2027, lengkap dengan syarat tim, luaran jurnal internasional bereputasi, larangan, dan checklist sebelum kirim.",
     publishedAt: "2027-01-02",
+    updatedAt: "2027-01-02T10:15:00Z",
     author: "Didi Subandi",
     tags: ["PDD", "Risbang 2027", "BIMA", "Proposal hibah", "Disertasi"],
     promo: "hibah",
@@ -70,10 +72,11 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "penelitian-fundamental-2027-asisten-ahli-boleh-jadi-ketua",
-    title: "Penelitian Fundamental 2027 Kini Terbuka untuk Asisten Ahli. Kenapa Justru Harus Lebih Hati-hati?",
+    title: "Sistematika Substansi Proposal Penelitian Fundamental 2027",
     description:
-      "Syarat ketua Penelitian Fundamental dilonggarkan: S2 cukup Asisten Ahli, S3 tanpa syarat jabatan. Tapi kuota penerimanya digabung dengan PDP dan PKPT, dan luarannya satu artikel internasional per tahun.",
+      "Sistematika substansi proposal Penelitian Fundamental (PF) 2027, lengkap dengan syarat ketua, TKT 1 sampai 3, luaran wajib, larangan, dan checklist sebelum kirim.",
     publishedAt: "2027-01-02",
+    updatedAt: "2027-01-02T10:15:00Z",
     author: "Didi Subandi",
     tags: ["Penelitian Fundamental", "Risbang 2027", "BIMA", "Proposal hibah"],
     promo: "hibah",
@@ -84,10 +87,11 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "pkpt-2027-kerja-sama-antar-pt-mitra-bukan-nama",
-    title: "PKPT 2027: Kenapa Kerja Sama Antarkampus Gagal Kalau Tim Mitra Cuma Nama di Sampul?",
+    title: "Sistematika Substansi Proposal PKPT 2027",
     description:
-      "PKPT memasangkan tim dari kampus klaster madya ke bawah dengan tim mitra dari kampus mandiri atau utama. Syarat SINTA dihapus, tapi luarannya artikel bersama di jurnal internasional Q1 sampai Q2.",
+      "Sistematika substansi proposal Penelitian Kerja Sama Antarperguruan Tinggi (PKPT) 2027, lengkap dengan syarat TPP dan TPM, luaran Q1 sampai Q2, larangan, dan checklist sebelum kirim.",
     publishedAt: "2027-01-02",
+    updatedAt: "2027-01-02T10:15:00Z",
     author: "Didi Subandi",
     tags: ["PKPT", "Risbang 2027", "BIMA", "Proposal hibah", "Kolaborasi"],
     promo: "hibah",
@@ -98,10 +102,11 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "phrp-rtpmp-2027-hiliriset-model-atau-prototipe",
-    title: "PHRP-RTPMP 2027: Model atau Prototipe? Cara Memilih Luaran Hiliriset yang Bisa Anda Buktikan",
+    title: "Sistematika Substansi Proposal Hiliriset PHRP-RTPMP 2027",
     description:
-      "Hiliriset PHRP-RTPMP membawa hasil riset TKT 3 ke TKT 4 sampai 6. Luaran model Rp250 juta, prototipe Rp500 juta. Pilihan luaran menentukan bukti uji yang harus Anda bawa.",
+      "Sistematika substansi proposal Hiliriset PHRP-RTPMP 2027, lengkap dengan pagu model dan prototipe, TKT 3 ke 4 sampai 6, larangan, dan checklist sebelum kirim.",
     publishedAt: "2027-01-02",
+    updatedAt: "2027-01-02T10:15:00Z",
     author: "Didi Subandi",
     tags: ["PHRP-RTPMP", "Hiliriset", "Risbang 2027", "TKT", "Proposal hibah"],
     promo: "hibah",
