@@ -11,7 +11,8 @@ import {
  * choice links to cumlaude.cc/workspace/projects/new with the query that page
  * reads (solusi, skema, fokus; see cumlaude src/components/desk/new-project.tsx),
  * so the pick is already made when it opens. Scheme ids, paths and TKT ranges
- * copy cumlaude src/lib/grant.ts; fields copy src/lib/rumusan-masalah.ts.
+ * copy cumlaude src/lib/grant.ts (TKT kept for reference, not shown: the infographic
+ * gives the official range); fields copy src/lib/rumusan-masalah.ts.
  */
 const START = "https://cumlaude.cc/workspace/projects/new";
 const UTM = { utm_source: "edulib", utm_medium: "panel", utm_campaign: "skema-2027" };
@@ -105,7 +106,7 @@ export function CumlaudeProjectPanel({ program: initial }: { program: string }) 
       <hr className="my-5 border-[#E6EDF4]" />
 
       <h3 className="text-[15px] font-bold text-[#172B3F] font-heading">Hibah riset dan pengabdian 2027</h3>
-      <p className="mt-0.5 text-[13px] leading-5 text-[#5B7086]">Pilih jalurnya, lalu skemanya. Daftar skema dan TKT mengikuti paparan Ditjen Risbang, 18 Desember 2026.</p>
+      <p className="mt-0.5 text-[13px] leading-5 text-[#5B7086]">Pilih jalurnya, lalu skemanya. Daftar skema mengikuti paparan Ditjen Risbang, 18 Desember 2026.</p>
       <div className="mt-3 grid gap-3 md:grid-cols-3">
         {PATHS.map(path => {
           const look = LOOK[path.id];
@@ -150,7 +151,6 @@ export function CumlaudeProjectPanel({ program: initial }: { program: string }) 
                       </select>
                       <ChevronDown aria-hidden size={16} className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${look.ink}`} />
                     </span>
-                    <p className="mt-2.5 text-[13px] leading-5 text-[#3E5670]"><b className="text-[#172B3F]">{chosen.name}</b>, TKT {chosen.tkt[0]}–{chosen.tkt[1]}.</p>
                     <a href={startUrl({ solusi: "hibah", skema: chosen.id, ...(focus ? { fokus: String(focus) } : {}) })} target="_blank" rel="noopener"
                       className={`mt-3 inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white transition ${look.button}`}>
                       Buka proyek {chosen.short || chosen.name}
